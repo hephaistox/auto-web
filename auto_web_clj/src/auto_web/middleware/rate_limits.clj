@@ -161,6 +161,19 @@
       (and delay (pos? delay)) [(assoc state :counters counters) {:delay-ms delay}]
       :else [(assoc state :counters counters) nil])))
 
+(defn unhit
+  "`state` without the count of `request` of source `src`: a request answered with a challenge was not
+  served, it does not use up the limit its answer will be counted against."
+  [state rules src request]
+  (reduce (fn [st {:keys [name scope match]}]
+            (let [k [(if (= :global scope) :global src) name]]
+              (if (and (match request)
+                       (get-in st [:counters k]))
+                (update-in st [:counters k :count] #(max 0 (dec %)))
+                st)))
+          state
+          rules))
+
 (defn sweep
   "Forget the counts whose window is over, and the answered challenges that have expired."
   [state rules now]
@@ -303,7 +316,10 @@
                  (on-proof {:source src
                             :request request
                             :valid? (boolean fresh?)})
-                 (if fresh? (handler request) (proof-required (challenge secret now) difficulty)))
+                 (if fresh?
+                   (handler request)
+                   (do (swap! state unhit rules src request)
+                       (proof-required (challenge secret now) difficulty))))
                proof? (do (sleep (+ max-delay-ms (or delay-ms 0))) (handler request))
                delay-ms (do (sleep delay-ms) (handler request))
                :else (handler request)))))))))

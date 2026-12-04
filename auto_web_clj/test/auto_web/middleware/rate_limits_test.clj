@@ -159,3 +159,17 @@
     (dotimes [_ 2] ((limiter ok) (req "203.0.113.10")))
     (is (= 429 (:status ((limiter ok) (req "203.0.113.10"))))
         "a handler built again shares the counts")))
+
+(deftest a-challenge-does-not-use-up-the-limit-test
+  (let [{:keys [h]} (harness [{:name :contact
+                               :window-ms 6000
+                               :max 2}])
+        capable {"x-proof-capable" "1"}]
+    (is (= 200 (:status (h (req "203.0.113.11" capable)))))
+    (let [r (h (req "203.0.113.11" capable))
+          [_ c d] (re-find #"\"challenge\":\"([^\"]+)\",\"difficulty\":(\d+)" (:body r))]
+      (is (= 428 (:status r)))
+      (is (= 200
+             (:status (h (req "203.0.113.11" (assoc capable "x-proof" (solve c (parse-long d)))))))
+          "the request sent again with its proof is served: the challenge was not counted"))
+    (is (= 429 (:status (h (req "203.0.113.11" capable)))) "then the limit holds")))
