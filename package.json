@@ -13,7 +13,7 @@
         "snabbdom": "3.5.1"
     },
     "devDependencies": {
-        "shadow-cljs": "^3.2.1",
+        "shadow-cljs": "^3.5.15",
         "stylelint-config-standard": "^39.0.1"
     }
 }
