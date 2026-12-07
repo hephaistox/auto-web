@@ -7,13 +7,13 @@
     "dependencies": {
         "create-react-class": "^15.7.0",
         "highlight.js": "^11.11.1",
-        "marked": "^16.4.1",
-        "react": "18.3.1",
-        "react-dom": "18.3.1",
-        "snabbdom": "3.5.1"
+        "marked": "^18.4.0",
+        "react": "19.3.1",
+        "react-dom": "19.3.1",
+        "snabbdom": "3.6.4"
     },
     "devDependencies": {
         "shadow-cljs": "^3.5.15",
-        "stylelint-config-standard": "^39.0.1"
+        "stylelint-config-standard": "^41.1.0"
     }
 }
