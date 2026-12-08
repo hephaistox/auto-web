@@ -3,9 +3,9 @@
 
   A [[default-be-strategy]] is provided, but you can also build your own by assembling [[cookies-lang]], [[accepted-lang-request]], [[tld-lang]]"
   (:require
-   [auto-core.http.url :as url]
-   [auto-web.lang      :refer [accepted-lang into-languages]]
-   [clojure.string     :as str]))
+   [auto-web.http-request.url :as url]
+   [auto-web.lang             :refer [accepted-lang into-languages]]
+   [clojure.string            :as str]))
 
 (defn update-cookie-language
   "Update the cookie and update the page so it takes effect.
@@ -28,7 +28,7 @@
       (accepted-lang possible-langs)))
 
 (defn tld-lang
-  "The tld in the host of the http-request"
+  "The tld in the host of the http-request, e.g. `\"fr\"` for `hephaistox.fr`"
   [http-request]
   (-> http-request
       (get-in [:headers "host"])
