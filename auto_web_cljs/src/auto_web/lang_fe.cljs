@@ -3,21 +3,27 @@
   (:require
    [auto-web.local-storage :as wlocal-storage]))
 
+(def default-lang "The language when nothing tells which one to show." :en)
+
+(defn server-lang
+  "The language the server wrote in the page with [[auto-web.page.builder/js-lang]], `nil` if none."
+  []
+  (some-> (.-varlang js/window)
+          keyword))
+
 (defn page-language
   "Returns the language, the first valid one in that order:
 
   * First, the one stored in the local storage
-  * Then, the language stored in the js.
-  * In worst case, the `:en` language"
+  * Then, the language the server wrote in the page (`window.varlang`)
+  * In worst case, [[default-lang]]"
   []
-  (let [ls-lang (wlocal-storage/get-ls :lang)
-        server-accepted-lang js/lang]
-    (cond
-      (some? ls-lang) (keyword ls-lang)
-      server-accepted-lang (keyword server-accepted-lang)
-      :else :en)))
+  (or (some-> (wlocal-storage/get-ls :lang)
+              keyword)
+      (server-lang)
+      default-lang))
 
 (defn clang
+  "The language the server wrote in the page, else [[default-lang]]."
   []
-  (-> (or js/varlang "fr")
-      keyword))
+  (or (server-lang) default-lang))

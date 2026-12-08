@@ -1,7 +1,7 @@
 {
     "name": "auto-web",
     "repository": "https://github.com/hephaistox/auto_web",
-    "licence": "MIT",
+    "license": "SEE LICENSE IN LICENSE.md",
     "version": "1.0.0",
     "author": "Hephaistox <info@hephaistox.fr>",
     "dependencies": {
