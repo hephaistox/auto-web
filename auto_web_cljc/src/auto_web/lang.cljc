@@ -1,17 +1,15 @@
 (ns auto-web.lang
-  "Language."
+  "Language for the web: the languages themselves are auto-core's (`auto-core.i18n.language`), an application
+  extends them with its own; this namespace translates and reads the languages a browser accepts."
   (:require
-   [clojure.string :as str]))
+   [auto-core.i18n.language :as core-lang]
+   [clojure.string          :as str]))
 
-(def languages
-  {:en {:label {:fr "Anglais"
-                :en "English"}
-        :accept-lang "en"}
-   :fr {:label {:fr "Français"
-                :en "French"}
-        :accept-lang "fr"}})
-
-(def possible-langs (set (keys languages)))
+(def possible-langs
+  "The languages a page is shown in by default: the ones of auto-core's dictionary. An application with other
+  languages passes its own set, e.g. `(core-lang/languages-ids (core-lang/make-automaton-core-languages
+  app-languages))`."
+  core-lang/dict-core-languages-ids)
 
 (defn tr
   "Translate the key `k` based on `dic` entries and langauge `l`.

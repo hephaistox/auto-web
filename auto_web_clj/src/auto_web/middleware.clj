@@ -32,18 +32,21 @@
             (core-log/error-exception e "Fail in async middleware.")
             (respond (body-fn http-request e)))
           (catch Error e
-            (core-log/fatal e "Fail in async middleware.")
+            (core-log/fatal-exception e "Fail in async middleware.")
             (respond (body-fn http-request e)))))))
 
 (defn wrap-add-language
-  "In the request, `:lang` is assigned with the `be-strategy`
+  "In the request, `:lang` is assigned with the `be-strategy`, among `langs` (default
+  [[auto-web.lang/possible-langs]]).
   In the response, the cookie is updated to locally store that language in the customer side.
 
   See [[auto-web.http-request.lang/default-be-strategy]] to understand the default strategy applied."
   ([handler default-language] (wrap-add-language handler default-language default-be-strategy))
   ([handler default-language be-strategy]
+   (wrap-add-language handler default-language be-strategy possible-langs))
+  ([handler default-language be-strategy langs]
    (fn [http-request]
-     (let [l (or (be-strategy http-request possible-langs) default-language)]
+     (let [l (or (be-strategy http-request langs) default-language)]
        (-> http-request
            (assoc :lang l)
            handler
