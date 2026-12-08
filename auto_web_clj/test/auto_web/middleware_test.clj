@@ -1,7 +1,8 @@
 (ns auto-web.middleware-test
   (:require
-   [auto-web.middleware :as sut]
-   [clojure.test        :refer [deftest is]]))
+   [auto-web.http-request.lang :refer [default-be-strategy]]
+   [auto-web.middleware        :as sut]
+   [clojure.test               :refer [deftest is]]))
 
 (deftest wrap-exception-handling-test
   (is (= {:ret true} ((sut/wrap-exception-handling (fn [_] {:ret true}) nil) {:lost true}))
@@ -21,3 +22,13 @@
           identity
           identity))
       "An async handler with errors returns the error page"))
+
+(deftest wrap-add-language-test
+  (let [h (fn [req] {:lang (:lang req)})
+        req {:headers {"accept-language" "pl,en;q=0.5"}}]
+    (is (= :en (:lang ((sut/wrap-add-language h :fr) req)))
+        "by default, auto-core's dictionary languages: polish is not one")
+    (is (= :pl (:lang ((sut/wrap-add-language h :fr default-be-strategy #{:fr :en :pl}) req)))
+        "an application passes its own languages")
+    (is (= "/" (get-in ((sut/wrap-add-language h :fr) req) [:cookies :lang :path]))
+        "the language is kept in a cookie")))
