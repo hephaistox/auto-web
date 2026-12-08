@@ -1,6 +1,7 @@
 (ns auto-web.middleware.rate-limits
   "Rate limits by source, over several windows, with global capacities, slowing down then a proof of work
-  before refusing (socle REQ-SEC-007, REQ-SEC-016 to REQ-SEC-019).
+  before refusing (socle REQ-SEC-007, REQ-SEC-016 to REQ-SEC-019). The socle's values are `address-rules` and
+  `fingerprint-rules`; `tune-rules` adjusts them to an environment.
 
   A rule is data:
 
@@ -60,6 +61,15 @@
                first)
       (:remote-addr request)))
 
+(defn fingerprint
+  "The caller as far as the request tells: its address (`client-ip`), browser and language. A `:source-fn`
+  for the socle's fingerprint level, used with `fingerprint-rules`; it lacks the TLS fingerprint, which ends
+  at the host's proxy."
+  [request]
+  (str (client-ip request)
+       "|" (get-in request [:headers "user-agent"])
+       "|" (get-in request [:headers "accept-language"])))
+
 (defn- random-bytes
   [n]
   (let [b (byte-array n)]
@@ -85,6 +95,57 @@
                  (if (= 16 (count b)) (Arrays/copyOf b 8) b))
                (catch Exception _ (.getBytes (str ip) "UTF-8")))]
     (subs (hex (sha256 salt b)) 0 16)))
+
+;; ---------------------------------------------------------------------------
+;; Rules of the socle
+;; ---------------------------------------------------------------------------
+
+(def ^:private second-ms 1000)
+(def ^:private minute-ms (* 60 second-ms))
+(def ^:private hour-ms (* 60 minute-ms))
+
+(def address-rules
+  "The socle's limits for an address (REQ-SEC-016): generous, an address may be shared by many people.
+  An application adds its own rules for each entry point."
+  [{:name :second
+    :window-ms second-ms
+    :max 100}
+   {:name :minute
+    :window-ms minute-ms
+    :max 1500}
+   {:name :hour
+    :window-ms hour-ms
+    :max 15000}
+   {:name :day
+    :window-ms day-ms
+    :max 100000}])
+
+(def fingerprint-rules
+  "The socle's limits for a fingerprint (REQ-SEC-016), see `fingerprint`: stricter than an address's, it
+  tells apart the people behind one address."
+  [{:name :fp-second
+    :window-ms second-ms
+    :max 20}
+   {:name :fp-minute
+    :window-ms minute-ms
+    :max 300}
+   {:name :fp-hour
+    :window-ms hour-ms
+    :max 3000}
+   {:name :fp-day
+    :window-ms day-ms
+    :max 20000}])
+
+(defn tune-rules
+  "`rules` with each rule's `overrides` applied (`{rule-name {:max n :window-ms m}}`, other keys ignored),
+  then every `:max` multiplied by `factor`, never below 1. Lets the environment raise or lower the limits
+  without changing the code: an audit raises them, a host fixes its own values."
+  [rules factor overrides]
+  (mapv (fn [{:keys [name]
+              :as rule}]
+          (let [rule (merge rule (select-keys (get overrides name) [:max :window-ms]))]
+            (update rule :max #(max 1 (long (Math/round (* factor (double %))))))))
+        rules))
 
 ;; ---------------------------------------------------------------------------
 ;; Counting
