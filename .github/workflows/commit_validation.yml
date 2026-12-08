@@ -1,4 +1,3 @@
-# V1 - For all projects
 name: Commit validation
 on:
   # Called by « Dependencies » on the branch it proposes, as its own pushes don't trigger workflows
