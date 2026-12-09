@@ -21,12 +21,13 @@ jobs:
         uses: actions/setup-java@v6
         with:
           distribution: 'temurin'
-          java-version: '21'
+          # A fixed version, as every tool of the chain (socle REQ-CHD-012)
+          java-version: '21.0.13'
       - name: Install babashka
         # Same pin as « Commit validation »
         uses: DeLaGuardo/setup-clojure@6d46099eae24853c33c0482f2bb54edf4f1a4c74 #v13.7.0
         with:
           cli: 1.12.8.1686
-          bb: 1.13.230
+          bb: 1.13.231
       - name: Dependencies up to date for main
         run: bb deps-check
