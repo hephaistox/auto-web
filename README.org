@@ -24,6 +24,11 @@ If every tool, when ordered, or even of its own accord, could do the work that b
 - Page builder: metas for browsers, search engines and social networks, stylesheets and scripts.
 - Server middlewares (=auto_web_clj=): exception handling, language of the request, rate limits with slowing
   down and proof of work (=auto-web.middleware.rate-limits=, its browser side in =auto_web/js/proof.js=).
+- Operations (=auto-web.ops.*=, =auto_web_clj=), what a site does to be watched (socle REQ-JRN, REQ-JRW, REQ-EXP,
+  REQ-TST): security events alerted past a threshold, anonymous counts and their reserved view, JavaScript errors
+  alerted, the vigie's heartbeat, =/health=. Settings from the environment are in auto-core (=auto-core.env-var=). The application keeps its values
+  and its services — storage, mail, clock — and hands them in: auto-web holds no database nor mail server.
+  =tools/js-error-e2e.mjs= proves the JavaScript error chain end to end, copied by the application's =ext_src.edn=.
 - Local storage (=auto_web_cljs=).
 
 * LICENCE
