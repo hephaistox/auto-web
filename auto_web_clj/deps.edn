@@ -1,7 +1,7 @@
 {:deps {amalloy/ring-gzip-middleware {:mvn/version "0.1.4"}
         clj-http/clj-http {:mvn/version "3.13.1"}
         http-kit/http-kit {:mvn/version "2.8.1"}
-        metosin/jsonista {:mvn/version "1.0.1"}
+        metosin/jsonista {:mvn/version "1.0.2"}
         mount/mount {:mvn/version "0.1.24"}
         ring-cors/ring-cors {:mvn/version "0.1.13"}
         ring/ring {:mvn/version "1.15.6"}
