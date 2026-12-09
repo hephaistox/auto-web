@@ -27,4 +27,8 @@
           :exec-fn codox.main/generate-docs
           :extra-deps {codox/codox {:mvn/version "0.10.8"}}}}
  :deps {com.github.hephaistox/auto-web-clj {:local/root "auto_web_clj"}
-        com.github.hephaistox/auto-web-cljc {:local/root "auto_web_cljc"}}}
+        com.github.hephaistox/auto-web-cljc {:local/root "auto_web_cljc"}}
+ ;; Maven Central through Google's mirror, which limits robots far less (Central answers 429 to the CI), and
+ ;; Central itself as a fallback when the mirror misses an artifact (socle REQ-CHD-011)
+ :mvn/repos {"central" {:url "https://maven-central.storage-download.googleapis.com/maven2/"}
+             "maven-central" {:url "https://repo1.maven.org/maven2/"}}}
