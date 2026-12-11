@@ -16,7 +16,8 @@
   (try (f)
        :ok
        (catch Exception e
-         (core-log/warn (str "health: " service " failed: " (ex-message e)))
+         ;; the kind of failure only: its message may name a host or quote a value
+         (core-log/warn (str "health: " service " failed: " (.getName (class e))))
          :failed)))
 
 (defn reachable
