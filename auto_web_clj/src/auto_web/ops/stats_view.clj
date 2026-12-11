@@ -92,6 +92,7 @@
             ["Page ou point d'entrée, code" "Réponses"]
             (take 80 (totals counts "status")))
      (table "Erreurs JavaScript" ["Page — message" "Fois"] (take 50 (totals counts "js-error")))
+     (table "Événements de sécurité" ["Sorte" "Événements"] (take 50 (totals counts "security")))
      "</body></html>")))
 
 (defn counts-json

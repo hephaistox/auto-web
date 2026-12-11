@@ -10,8 +10,9 @@
    :window-ms 3600000   ; the window the count is kept over
    :max 10              ; requests allowed in the window; the next one is refused (429 + Retry-After)
    :scope :source       ; :source (default): one count per source; :global: one count for everyone
-   :slow-from 8         ; optional, default 80 % of :max: beyond it, responses are delayed
-   :proof-from 9        ; optional, default 90 % of :max (:source scope only): beyond it, a proof of work
+   :slow-from 8         ; optional, default 80 % of :max (`:slow-ratio`): beyond it, responses are delayed
+   :proof-from 9        ; optional, default 90 % of :max (`:proof-ratio`, :source scope only): beyond it, a
+                        ; proof of work
    :match (fn [req] …)} ; the requests counted; default every request
   ```
 
@@ -86,15 +87,27 @@
     (doseq [p parts] (.update md (if (string? p) (.getBytes ^String p "UTF-8") ^bytes p)))
     (.digest md)))
 
+(defn- address-bytes
+  "The bytes of the address `s` writes, an IPv6 one cut to its /64 network; nil when `s` is not an address.
+  Only a literal address is given to `InetAddress`: any other text would be looked up as a host name, a
+  network call on a value the client chose."
+  [s]
+  (let [s (str/replace (str s) #"^\[|\]$" "")]
+    (when (or (re-matches #"\d{1,3}(?:\.\d{1,3}){3}" s)
+              (and (str/includes? s ":") (re-matches #"[0-9a-fA-F:.]{2,45}" s)))
+      (try (let [b (.getAddress (InetAddress/getByName s))]
+             (if (= 16 (count b)) (Arrays/copyOf b 8) b))
+           (catch Exception _ nil)))))
+
 (defn source-key
-  "The fingerprint of the source of `ip`: the whole IPv4 address, or the /64 network of an IPv6 one (a
-  subscriber gets the whole /64). Salted SHA-256, cut short: the address cannot be found back from it,
-  and the salt, drawn at start, dies with the process."
-  [ip]
-  (let [b (try (let [b (.getAddress (InetAddress/getByName (str/replace (str ip) #"^\[|\]$" "")))]
-                 (if (= 16 (count b)) (Arrays/copyOf b 8) b))
-               (catch Exception _ (.getBytes (str ip) "UTF-8")))]
-    (subs (hex (sha256 salt b)) 0 16)))
+  "The fingerprint of `source`: an address, or an address followed by `|` and what else tells the caller
+  apart (`fingerprint`). The address counts whole when IPv4, as its /64 network when IPv6 (a subscriber
+  gets the whole /64); any other text counts as written. Salted SHA-256, cut short: the source cannot be
+  found back from it, and the salt, drawn at start, dies with the process."
+  [source]
+  (let [[ip more] (str/split (str source) #"\|" 2)
+        b (or (address-bytes ip) (.getBytes (str ip) "UTF-8"))]
+    (subs (hex (if more (sha256 salt b "|" more) (sha256 salt b))) 0 16)))
 
 ;; ---------------------------------------------------------------------------
 ;; Rules of the socle
@@ -152,22 +165,35 @@
 ;; ---------------------------------------------------------------------------
 
 (def max-delay-ms
-  "The longest delay put on a response near a limit, or on a client that cannot compute a proof."
+  "The longest delay put on a response near a limit, or on a client that cannot compute a proof, unless the
+  limiter is given another (`:max-delay-ms`). Several limiters in a row share it: a request is never delayed
+  longer in all (`delayed`)."
   2000)
+
+(def slow-ratio "The share of a rule's `:max` beyond which responses are delayed, by default." 0.8)
+(def proof-ratio
+  "The share of a rule's `:max` beyond which a proof of work is asked, by default."
+  0.9)
 
 (defn- seconds [ms] (long (Math/ceil (/ ms 1000.0))))
 
 (defn normalize
-  "`rules` with their defaults filled in."
-  [rules]
-  (mapv (fn [{:keys [max scope]
-              :as r}]
-          (merge {:scope :source
-                  :match (constantly true)
-                  :slow-from (long (* 0.8 max))}
-                 (when (not= :global scope) {:proof-from (long (* 0.9 max))})
-                 r))
-        rules))
+  "`rules` with their defaults filled in. `opts`, all optional: `:slow-ratio`, `:proof-ratio` and
+  `:max-delay-ms`, in place of the namespace's."
+  ([rules] (normalize rules {}))
+  ([rules opts]
+   (let [slow (or (:slow-ratio opts) slow-ratio)
+         proof (or (:proof-ratio opts) proof-ratio)
+         delay-cap (or (:max-delay-ms opts) max-delay-ms)]
+     (mapv (fn [{:keys [max scope]
+                 :as r}]
+             (merge {:scope :source
+                     :match (constantly true)
+                     :slow-from (long (* slow max))
+                     :max-delay-ms delay-cap}
+                    (when (not= :global scope) {:proof-from (long (* proof max))})
+                    r))
+           rules))))
 
 (defn hit
   "Count `request` of source `src` at `now` (ms) against the normalized `rules`. Returns `[state' verdict]`:
@@ -179,7 +205,9 @@
   A refused request is not counted: a source that waits gets its window back."
   [state rules src request now]
   (let [{:keys [counters refused proof? delay]}
-        (reduce (fn [acc {:keys [name window-ms max slow-from proof-from scope match]}]
+        (reduce (fn [acc
+                     {:keys [name window-ms max slow-from proof-from scope match]
+                      delay-cap :max-delay-ms}]
                   (if-not (match request)
                     acc
                     (let [k [(if (= :global scope) :global src) name]
@@ -206,8 +234,8 @@
                                 (> count slow-from)
                                 (update :delay
                                         (fnil clojure.core/max 0)
-                                        (min max-delay-ms
-                                             (quot (* max-delay-ms (- count slow-from))
+                                        (min delay-cap
+                                             (quot (* delay-cap (- count slow-from))
                                                    (clojure.core/max 1 (- max slow-from))))))))))
                 {:counters (:counters state)}
                 rules)]
@@ -310,6 +338,15 @@
              "Cache-Control" "no-store"}
    :body (format "{\"challenge\":\"%s\",\"difficulty\":%d}" challenge difficulty)})
 
+(defn delayed
+  "`request` once it has waited `ms` in all: only what it has not waited yet in an earlier limiter is slept
+  (`sleep`), so limiters in a row delay a request by the longest of their delays, not by their sum."
+  [request ms sleep]
+  (let [done (::delayed-ms request 0)
+        more (max 0 (- ms done))]
+    (when (pos? more) (sleep more))
+    (assoc request ::delayed-ms (+ done more))))
+
 (defn rate-limiter
   "A middleware applying `rules` (see the namespace), its counts kept from one request to the next even
   when the handler it wraps is built again: create it once, wrap with it as often as needed. Options:
@@ -317,24 +354,31 @@
   - `:source-fn` the request's source, default `client-ip` (an account id gives per-account limits);
   - `:on-refusal` called with `{:source :rule :global :retry-after :request}` on each refusal, for the
     security log (the source is its fingerprint);
-  - `:on-proof` called with `{:source :request :valid?}` when a proof is asked or checked;
+  - `:on-proof` called with `{:source :request :supplied? :valid?}` when a proof is asked or checked:
+    `:supplied?` and not `:valid?` is a proof that was made up, expired or already used;
   - `:too-many` builds the refusal from the seconds to wait and the request, default `too-many-requests`;
   - `:difficulty` of the proof of work, in leading zero bits of a SHA-256, default 16 (about a second in
     a browser);
+  - `:secret` the bytes that sign the challenges, drawn at random by default. Limiters in a row are given
+    the same one: the proof a client computed for the first is then accepted by the next, each still
+    accepting it once;
+  - `:max-delay-ms`, `:slow-ratio`, `:proof-ratio` in place of the namespace's (`normalize`);
   - `:clock` returns now in ms, default the system's (tests);
   - `:sleep` waits a number of ms, default `Thread/sleep` (tests)."
   ([rules] (rate-limiter rules {}))
   ([rules
-    {:keys [source-fn on-refusal on-proof too-many difficulty clock sleep]
+    {:keys [source-fn on-refusal on-proof too-many difficulty clock sleep secret]
      :or {source-fn client-ip
           on-refusal (fn [_])
           on-proof (fn [_])
           too-many too-many-requests
           difficulty 16
           clock #(System/currentTimeMillis)
-          sleep #(Thread/sleep (long %))}}]
-   (let [rules (normalize rules)
-         secret (random-bytes 32)
+          sleep #(Thread/sleep (long %))}
+     :as opts}]
+   (let [rules (normalize rules opts)
+         delay-cap (or (:max-delay-ms opts) max-delay-ms)
+         secret (or secret (random-bytes 32))
          state (atom {:counters {}
                       :answered {}
                       :swept 0})]
@@ -376,13 +420,14 @@
                                    (not (contains? (:answered before) c))))]
                  (on-proof {:source src
                             :request request
+                            :supplied? (some? proof)
                             :valid? (boolean fresh?)})
                  (if fresh?
                    (handler request)
                    (do (swap! state unhit rules src request)
                        (proof-required (challenge secret now) difficulty))))
-               proof? (do (sleep (+ max-delay-ms (or delay-ms 0))) (handler request))
-               delay-ms (do (sleep delay-ms) (handler request))
+               proof? (handler (delayed request delay-cap sleep))
+               delay-ms (handler (delayed request delay-ms sleep))
                :else (handler request)))))))))
 
 (defn wrap-rate-limits
