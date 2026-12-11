@@ -15,6 +15,7 @@
   | `status`   | page or entry point + status | responses by status code                           |
   | `referrer` | domain                       | pages consulted coming from another site           |
   | `js-error` | page + message               | errors the visitors' browsers reported             |
+  | `security` | kind of event                | security events, added by the application (`add!`) |
 
   The application says what a name is (`:counted-name`): a page it publishes, one of its entry points, or one
   of a few groups — what a scanner asks for must never become a name."

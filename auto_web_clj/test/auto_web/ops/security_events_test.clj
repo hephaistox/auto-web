@@ -73,3 +73,34 @@
     (h {:remote-addr "10.0.0.2"
         :uri "/"})
     (is (= 1 (sut/event-count t :oversized-request)))))
+
+(deftest the-source-is-the-one-the-proxy-saw-test
+  (let [tracker (sut/tracker {:thresholds {:honeypot {:max 100
+                                                      :window-ms 60000}}})
+        sources #(map :source (get-in @(:state tracker) [:events :honeypot]))
+        event (fn [forwarded]
+                (sut/event! tracker
+                            :honeypot
+                            {:request-method :post
+                             :uri "/contact"
+                             :remote-addr "10.0.0.1"
+                             :headers {"x-forwarded-for" forwarded}}))]
+    (event "1.1.1.1, 203.0.113.9")
+    (event "2.2.2.2, 203.0.113.9")
+    (event "1.1.1.1, 203.0.113.10")
+    (let [[a b c] (sources)]
+      (is (= a b) "an address the client writes first does not change the source")
+      (is (not= a c)))
+    (is (= ["POST /contact"]
+           (distinct (map :entry (get-in @(:state tracker) [:events :honeypot])))))))
+
+(deftest the-alert-names-the-entry-point-without-a-rule-test
+  (let [thresholds {:honeypot {:max 1
+                               :window-ms 60000}}
+        st (reduce (fn [st [t source]]
+                     (sut/record thresholds st :honeypot t source nil "POST /contact"))
+                   {}
+                   [[1 "a"] [2 "b"]])
+        text (sut/message thresholds :honeypot (get-in st [:events :honeypot]))]
+    (is (re-find #"POST /contact : 2" text))
+    (is (not (re-find #"sans précision" text)))))

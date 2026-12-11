@@ -142,7 +142,83 @@
   (testing "an IPv6 subscriber is one source for its whole /64"
     (is (= (sut/source-key "2001:db8:1:2::1") (sut/source-key "2001:db8:1:2:ffff::9")))
     (is (not= (sut/source-key "2001:db8:1:2::1") (sut/source-key "2001:db8:1:3::1"))))
-  (is (not (str/includes? (sut/source-key "203.0.113.9") "203")) "the address is never kept"))
+  (is (not (str/includes? (sut/source-key "203.0.113.9") "203")) "the address is never kept")
+  (testing "the fingerprint level keeps the /64 too, and tells two browsers apart"
+    (is (= (sut/source-key "2001:db8:1:2::1|Firefox|fr")
+           (sut/source-key "2001:db8:1:2:9::7|Firefox|fr")))
+    (is (not= (sut/source-key "2001:db8:1:2::1|Firefox|fr")
+              (sut/source-key "2001:db8:1:2::1|Chrome|fr")))
+    (is (not= (sut/source-key "203.0.113.9") (sut/source-key "203.0.113.9|Firefox|fr"))))
+  (testing "a text that is not an address is never looked up as a host name"
+    (let [looked-up (atom [])]
+      (with-redefs [sut/address-bytes (let [f @#'sut/address-bytes]
+                                        (fn [s]
+                                          (let [b (f s)]
+                                            (when b (swap! looked-up conj s))
+                                            b)))]
+        (sut/source-key "example.org")
+        (sut/source-key "example.org|Mozilla|fr")
+        (sut/source-key "account-42"))
+      (is (empty? @looked-up)))))
+
+(deftest limiters-in-a-row-test
+  (let [now (atom 1000000)
+        slept (atom [])
+        secret (byte-array 32)
+        limiter (fn [source-fn]
+                  (sut/rate-limiter [{:name :minute
+                                      :window-ms 60000
+                                      :max 20}]
+                                    {:clock #(deref now)
+                                     :sleep #(swap! slept conj %)
+                                     :difficulty 8
+                                     :secret secret
+                                     :source-fn source-fn}))
+        h ((limiter sut/client-ip) ((limiter sut/fingerprint) ok))
+        capable {"x-proof-capable" "1"}]
+    (testing "a request delayed by both waits the longest delay, not their sum"
+      (dotimes [_ 19] (h (req "203.0.113.20")))
+      (reset! slept [])
+      (h (req "203.0.113.20"))
+      (is (= sut/max-delay-ms (reduce + @slept))))
+    (testing "one proof answers both limiters, which sign with the same secret"
+      (reset! now 2000000)
+      (dotimes [_ 18] (h (req "203.0.113.21" capable)))
+      (let [r (h (req "203.0.113.21" capable))
+            [_ c d] (re-find #"\"challenge\":\"([^\"]+)\",\"difficulty\":(\d+)" (:body r))]
+        (is (= 428 (:status r)))
+        (is (= 200
+               (:status (h (req "203.0.113.21"
+                                (assoc capable "x-proof" (solve c (parse-long d)))))))
+            "accepted by the address limiter, then by the fingerprint one")))))
+
+(deftest ratios-and-delay-are-settings-test
+  (let [{:keys [h slept]} (harness [{:name :minute
+                                     :window-ms 60000
+                                     :max 10}]
+                                   {:slow-ratio 0.5
+                                    :proof-ratio 2.0
+                                    :max-delay-ms 100})]
+    (dotimes [_ 5] (h (req "203.0.113.30")))
+    (is (empty? @slept) "up to the ratio, no delay")
+    (dotimes [_ 5] (h (req "203.0.113.30")))
+    (is (= 100 (last @slept)) "never beyond the limiter's own longest delay")))
+
+(deftest a-made-up-proof-is-told-test
+  (let [proofs (atom [])
+        {:keys [h]} (harness [{:name :minute
+                               :window-ms 60000
+                               :max 20}]
+                             {:on-proof #(swap! proofs conj (select-keys % [:supplied? :valid?]))})
+        capable {"x-proof-capable" "1"}]
+    (dotimes [_ 18] (h (req "203.0.113.31" capable)))
+    (h (req "203.0.113.31" capable))
+    (h (req "203.0.113.31" (assoc capable "x-proof" "1.ab.cd:1")))
+    (is (= [{:supplied? false
+             :valid? false}
+            {:supplied? true
+             :valid? false}]
+           @proofs))))
 
 (deftest counts-are-forgotten-with-their-window-test
   (let [rules (sut/normalize [{:name :minute

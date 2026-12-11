@@ -2,15 +2,17 @@
   "Security events: logged as one structured line each (socle REQ-SEC-013), counted, and alerted on past a
   threshold (REQ-JRN-011, REQ-JRN-013).
 
-  The source of an event is logged hashed, never in clear (REQ-SEC-019): enough to tell one source from
-  many, not to name it. The salt is drawn when the tracker is made and kept in memory only, so a hash is
+  The source of an event is the address the rate limits count (`rate-limits/client-ip`: the last public
+  address the host's proxy saw, never one the client wrote itself). It is logged hashed, never in clear
+  (REQ-SEC-019): enough to tell one source from many, not to name it. The salt is drawn when the tracker is made and kept in memory only, so a hash is
   meaningless outside this run of the server.
 
   The application makes one `tracker`, with its thresholds (`{kind {:max n :window-ms m}}`), its clock and
   what an alert does (`:alert!`, given a subject and a text: an e-mail to the operator, say)."
   (:require
-   [auto-core.log  :as core-log]
-   [clojure.string :as str])
+   [auto-core.log                   :as core-log]
+   [auto-web.middleware.rate-limits :as rl]
+   [clojure.string                  :as str])
   (:import (java.security MessageDigest SecureRandom)))
 
 (def default-alert-every-ms
@@ -19,9 +21,11 @@
 
 (defn tracker
   "A tracker of security events. `:thresholds` `{kind {:max n :window-ms m}}`; `:alert!` `(fn [subject text])`,
-  called on its own thread; `:clock` the time in ms (`System/currentTimeMillis` by default); `:alert-every-ms`."
-  [{:keys [thresholds alert! clock alert-every-ms]}]
+  called on its own thread; `:clock` the time in ms (`System/currentTimeMillis` by default); `:alert-every-ms`;
+  `:source-fn` the source of a request, `rate-limits/client-ip` by default."
+  [{:keys [thresholds alert! clock alert-every-ms source-fn]}]
   {:thresholds thresholds
+   :source-fn (or source-fn rl/client-ip)
    :alert! (or alert! (fn [_ _]))
    :clock (or clock #(System/currentTimeMillis))
    :alert-every-ms (or alert-every-ms default-alert-every-ms)
@@ -48,11 +52,12 @@
   (count (get-in @state [:events kind])))
 
 (defn record
-  "`st` with an event of `kind` at `now`, from the hashed `source`, about `detail` (the rule or the entry
-  point): events older than the kind's window are dropped. Kept in memory only, for the alert to tell which
-  rule is aimed at and whether one source or many. Pure."
-  ([thresholds st kind now] (record thresholds st kind now nil nil))
-  ([thresholds st kind now source detail]
+  "`st` with an event of `kind` at `now`, from the hashed `source`, about `detail` (the rule) on `entry` (the
+  entry point): events older than the kind's window are dropped. Kept in memory only, for the alert to tell
+  which rule or entry point is aimed at and whether one source or many. Pure."
+  ([thresholds st kind now] (record thresholds st kind now nil nil nil))
+  ([thresholds st kind now source detail] (record thresholds st kind now source detail nil))
+  ([thresholds st kind now source detail entry]
    (let [{:keys [window-ms]} (thresholds kind)]
      (update-in st
                 [:events kind]
@@ -60,7 +65,8 @@
                   (conj (into [] (filter #(< (- now (:t %)) window-ms)) es)
                         {:t now
                          :source source
-                         :detail detail}))))))
+                         :detail detail
+                         :entry entry}))))))
 
 (defn alert?
   "Whether `st` calls for an alert of `kind` at `now`: past the threshold, and none sent within
@@ -79,7 +85,7 @@
   (let [{:keys [max window-ms]} (thresholds kind)
         n (count events)
         by-detail (->> events
-                       (map #(or (:detail %) "(sans précision)"))
+                       (map #(or (:detail %) (:entry %) "(sans précision)"))
                        frequencies
                        (sort-by (comp - val)))
         by-source (sort-by - (vals (frequencies (map :source events))))
@@ -118,13 +124,13 @@
   "Log a security event of `kind` (a key of the thresholds) caused by `req`, count it, and alert if the count
   passes its threshold. `detail`, optional, is cut to one short line."
   ([tracker kind req] (event! tracker kind req nil))
-  ([{:keys [thresholds alert! clock alert-every-ms state]
+  ([{:keys [thresholds alert! clock alert-every-ms state source-fn]
      :as tracker}
     kind
     req
     detail]
    (let [now (clock)
-         source (source-hash tracker (:remote-addr req))
+         source (source-hash tracker (source-fn req))
          [_ after] (swap-vals! state
                                #(record thresholds
                                         %
@@ -132,7 +138,13 @@
                                         now
                                         source
                                         (some-> detail
-                                                one-line)))]
+                                                one-line)
+                                        (some->> (:uri req)
+                                                 one-line
+                                                 (str (some-> (:request-method req)
+                                                              name
+                                                              str/upper-case)
+                                                      " "))))]
      (core-log/warn (str "security-event kind="
                          (name kind)
                          " source="
