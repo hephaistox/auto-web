@@ -15,10 +15,12 @@
    [auto-web.ops.stats :as stats]
    [clojure.string     :as str]))
 
-(def window-ms "The span of the « many errors » count." (* 60 60 1000))
+(def window-ms
+  "The span of the « many errors » count, and of the cap of « new error » alerts, by default."
+  (* 60 60 1000))
 
 (def max-new-per-hour
-  "« New error » alerts in an hour at most: a flood of distinct messages (a broken release, someone posting
+  "« New error » alerts in a window at most, by default: a flood of distinct messages (a broken release, someone posting
   to the entry point) is told by the « many errors » alert, not by hundreds."
   10)
 
@@ -39,26 +41,29 @@
   "The new state once `error` (page — message) is reported at `now`, and the alerts it calls for: `[:new
   error]` when it was not seen today, not `counted-today` by the storage, and fewer than `max-new-per-hour`
   such alerts went this hour; `[:many n]` when the hour holds more than `max` errors and none was sent this
-  hour. Pure."
-  [{:keys [seen times new-times alerted]} error now max counted-today]
-  (let [today (stats/day now)
-        recent #(into [] (filter (fn [t] (< (- now t) window-ms))) %)
-        times (conj (recent times) now)
-        new-times (recent new-times)
-        new? (and (not (contains? seen [today error]))
-                  (not counted-today)
-                  (< (count new-times) max-new-per-hour))
-        many? (and (< max (count times)) (or (nil? alerted) (<= window-ms (- now alerted))))]
-    [{:seen (if (< (count seen) stats/max-names)
-              (into #{[today error]} (filter #(= today (first %))) seen)
-              seen)
-      :times times
-      :new-times (cond-> new-times
-                   new? (conj now))
-      :alerted (if many? now alerted)}
-     (cond-> []
-       new? (conj [:new error])
-       many? (conj [:many (count times)]))]))
+  hour. The window and the cap of « new error » alerts are `window-ms` and `max-new-per-hour` unless given.
+  Pure."
+  ([st error now max counted-today]
+   (step st error now max counted-today window-ms max-new-per-hour))
+  ([{:keys [seen times new-times alerted]} error now max counted-today window-ms max-new-per-hour]
+   (let [today (stats/day now)
+         recent #(into [] (filter (fn [t] (< (- now t) window-ms))) %)
+         times (conj (recent times) now)
+         new-times (recent new-times)
+         new? (and (not (contains? seen [today error]))
+                   (not counted-today)
+                   (< (count new-times) max-new-per-hour))
+         many? (and (< max (count times)) (or (nil? alerted) (<= window-ms (- now alerted))))]
+     [{:seen (if (< (count seen) stats/max-names)
+               (into #{[today error]} (filter #(= today (first %))) seen)
+               seen)
+       :times times
+       :new-times (cond-> new-times
+                    new? (conj now))
+       :alerted (if many? now alerted)}
+      (cond-> []
+        new? (conj [:new error])
+        many? (conj [:many (count times)]))])))
 
 (defn message
   "Subject and text of the alert `[kind n]`, for the error `error`; `max` the hour's maximum, `signature` the
@@ -86,11 +91,14 @@
                 "\n")]))
 
 (defn watcher
-  "`:max-per-hour` `(fn [])`; `:counted-today?` `(fn [day error])`, whether the storage already counts it
-  today; `:alert!` `(fn [subject text])`, called on its own thread; `:monitor?` `(fn [req])`; `:clock`;
-  `:signature`."
-  [{:keys [max-per-hour counted-today? alert! monitor? clock signature]}]
+  "`:max-per-hour` `(fn [])`; `:window-ms` `(fn [])`, the span of the counts (`window-ms`);
+  `:max-new-per-hour` `(fn [])`, « new error » alerts in that span at most (`max-new-per-hour`);
+  `:counted-today?` `(fn [day error])`, whether the storage already counts it today; `:alert!`
+  `(fn [subject text])`, called on its own thread; `:monitor?` `(fn [req])`; `:clock`; `:signature`."
+  [{:keys [max-per-hour window-ms max-new-per-hour counted-today? alert! monitor? clock signature]}]
   {:max-per-hour (or max-per-hour (constantly 50))
+   :window (or window-ms (constantly auto-web.ops.js-errors/window-ms))
+   :max-new (or max-new-per-hour (constantly auto-web.ops.js-errors/max-new-per-hour))
    :counted-today? (or counted-today? (constantly false))
    :alert! (or alert! (fn [_ _]))
    :monitor? (or monitor? (constantly false))
@@ -101,14 +109,18 @@
 (defn reported!
   "`error` (page — message) was reported by `req`: alert if it calls for it. The storage is asked once per
   error and per run, outside the state's update."
-  [{:keys [max-per-hour counted-today? alert! monitor? clock signature state]} req error]
+  [{:keys [max-per-hour window max-new counted-today? alert! monitor? clock signature state]}
+   req
+   error]
   (when-not (or (monitor? req) (stats/bot? (get-in req [:headers "user-agent"])))
     (let [now (clock)
           max (max-per-hour)
+          window (window)
+          max-new (max-new)
           counted (and (not (seen? @state error now)) (counted-today? (stats/day now) error))
           alerts (volatile! nil)]
       (swap! state (fn [st]
-                     (let [[st' as] (step st error now max counted)]
+                     (let [[st' as] (step st error now max counted window max-new)]
                        (vreset! alerts as)
                        st')))
       (doseq [a @alerts]

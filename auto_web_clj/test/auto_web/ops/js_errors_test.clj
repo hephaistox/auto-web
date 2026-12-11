@@ -27,6 +27,28 @@
 (deftest new-errors-alerts-are-bounded-test
   (is (= sut/max-new-per-hour (count (run (for [i (range 30)] [(+ now i) (str "/a — e" i)]))))))
 
+(deftest the-window-and-the-cap-are-settings-test
+  (let [w (sut/watcher {:max-new-per-hour (constantly 2)
+                        :window-ms (constantly 1000)
+                        :clock (constantly now)})]
+    (is (= 2 ((:max-new w))))
+    (is (= 1000 ((:window w)))))
+  (is (= sut/window-ms ((:window (sut/watcher {})))) "by default, an hour")
+  (let [alerts (fn [errors]
+                 (second (reduce (fn [[st out] [t e]]
+                                   (let [[st' as] (sut/step st e t 1 false 1000 2)]
+                                     [st' (into out as)]))
+                                 [sut/fresh []]
+                                 errors)))]
+    (is (= 2
+           (count (filter #(= :new (first %))
+                          (alerts (for [i (range 5)] [(+ now i) (str "/a — e" i)])))))
+        "2 « new error » alerts at most in the window")
+    (is (= 3
+           (count (filter #(= :many (first %))
+                          (alerts (for [i (range 6)] [(+ now (* i 600)) "/a — x"])))))
+        "errors every 0.6 s, a window of a second: an alert at 0.6, 1.8 and 3 s")))
+
 (deftest many-errors-test
   (is (= [[:new "/a — x"] [:many 11]]
          (run (for [i (range 12)] [(+ now i) "/a — x"]) 10 (constantly false))))
