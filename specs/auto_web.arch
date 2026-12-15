@@ -1,0 +1,332 @@
+// Architecture d'auto-web.
+// auto-web n'est pas un service : c'est une bibliothèque chargée par les sites Hephaistox dans leur processus — le
+// serveur Clojure du site (JVM) et ses pages dans le navigateur. Ses composants s'appellent par fonction ; les
+// services du site (stockage, e-mail, horloge, réglages) lui sont donnés par l'application, jamais atteints
+// directement.
+// Trois conteneurs de code, un par sous-projet : Serveur (auto_web_clj), Partage (auto_web_cljc), Navigateur
+// (auto_web_cljs), et les outils que les sites copient (proof.js, audit, preuve de bout en bout).
+// Aucun composant du Partage n'appelle le Serveur, à une exception près : la barre des langues rendue côté serveur
+// fabrique des liens, sans appel au Serveur.
+
+architecture AutoWebArchitecture :: "Mécanismes web du socle et briques de page communes aux sites Hephaistox" {
+  requirements-source "auto_web.sysreq"
+
+  // ===========================================================================
+  // Niveau 1 — contexte
+  // ===========================================================================
+  person Visiteur :: "Personne qui consulte un site Hephaistox"
+  person Exploitant :: "Personne qui fait tourner le site et reçoit ses alertes"
+
+  externalSystem SiteHephaistox :: "Site qui dépend d'auto-web (landing, applications clientes, démonstrateurs) ; il assemble les briques et donne ses services" {
+    provides ServicesDuSite
+    consumes LimitationDeDebit
+    consumes SuiviDeSecurite
+    consumes MesureDeFrequentation
+    consumes SuiviDesErreursJs
+    consumes SuiviDeLaVigie
+    consumes EtatDeSante
+    consumes GestionDesErreurs
+    consumes LangueDeLaRequete
+    consumes Composants
+    consumes ConstructionDePage
+    consumes Langue
+    consumes StockageLocal
+  }
+  externalSystem Vigie :: "Moniteur de l'exploitant qui sonde le site de l'extérieur et envoie son pouls chaque minute" {
+    provides Pouls
+  }
+  externalSystem AutoCore :: "Bibliothèque auto-core : journal, langues, identifiants" {
+    provides JournalEtLangues
+  }
+
+  system AutoWeb :: "Bibliothèque web clj/cljs/cljc des sites Hephaistox"
+      satisfies [REQ-NFR-001, REQ-NFR-002, REQ-NFR-006] {
+
+    // -------------------------------------------------------------------------
+    // Types
+    // -------------------------------------------------------------------------
+    typedef Requete = string              // requête ring (map)
+    typedef Reponse = string              // réponse ring (map)
+    typedef Traitement = string           // fonction ring requête → réponse
+    typedef Hiccup = string               // vecteur hiccup
+    typedef IdDeLangue = string           // mot-clé : :fr, :en…
+
+    enum EtatDUnService {
+      ok = 1
+      failed = 2
+      notConfigured = 3
+    }
+
+    struct Regle :: "Une limite de débit, sous forme de donnée"
+        satisfies [REQ-LIM-004, REQ-LIM-021, REQ-LIM-022] {
+      1: required string nom
+      2: required long fenetreMs
+      3: required long max
+      4: optional string portee
+      5: optional long ralentirDes
+      6: optional long preuveDes
+    }
+
+    struct Verdict :: "Ce que décide un limiteur pour une requête"
+        satisfies [REQ-LIM-001, REQ-LIM-006, REQ-LIM-008] {
+      1: optional long reessayerApres
+      2: optional string regle
+      3: optional boolean globale
+      4: optional boolean preuve
+      5: optional long delaiMs
+    }
+
+    struct Pulsation :: "Le dernier pouls de la vigie"
+        satisfies [REQ-VIG-002] {
+      1: required long a
+      2: optional string contenu
+    }
+
+    // -------------------------------------------------------------------------
+    // Interfaces du Serveur
+    // -------------------------------------------------------------------------
+    interface LimitationDeDebit :: "Limiteurs à placer devant les points d'entrée"
+        satisfies [REQ-LIM-001, REQ-LIM-002, REQ-LIM-003, REQ-LIM-004, REQ-LIM-005, REQ-LIM-006, REQ-LIM-007,
+                   REQ-LIM-008, REQ-LIM-009, REQ-LIM-010, REQ-LIM-011, REQ-LIM-012, REQ-LIM-013, REQ-LIM-014,
+                   REQ-LIM-015, REQ-LIM-016, REQ-LIM-017, REQ-LIM-018, REQ-LIM-019, REQ-LIM-020, REQ-LIM-021,
+                   REQ-LIM-022, REQ-LIM-023] {
+      limiteur(1: required list<Regle> regles, 2: optional map<string, string> options) returns Traitement
+        :: "Crée une fois, enveloppe aussi souvent que nécessaire ; les comptes survivent au traitement reconstruit"
+      safe regler(1: required list<Regle> regles, 2: required double facteur, 3: optional map<string, Regle> valeurs) returns list<Regle>
+      safe source(1: required Requete requete) returns string
+        :: "Dernière adresse publique vue par le relais ; empreinte avec navigateur et langue"
+    }
+
+    interface SuiviDeSecurite satisfies [REQ-EVS-001, REQ-EVS-002, REQ-EVS-003, REQ-EVS-004, REQ-EVS-005, REQ-EVS-006, REQ-EVS-007] {
+      oneway evenement(1: required string sorte, 2: required Requete requete, 3: optional string detail) returns void
+      envelopper(1: required Traitement traitement) returns Traitement
+        :: "Enregistre les refus 413 et 431"
+    }
+
+    interface MesureDeFrequentation satisfies [REQ-FRQ-001, REQ-FRQ-002, REQ-FRQ-003, REQ-FRQ-004, REQ-FRQ-005, REQ-FRQ-006, REQ-FRQ-007, REQ-FRQ-008, REQ-FRQ-009, REQ-FRQ-010, REQ-FRQ-011, REQ-FRQ-012, REQ-FRQ-013] {
+      oneway compter(1: required Requete requete, 2: required int statut, 3: required long dureeMs) returns void
+      oneway remettre() returns void
+        :: "Remet les comptes au stockage de l'application, les garde s'il échoue"
+      vueReservee(1: required Requete requete) returns Reponse
+    }
+
+    interface SuiviDesErreursJs satisfies [REQ-ERJ-001, REQ-ERJ-002, REQ-ERJ-003, REQ-ERJ-004, REQ-ERJ-005, REQ-ERJ-006, REQ-ERJ-007] {
+      oneway erreurRemontee(1: required Requete requete, 2: required string erreur) returns void
+      safe nomDErreur(1: required map<string, string> erreur) returns string
+    }
+
+    interface SuiviDeLaVigie satisfies [REQ-VIG-001, REQ-VIG-002, REQ-VIG-003, REQ-VIG-004, REQ-VIG-005, REQ-VIG-006] {
+      recevoirPouls(1: required Requete requete) returns Reponse
+      oneway controler(1: required long maintenant) returns void
+        :: "Chaque minute : alerte au silence et au retour"
+      envelopperAPart(1: required Traitement traitement) returns Traitement
+    }
+
+    interface EtatDeSante satisfies [REQ-SAN-001, REQ-SAN-002, REQ-SAN-003] {
+      repondre(1: required Requete requete) returns Reponse
+      safe verifier(1: required string service) returns EtatDUnService
+    }
+
+    interface GestionDesErreurs satisfies [REQ-ERR-001, REQ-ERR-002, REQ-ERR-003] {
+      envelopper(1: required Traitement traitement) returns Traitement
+    }
+
+    interface LangueDeLaRequete satisfies [REQ-LNG-006, REQ-LNG-007, REQ-LNG-008, REQ-LNG-009, REQ-LNG-013, REQ-LNG-014, REQ-LNG-015] {
+      envelopper(1: required Traitement traitement, 2: required IdDeLangue parDefaut) returns Traitement
+      safe langueChoisie(1: required Requete requete, 2: required set<IdDeLangue> langues) returns IdDeLangue
+    }
+
+    // -------------------------------------------------------------------------
+    // Interfaces du Partage et du Navigateur
+    // -------------------------------------------------------------------------
+    interface Composants satisfies [REQ-CMP-001, REQ-CMP-002, REQ-CMP-003, REQ-CMP-004, REQ-CMP-005, REQ-CMP-006, REQ-CMP-007, REQ-CMP-008, REQ-CMP-009, REQ-CMP-010, REQ-CMP-011, REQ-CMP-012, REQ-CMP-013, REQ-CMP-014, REQ-CMP-015, REQ-CMP-016, REQ-CMP-017, REQ-CMP-018, REQ-CMP-019, REQ-CMP-020, REQ-CMP-021, REQ-CMP-022, REQ-CMP-023, REQ-CMP-025, REQ-LNG-010, REQ-LNG-011, REQ-NFR-008] {
+      safe composant(1: optional map<string, string> options, 2: required list<string> arguments) returns Hiccup
+        :: "Une fonction par composant ; la map d'options est facultative"
+    }
+
+    interface ConstructionDePage satisfies [REQ-PAG-001, REQ-PAG-002, REQ-PAG-003, REQ-PAG-004, REQ-PAG-005, REQ-PAG-006, REQ-PAG-008, REQ-NFR-008] {
+      safe metadonnees(1: required string titre, 2: optional string icone, 3: required IdDeLangue langue) returns list<Hiccup>
+      safe lienDeFeuilleDeStyle(1: required string adresse) returns Hiccup
+      safe lienDeScript(1: required string adresse) returns Hiccup
+    }
+
+    interface Langue satisfies [REQ-LNG-001, REQ-LNG-002, REQ-LNG-003, REQ-LNG-004, REQ-LNG-005, REQ-LNG-012] {
+      safe traduire(1: required map<string, string> dictionnaire, 2: required IdDeLangue langue, 3: required string cle) returns string
+      safe langueAcceptee(1: required string acceptLanguage, 2: required set<IdDeLangue> langues) returns IdDeLangue
+      safe langueDeLaPage() returns IdDeLangue
+        :: "Navigateur seulement"
+    }
+
+    interface StockageLocal satisfies [REQ-STO-001, REQ-STO-002, REQ-STO-003, REQ-CMP-024] {
+      oneway enregistrer(1: required string cle, 2: required string valeur) returns void
+      safe relire(1: required string cle) returns string
+      oneway retirer(1: required string cle) returns void
+    }
+
+    // -------------------------------------------------------------------------
+    // Conteneurs
+    // -------------------------------------------------------------------------
+    container Serveur :: "Sous-projet auto_web_clj : middlewares et exploitation, dans le serveur du site"
+        technology "Clojure (JVM), ring, jsonista"
+        satisfies [REQ-NFR-003, REQ-NFR-004, REQ-NFR-005] {
+
+      component Limites :: "Règles, comptes, ralentissement, défis et preuves (auto-web.middleware.rate-limits)"
+          satisfies [REQ-LIM-001, REQ-LIM-002, REQ-LIM-003, REQ-LIM-004, REQ-LIM-005, REQ-LIM-006, REQ-LIM-007,
+                     REQ-LIM-008, REQ-LIM-009, REQ-LIM-010, REQ-LIM-011, REQ-LIM-012, REQ-LIM-013, REQ-LIM-014,
+                     REQ-LIM-015, REQ-LIM-016, REQ-LIM-017, REQ-LIM-018, REQ-LIM-019, REQ-LIM-020, REQ-LIM-021,
+                     REQ-LIM-022, REQ-LIM-023] {
+        provides LimitationDeDebit
+      }
+      component EvenementsDeSecurite :: "Journal, comptes et alertes des événements de sécurité (auto-web.ops.security-events)"
+          satisfies [REQ-EVS-001, REQ-EVS-002, REQ-EVS-003, REQ-EVS-004, REQ-EVS-005, REQ-EVS-006, REQ-EVS-007] {
+        provides SuiviDeSecurite
+        requires LimitationDeDebit
+        requires ServicesDuSite
+        requires JournalEtLangues
+      }
+      component Frequentation :: "Comptes anonymes et vue réservée (auto-web.ops.stats, auto-web.ops.stats-view)"
+          satisfies [REQ-FRQ-001, REQ-FRQ-002, REQ-FRQ-003, REQ-FRQ-004, REQ-FRQ-005, REQ-FRQ-006, REQ-FRQ-007,
+                     REQ-FRQ-008, REQ-FRQ-009, REQ-FRQ-010, REQ-FRQ-011, REQ-FRQ-012, REQ-FRQ-013] {
+        provides MesureDeFrequentation
+        requires ServicesDuSite
+        requires JournalEtLangues
+      }
+      component ErreursJs :: "Alertes des erreurs JavaScript (auto-web.ops.js-errors)"
+          satisfies [REQ-ERJ-001, REQ-ERJ-002, REQ-ERJ-003, REQ-ERJ-004, REQ-ERJ-005, REQ-ERJ-006, REQ-ERJ-007] {
+        provides SuiviDesErreursJs
+        requires MesureDeFrequentation
+        requires ServicesDuSite
+      }
+      component SurveillanceDeLaVigie :: "Pouls, silence et limites de la vigie (auto-web.ops.vigie)"
+          satisfies [REQ-VIG-001, REQ-VIG-002, REQ-VIG-003, REQ-VIG-004, REQ-VIG-005, REQ-VIG-006] {
+        provides SuiviDeLaVigie
+        requires LimitationDeDebit
+        requires ServicesDuSite
+      }
+      component Sante :: "Réponse /health (auto-web.ops.health)"
+          satisfies [REQ-SAN-001, REQ-SAN-002, REQ-SAN-003] {
+        provides EtatDeSante
+        requires ServicesDuSite
+      }
+      component Erreurs :: "Filet des exceptions (auto-web.middleware)"
+          satisfies [REQ-ERR-001, REQ-ERR-002, REQ-ERR-003] {
+        provides GestionDesErreurs
+        requires JournalEtLangues
+      }
+      component LangueServeur :: "Langue d'une requête et cookie (auto-web.http-request.*, auto-web.middleware)"
+          satisfies [REQ-LNG-006, REQ-LNG-007, REQ-LNG-008, REQ-LNG-009, REQ-LNG-013, REQ-LNG-014, REQ-LNG-015] {
+        provides LangueDeLaRequete
+        requires Langue
+      }
+    }
+
+    container Partage :: "Sous-projet auto_web_cljc : composants, page et langue, identiques côté serveur et navigateur"
+        technology "Clojure et ClojureScript (cljc), hiccup, W3.CSS, Font Awesome"
+        satisfies [REQ-NFR-007, REQ-NFR-008] {
+
+      component BibliothequeDeComposants :: "Composants et carte de personne (auto-web.components.*, auto-web.assembled.*)"
+          satisfies [REQ-CMP-001, REQ-CMP-002, REQ-CMP-003, REQ-CMP-004, REQ-CMP-005, REQ-CMP-006, REQ-CMP-007,
+                     REQ-CMP-008, REQ-CMP-009, REQ-CMP-010, REQ-CMP-011, REQ-CMP-012, REQ-CMP-013, REQ-CMP-014,
+                     REQ-CMP-015, REQ-CMP-016, REQ-CMP-017, REQ-CMP-018, REQ-CMP-019, REQ-CMP-020, REQ-CMP-021,
+                     REQ-CMP-022, REQ-CMP-023, REQ-CMP-025, REQ-LNG-010, REQ-LNG-011] {
+        provides Composants
+        requires StockageLocal
+        requires JournalEtLangues
+      }
+      component Page :: "Métadonnées, feuilles de style, scripts, jeton (auto-web.page.*)"
+          satisfies [REQ-PAG-001, REQ-PAG-002, REQ-PAG-003, REQ-PAG-004, REQ-PAG-005, REQ-PAG-006, REQ-PAG-008] {
+        provides ConstructionDePage
+      }
+      component Langues :: "Traduction et langues acceptées (auto-web.lang) ; langue de la page (auto-web.lang-fe)"
+          satisfies [REQ-LNG-001, REQ-LNG-002, REQ-LNG-003, REQ-LNG-004, REQ-LNG-005, REQ-LNG-012] {
+        provides Langue
+        requires JournalEtLangues
+        requires StockageLocal
+      }
+    }
+
+    container Navigateur :: "Sous-projet auto_web_cljs : stockage local et manipulations du DOM"
+        technology "ClojureScript" {
+      component Stockage :: "Stockage local et visibilité (auto-web.local-storage, auto-web.styling)"
+          satisfies [REQ-STO-001, REQ-STO-002, REQ-STO-003, REQ-CMP-024] {
+        provides StockageLocal
+      }
+    }
+
+    container OutilsCopies :: "Fichiers que les sites copient par bb copy (ext_src.edn)"
+        technology "JavaScript (navigateur, Node.js 22), Chrome sans interface, axe-core"
+        satisfies [REQ-OUT-005] {
+      component PreuveNavigateur :: "proof.js : calcul de la preuve et second envoi"
+          satisfies [REQ-LIM-024] {
+        requires LimitationDeDebit
+      }
+      component Audit :: "tools/audit.mjs : accessibilité et sobriété"
+          satisfies [REQ-OUT-001, REQ-OUT-002, REQ-OUT-003] {
+        requires MesureDeFrequentation
+      }
+      component PreuveDeBoutEnBout :: "tools/js-error-e2e.mjs : la chaîne des erreurs JavaScript"
+          satisfies [REQ-OUT-004] {
+        requires MesureDeFrequentation
+      }
+    }
+
+    // =========================================================================
+    // Connecteurs
+    // =========================================================================
+    connect SiteHephaistox -> Limites.LimitationDeDebit over "Appel de fonction" sync
+    connect SiteHephaistox -> EvenementsDeSecurite.SuiviDeSecurite over "Appel de fonction" sync
+    connect SiteHephaistox -> Frequentation.MesureDeFrequentation over "Appel de fonction" sync
+    connect SiteHephaistox -> ErreursJs.SuiviDesErreursJs over "Appel de fonction" sync
+    connect SiteHephaistox -> SurveillanceDeLaVigie.SuiviDeLaVigie over "Appel de fonction" sync
+    connect SiteHephaistox -> Sante.EtatDeSante over "Appel de fonction" sync
+    connect SiteHephaistox -> Erreurs.GestionDesErreurs over "Appel de fonction" sync
+    connect SiteHephaistox -> LangueServeur.LangueDeLaRequete over "Appel de fonction" sync
+    connect SiteHephaistox -> BibliothequeDeComposants.Composants over "Appel de fonction" sync
+    connect SiteHephaistox -> Page.ConstructionDePage over "Appel de fonction" sync
+    connect SiteHephaistox -> Langues.Langue over "Appel de fonction" sync
+    connect SiteHephaistox -> Stockage.StockageLocal over "Appel de fonction" sync
+
+    connect EvenementsDeSecurite.LimitationDeDebit -> Limites.LimitationDeDebit over "Appel de fonction" sync :: "Même source que les limites"
+    connect SurveillanceDeLaVigie.LimitationDeDebit -> Limites.LimitationDeDebit over "Appel de fonction" sync :: "Limites propres à la vigie"
+    connect ErreursJs.MesureDeFrequentation -> Frequentation.MesureDeFrequentation over "Appel de fonction" sync :: "Jour UTC, robots, plafond des noms"
+    connect LangueServeur.Langue -> Langues.Langue over "Appel de fonction" sync
+    connect BibliothequeDeComposants.StockageLocal -> Stockage.StockageLocal over "Appel de fonction" sync :: "Barre des langues dans le navigateur"
+    connect Langues.StockageLocal -> Stockage.StockageLocal over "Appel de fonction" sync
+
+    connect EvenementsDeSecurite.ServicesDuSite -> SiteHephaistox.ServicesDuSite over "Appel de fonction" async :: "Alerte sur un fil séparé"
+    connect Frequentation.ServicesDuSite -> SiteHephaistox.ServicesDuSite over "Appel de fonction" sync :: "Remise des comptes au stockage"
+    connect ErreursJs.ServicesDuSite -> SiteHephaistox.ServicesDuSite over "Appel de fonction" async
+    connect SurveillanceDeLaVigie.ServicesDuSite -> SiteHephaistox.ServicesDuSite over "Appel de fonction" sync
+    connect Sante.ServicesDuSite -> SiteHephaistox.ServicesDuSite over "Appel de fonction" sync
+
+    connect EvenementsDeSecurite.JournalEtLangues -> AutoCore.JournalEtLangues over "Appel de fonction" sync
+    connect Frequentation.JournalEtLangues -> AutoCore.JournalEtLangues over "Appel de fonction" sync
+    connect Erreurs.JournalEtLangues -> AutoCore.JournalEtLangues over "Appel de fonction" sync
+    connect BibliothequeDeComposants.JournalEtLangues -> AutoCore.JournalEtLangues over "Appel de fonction" sync :: "Identifiants des clés React"
+    connect Langues.JournalEtLangues -> AutoCore.JournalEtLangues over "Appel de fonction" sync :: "Langues d'auto-core"
+
+    connect PreuveNavigateur.LimitationDeDebit -> Limites.LimitationDeDebit over "HTTP" sync :: "428 puis X-Proof"
+    connect Audit.MesureDeFrequentation -> Frequentation.MesureDeFrequentation over "HTTP" sync
+    connect PreuveDeBoutEnBout.MesureDeFrequentation -> Frequentation.MesureDeFrequentation over "HTTP" sync :: "GET /stats?format=json"
+
+    connect Vigie -> SurveillanceDeLaVigie.SuiviDeLaVigie over "HTTP" sync :: "POST avec X-Vigie-Token"
+    connect Visiteur -> SiteHephaistox.ServicesDuSite over "HTTP" sync
+    connect Exploitant -> Frequentation.MesureDeFrequentation over "HTTP" sync :: "Vue réservée /stats"
+
+    // =========================================================================
+    // Déploiement
+    // =========================================================================
+    environment serveurDuSite :: "Processus JVM du site, derrière le relais de l'hébergeur" {
+      deploy Serveur
+      deploy Partage
+    }
+    environment navigateur :: "Pages du site et applications ClojureScript" {
+      deploy Partage
+      deploy Navigateur
+      deploy OutilsCopies
+    }
+    environment integrationContinue :: "Workflow Audit de chaque site" {
+      deploy OutilsCopies
+    }
+  }
+}
