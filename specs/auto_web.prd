@@ -1,0 +1,502 @@
+// auto-web — Fiche produit
+// Écrite d'après la rétro-spécification (auto_web.sysreq, issue #10), le README, les docstrings et les usages réels
+// relevés le 2026-12-15 : la landing utilise les modules d'exploitation et les limites de débit, auto-sim utilise
+// merge-opts et le stockage local. Les fonctionnalités décrivent l'existant : leur statut est delivered.
+// Les décisions de relecture (issue #12) sont dans les questions résolues, en fin de fichier.
+
+product "auto-web" {
+
+  vision "auto-web rassemble ce dont un site ou une application web Hephaistox a besoin et qui ne dépend pas de son
+          métier : se protéger des abus, se faire surveiller par son exploitant sans suivre ses visiteurs, parler la
+          langue du visiteur, et construire ses pages avec des composants communs. Écrit une fois, il épargne à chaque
+          site de réécrire, différemment et moins bien, les exigences du socle."
+
+  problem {
+    situation "Hephaistox publie un site vitrine (landing), des démonstrateurs (auto-sim) et des applications clientes.
+               Toutes ces applications web doivent respecter le socle commun : limites de débit, journal et alerte des
+               événements de sécurité, fréquentation anonyme, erreurs du navigateur remontées, surveillance par la
+               vigie, état de santé, accessibilité et sobriété mesurées."
+    complication "Ces mécanismes sont délicats (adresse réelle derrière un relais, preuve de calcul, comparaison en temps
+                  constant, aucune donnée personnelle) et identiques d'un site à l'autre. Réécrits dans chaque site, ils
+                  divergent, et une faille corrigée dans l'un reste ouverte dans les autres."
+    question "Comment donner à chaque site Hephaistox, une seule fois et testés, les mécanismes web du socle et les
+              briques de page communes, en laissant au site son stockage, ses e-mails et ses réglages ?"
+  }
+
+  non-goals {
+    "Tenir une base de données ou un serveur d'e-mail — l'application garde ses services (stockage, e-mail, horloge) et les donne à auto-web"
+    "Fournir les fonctions de base indépendantes du web (journal, validation, traduction, environnement) — elles relèvent d'auto-core"
+    "Imposer un cadre d'application (routage, rendu, état) — auto-web offre des briques que le site assemble"
+    "Fournir un système de design complet — les composants sont des briques simples sur W3.CSS, à prendre à la carte"
+    "Suivre les visiteurs — aucune mesure ne garde d'identifiant, d'adresse ou de cookie de suivi"
+    "S'engager à soutenir les projets extérieurs — tolérés, sans garantie de support ni de stabilité d'API"
+  }
+
+  // ---------------------------------------------------------------------------
+  // Utilisateurs
+  // ---------------------------------------------------------------------------
+
+  persona "Développeur d'un site Hephaistox" {
+    role "Développeur de la landing ou d'une application cliente, qui monte le serveur et les pages du site"
+    goals {
+      "Respecter le socle sans réécrire ses mécanismes"
+      "Brancher les mécanismes sur ses propres services (base, e-mail, horloge)"
+      "Régler les seuils par environnement sans changer le code"
+    }
+    frustrations {
+      "Un mécanisme de sécurité recopié d'un site à l'autre, avec ses bugs"
+      "Une protection qui bloque les vraies personnes avant les robots"
+      "Une mesure de fréquentation qui demande un bandeau de consentement"
+    }
+    context "Serveur Clojure (http-kit, ring) derrière le relais de l'hébergeur ; consomme auto-web par :git/sha ou :local/root"
+    weight primary
+  }
+
+  persona "Exploitant d'un site" {
+    role "Personne qui fait tourner le site en production et répond aux alertes"
+    goals {
+      "Être prévenu d'une attaque, d'une panne ou d'une surveillance arrêtée, sans être noyé"
+      "Lire la fréquentation et les erreurs sans outil tiers"
+    }
+    frustrations {
+      "Des centaines d'e-mails pour une seule attaque"
+      "Apprendre une panne par un client"
+    }
+    context "Lit ses e-mails et la vue réservée /stats ; la vigie surveille le site de l'extérieur"
+    weight primary
+  }
+
+  persona "Développeur d'une application dans le navigateur" {
+    role "Développeur d'un démonstrateur ou d'une application ClojureScript (auto-sim, futures applications React)"
+    goals {
+      "Construire une interface avec des composants communs"
+      "Garder les préférences du visiteur dans son navigateur"
+      "Afficher l'application dans la langue du visiteur"
+    }
+    frustrations {
+      "Un composant qui plante quand on omet une option"
+      "Une langue choisie qui n'est pas gardée"
+    }
+    context "ClojureScript, shadow-cljs, React ; build étanche chez son projet"
+    weight secondary
+  }
+
+  persona "Visiteur d'un site" {
+    role "Personne qui consulte un site Hephaistox"
+    goals { "Lire le site dans sa langue, vite, sans être suivi" }
+    frustrations { "Être bloqué ou ralenti à tort" }
+    context "N'utilise pas auto-web directement : il en subit les choix"
+    weight secondary
+  }
+
+  // ---------------------------------------------------------------------------
+  // Besoins
+  // ---------------------------------------------------------------------------
+
+  job "Protéger le site des abus" {
+    persona "Développeur d'un site Hephaistox"
+    statement "Quand j'ouvre un point d'entrée au public,
+               je veux borner ce qu'une source peut demander, freiner puis faire payer un abus avant de le refuser,
+               afin que le site tienne sans gêner les vraies personnes."
+    type functional
+    importance critical
+    satisfaction adequately-served
+    desired-outcomes {
+      "Minimiser le nombre de personnes refusées à tort" {
+        importance high
+        current-satisfaction high
+      }
+      "Minimiser ce qu'un abus automatisé peut obtenir du site" {
+        importance high
+        current-satisfaction high
+      }
+    }
+  }
+
+  job "Savoir ce qui arrive au site sans suivre personne" {
+    persona "Exploitant d'un site"
+    statement "Quand le site est en production,
+               je veux connaître sa fréquentation, ses erreurs, ses attaques et sa santé, et être alerté au bon moment,
+               afin d'agir vite sans collecter de données personnelles."
+    type functional
+    importance critical
+    satisfaction adequately-served
+    desired-outcomes {
+      "Minimiser le temps entre une panne ou une attaque et l'alerte" {
+        importance high
+        current-satisfaction high
+      }
+      "Minimiser le nombre d'alertes reçues pour un même incident" {
+        importance high
+        current-satisfaction high
+      }
+      "Minimiser les données personnelles gardées pour mesurer" {
+        importance high
+        current-satisfaction high
+      }
+    }
+  }
+
+  job "Présenter le site dans la langue du visiteur" {
+    persona "Développeur d'un site Hephaistox"
+    statement "Quand un visiteur arrive,
+               je veux afficher le site dans la langue qu'il a choisie, ou à défaut celle de son navigateur,
+               afin qu'il lise dans sa langue sans rien régler."
+    type functional
+    importance important
+    satisfaction underserved
+    desired-outcomes {
+      "Minimiser le nombre de visiteurs servis dans une langue que le site ne propose pas" {
+        importance high
+        current-satisfaction low
+      }
+    }
+  }
+
+  job "Construire des pages avec des briques communes" {
+    persona "Développeur d'une application dans le navigateur"
+    statement "Quand je construis une page ou une interface,
+               je veux des composants et des métadonnées prêts à l'emploi, rendus côté serveur ou navigateur,
+               afin de ne pas réécrire images, listes, menus et balises de référencement."
+    type functional
+    importance nice-to-have
+    satisfaction underserved
+    desired-outcomes {
+      "Minimiser le nombre de composants qui échouent quand une option est omise" {
+        importance medium
+        current-satisfaction low
+      }
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Objectifs
+  // ---------------------------------------------------------------------------
+
+  goal "Socle web écrit une fois" {
+    statement "Chaque mécanisme web du socle utilisé par un site vient d'auto-web, pas d'une copie locale"
+    horizon short-term
+    owner "Anthony Caumond"
+    metric {
+      indicator "Mécanismes du socle (limites, sécurité, fréquentation, erreurs JavaScript, vigie, santé) réécrits dans un site"
+      target "0"
+      baseline "0 pour la landing au 2026-12-15"
+      measurement "Relecture des espaces de noms de chaque site"
+    }
+  }
+
+  goal "Aucune donnée personnelle dans l'exploitation" {
+    statement "Les mesures, journaux et alertes d'auto-web ne gardent aucune adresse ni identifiant de visiteur"
+    horizon long-term
+    owner "Anthony Caumond"
+    metric {
+      indicator "Adresses ou identifiants de visiteur écrits par auto-web"
+      target "0"
+      measurement "Tests (source jamais en clair) et relecture du code"
+    }
+  }
+
+  hypothesis "Des mécanismes communs et testés évitent les failles recopiées" {
+    intervention "Fournir les mécanismes du socle dans une bibliothèque testée, que chaque site branche sur ses services"
+    expected-outcome "Une correction faite une fois profite à tous les sites au prochain épinglage"
+    mechanism "Le code délicat n'existe qu'en un endroit, couvert par ses tests"
+    validation-method "Compter les corrections faites dans auto-web puis reprises par épinglage dans les sites"
+    status testing
+    proposes "FEAT-006"
+    predicts "Socle web écrit une fois"
+  }
+
+  // ---------------------------------------------------------------------------
+  // Fonctionnalités
+  // ---------------------------------------------------------------------------
+
+  feature FEAT-001 "Composants d'interface" {
+    summary "Composants hiccup simples sur W3.CSS (lien, bouton, badge, image, icône, liste, barre, menu, sélecteur, mode sombre, barre des langues, carte de personne), rendus côté serveur ou navigateur"
+    persona "Développeur d'une application dans le navigateur"
+    value-proposition "Des briques communes, à la carte, qui ne demandent aucune bibliothèque de rendu"
+    priority could
+    status delivered
+    addresses "Construire des pages avec des briques communes"
+    advances "Socle web écrit une fois"
+    non-goals {
+      "Gérer l'état d'une application — les composants sont des fonctions pures qui rendent du hiccup"
+    }
+    stories {
+      US-001 "En tant que développeur, je veux afficher images, listes, menus et boutons par un appel,
+              afin de construire une page sans réécrire ces éléments." {
+        acceptance-criteria {
+          AC-001-01 "Chaque composant rend du hiccup identique en Clojure et en ClojureScript"
+          AC-001-02 "Chaque composant s'appelle avec ou sans map d'options"
+          AC-001-03 "Les options de l'appelant s'ajoutent à celles du composant sans les effacer"
+          AC-001-04 "Une image sans adresse affiche l'image « non définie »"
+        }
+      }
+    }
+  }
+
+  feature FEAT-002 "Construction de page" {
+    summary "Métadonnées de toute page, de référencement et de partage, liens de feuilles de style et de scripts, jeton anti-falsification"
+    persona "Développeur d'un site Hephaistox"
+    value-proposition "Des balises correctes pour les navigateurs, les moteurs et les réseaux sociaux, sans les connaître par cœur"
+    priority should
+    status delivered
+    addresses "Construire des pages avec des briques communes"
+    advances "Socle web écrit une fois"
+    non-goals {
+      "Produire du JavaScript en ligne — la politique de sécurité du contenu du socle l'interdit"
+    }
+    stories {
+      US-002 "En tant que développeur, je veux produire les métadonnées d'une page publique,
+              afin qu'elle soit bien référencée et bien partagée." {
+        acceptance-criteria {
+          AC-002-01 "Toute page a un titre, une langue, un type et une icône"
+          AC-002-02 "Une page publique a un auteur, une description, une image et son adresse en Open Graph"
+          AC-002-03 "Aucune balise produite ne contient de JavaScript en ligne"
+        }
+      }
+    }
+  }
+
+  feature FEAT-003 "Langue du visiteur" {
+    summary "Choix de la langue d'une requête (choix explicite, cookie, navigateur, domaine) parmi celles du site, gardée dans un cookie ; langue de la page dans le navigateur ; traduction par clé"
+    persona "Développeur d'un site Hephaistox"
+    value-proposition "Le visiteur lit dans sa langue, son choix est gardé, et une langue inconnue du site n'est jamais servie"
+    priority should
+    status delivered
+    addresses "Présenter le site dans la langue du visiteur"
+    advances "Socle web écrit une fois"
+    non-goals {
+      "Fournir les dictionnaires et le traducteur — ils relèvent d'auto-core et de l'application"
+    }
+    stories {
+      US-003 "En tant que visiteur, je veux que le site s'affiche dans ma langue et la garde,
+              afin de ne pas la choisir à chaque visite." {
+        acceptance-criteria {
+          AC-003-01 "La langue vient du choix explicite, sinon du cookie, sinon du navigateur, sinon du domaine, sinon de la langue par défaut de l'application"
+          AC-003-02 "Une langue que le site ne propose pas est ignorée, d'où qu'elle vienne"
+          AC-003-03 "La langue est gardée dans un cookie déposé avec Secure et SameSite"
+          AC-003-04 "Le choix d'une langue dans la barre des langues fonctionne sans JavaScript en ligne"
+        }
+      }
+    }
+  }
+
+  feature FEAT-004 "Stockage local du navigateur" {
+    summary "Enregistrer, relire et retirer une valeur dans le stockage local, sérialisée en JSON"
+    persona "Développeur d'une application dans le navigateur"
+    value-proposition "Garder des préférences d'une visite à l'autre sans serveur"
+    priority should
+    status delivered
+    addresses "Construire des pages avec des briques communes"
+    advances "Socle web écrit une fois"
+  }
+
+  feature FEAT-005 "Gestion des erreurs du serveur" {
+    summary "Toute exception d'un traitement est journalisée et répondue par la page d'erreur de l'application"
+    persona "Développeur d'un site Hephaistox"
+    value-proposition "Aucune requête ne reste sans réponse, et aucune erreur ne passe inaperçue"
+    priority must
+    status delivered
+    addresses "Savoir ce qui arrive au site sans suivre personne"
+    advances "Socle web écrit une fois"
+  }
+
+  feature FEAT-006 "Limites de débit et preuve de calcul" {
+    summary "Limites par source et globales sur plusieurs fenêtres, ralentissement puis preuve de calcul avant le refus, source prise derrière le relais et gardée hachée"
+    persona "Développeur d'un site Hephaistox"
+    value-proposition "Le site tient face aux abus, et une personne n'est jamais refusée avant un robot"
+    priority must
+    status delivered
+    addresses "Protéger le site des abus"
+    advances "Socle web écrit une fois", "Aucune donnée personnelle dans l'exploitation"
+    tested-by "Des mécanismes communs et testés évitent les failles recopiées"
+    stories {
+      US-006 "En tant que développeur, je veux borner chaque point d'entrée par des règles,
+              afin qu'aucune source ni aucune foule n'épuise le site." {
+        acceptance-criteria {
+          AC-006-01 "Au-delà de la limite, la requête est refusée par 429 avec le délai avant de revenir"
+          AC-006-02 "Au-delà de 80 % de la limite, les réponses sont retardées de 2 secondes au plus"
+          AC-006-03 "Au-delà de 90 %, un client qui sait calculer doit fournir une preuve, valable une fois"
+          AC-006-04 "La source est la dernière adresse publique vue par le relais, comptée par /64 en IPv6, gardée hachée en mémoire"
+          AC-006-05 "Les limites se règlent par l'environnement sans changer le code"
+        }
+      }
+    }
+  }
+
+  feature FEAT-007 "Événements de sécurité" {
+    summary "Journal structuré de chaque événement, comptes en mémoire, alerte au-delà d'un seuil au plus une fois par heure"
+    persona "Exploitant d'un site"
+    value-proposition "Une alerte par attaque, qui dit la règle visée et la concentration des sources sans les nommer"
+    priority must
+    status delivered
+    addresses "Savoir ce qui arrive au site sans suivre personne"
+    advances "Socle web écrit une fois", "Aucune donnée personnelle dans l'exploitation"
+  }
+
+  feature FEAT-008 "Fréquentation anonyme" {
+    summary "Comptes par jour des requêtes, temps, codes, consultations, provenances, robots et vigie, remis au stockage de l'application ; vue réservée par mot de passe"
+    persona "Exploitant d'un site"
+    value-proposition "La fréquentation sans traceur ni bandeau de consentement"
+    priority must
+    status delivered
+    addresses "Savoir ce qui arrive au site sans suivre personne"
+    advances "Aucune donnée personnelle dans l'exploitation"
+  }
+
+  feature FEAT-009 "Erreurs JavaScript" {
+    summary "Alerte d'une erreur nouvelle une fois par jour et d'un afflux d'erreurs une fois par heure, jamais pour un robot ou la vigie"
+    persona "Exploitant d'un site"
+    value-proposition "Apprendre qu'une page casse chez les visiteurs avant qu'ils ne le disent"
+    priority must
+    status delivered
+    addresses "Savoir ce qui arrive au site sans suivre personne"
+    advances "Socle web écrit une fois"
+  }
+
+  feature FEAT-010 "Surveillance par la vigie" {
+    summary "Pouls de la vigie reconnu par son jeton, alerte quand elle se tait et quand elle revient, limites et comptes à part"
+    persona "Exploitant d'un site"
+    value-proposition "Une surveillance arrêtée se signale elle-même"
+    priority must
+    status delivered
+    addresses "Savoir ce qui arrive au site sans suivre personne"
+    advances "Socle web écrit une fois"
+    stories {
+      US-010 "En tant qu'exploitant, je veux être alerté quand la vigie se tait,
+              afin de ne jamais croire le site surveillé quand il ne l'est plus." {
+        acceptance-criteria {
+          AC-010-01 "Au-delà du silence permis, une alerte part une fois, et une autre au retour du pouls"
+          AC-010-02 "Le silence est compté aussi quand aucun pouls n'est arrivé depuis le démarrage du site"
+        }
+      }
+    }
+  }
+
+  feature FEAT-011 "État de santé" {
+    summary "Réponse /health qui donne l'état de chaque service dont le site a besoin, 503 dès qu'un service échoue"
+    persona "Exploitant d'un site"
+    value-proposition "La santé réelle, sans rien révéler des services"
+    priority must
+    status delivered
+    addresses "Savoir ce qui arrive au site sans suivre personne"
+    advances "Socle web écrit une fois"
+  }
+
+  feature FEAT-012 "Outils copiés dans les sites" {
+    summary "Calcul de la preuve dans le navigateur (proof.js), audit d'accessibilité et de sobriété, preuve de bout en bout des erreurs JavaScript"
+    persona "Développeur d'un site Hephaistox"
+    value-proposition "Les mesures du socle prises de la même façon partout, corrigées une fois"
+    priority must
+    status delivered
+    addresses "Protéger le site des abus", "Savoir ce qui arrive au site sans suivre personne"
+    advances "Socle web écrit une fois"
+  }
+
+  // ---------------------------------------------------------------------------
+  // Hypothèses de travail, risques, contraintes, questions
+  // ---------------------------------------------------------------------------
+
+  assumption "Les sites ont les mêmes besoins d'exploitation" {
+    statement "Les mécanismes du socle sont les mêmes pour tous les sites ; seuls les seuils et les services changent"
+    impact-if-wrong "Chaque site doit envelopper ou recopier les mécanismes pour les adapter"
+    validation-plan "Brancher les mécanismes dans un deuxième site (application cliente) sans les modifier"
+    status unvalidated
+    underpins "FEAT-006", "FEAT-007", "FEAT-008", "FEAT-009", "FEAT-010", "FEAT-011"
+  }
+
+  risk "Site épinglé sur une vieille version" {
+    statement "Un site qui ne réépingle pas auto-web garde une faille corrigée"
+    likelihood medium
+    impact high
+    mitigation mitigate
+    owner "Anthony Caumond"
+    threatens "Socle web écrit une fois"
+  }
+
+  constraint "Socle commun et socle web" {
+    statement "auto-web réalise pour les sites les exigences du socle qu'il couvre (landing/socle/socle_commun.sysreq, socle_web.sysreq) ; il ne produit rien qui les contredise, comme du JavaScript en ligne ou un cookie sans Secure ni SameSite"
+    source organizational
+    constrains "FEAT-001", "FEAT-002", "FEAT-003", "FEAT-006", "FEAT-007", "FEAT-008", "FEAT-009", "FEAT-010", "FEAT-011", "FEAT-012"
+  }
+
+  constraint "Services donnés par l'application" {
+    statement "auto-web ne tient ni base ni serveur d'e-mail ; le stockage, les alertes, l'horloge et les réglages lui sont donnés par l'application"
+    source technical
+    constrains "FEAT-006", "FEAT-007", "FEAT-008", "FEAT-009", "FEAT-010", "FEAT-011"
+  }
+
+  constraint "Trois sous-projets" {
+    statement "auto-web se consomme en trois sous-projets : serveur (auto_web_clj), partagé (auto_web_cljc), navigateur (auto_web_cljs)"
+    source technical
+    constrains "FEAT-001", "FEAT-002", "FEAT-003", "FEAT-004", "FEAT-005", "FEAT-006"
+  }
+
+  constraint "Licence EPL-2.0" {
+    statement "auto-web est distribué sous licence Eclipse Public License 2.0 (LICENSE.md)"
+    source contractual
+    constrains "FEAT-001", "FEAT-002", "FEAT-003", "FEAT-004", "FEAT-005", "FEAT-006", "FEAT-007", "FEAT-008", "FEAT-009", "FEAT-010", "FEAT-011", "FEAT-012"
+  }
+
+  open-question "Composants que personne n'utilise" {
+    question "Faut-il garder les composants, la langue et la construction de page, qu'aucun projet du monorepo n'utilise (E-15) ?"
+    context "Au 2026-12-15, seule la landing utilise auto-web (exploitation, limites de débit) ; auto-sim utilise merge-opts et le stockage local. Décision : on les garde et on les répare — ils serviront aux démonstrateurs et aux futures applications React ; on retire seulement ce qui contredit le socle (JavaScript en ligne)."
+    owner "Anthony Caumond"
+    deadline 2026-12-31
+    status resolved
+    blocks "FEAT-001", "FEAT-002", "FEAT-003"
+  }
+
+  open-question "Dépendances qu'auto-web n'utilise pas" {
+    question "Faut-il retirer les dépendances déclarées qu'aucun code d'auto-web n'utilise (E-13) ?"
+    context "http-kit, ring, reitit, muuntaja, mount, sente… ne servent à aucun code d'auto-web, mais la landing les reçoit par lui et les utilise. Décision : on les garde tant que chaque site ne les déclare pas lui-même ; on ne retire que ce qui ne sert à personne. Le retrait se fera site par site."
+    owner "Anthony Caumond"
+    deadline 2026-12-31
+    status resolved
+    blocks "FEAT-006"
+  }
+
+  open-question "Langue par défaut" {
+    question "Quelle langue afficher quand rien ne dit laquelle (E-09) ?"
+    context "Le navigateur prenait l'anglais, le traducteur d'auto-core le français. Décision : le français partout, comme auto-core ; le serveur reste libre de donner la sienne."
+    owner "Anthony Caumond"
+    deadline 2026-12-31
+    status resolved
+    blocks "FEAT-003"
+  }
+
+  // ---------------------------------------------------------------------------
+  // Versions
+  // ---------------------------------------------------------------------------
+
+  release "R0 — Existant" {
+    target-date "2026-12-15"
+    theme "Ce que fait le code de main au commit b0cf9c9"
+    status shipped
+    includes {
+      "FEAT-001"
+      "FEAT-002"
+      "FEAT-003"
+      "FEAT-004"
+      "FEAT-005"
+      "FEAT-006"
+      "FEAT-007"
+      "FEAT-008"
+      "FEAT-009"
+      "FEAT-010"
+      "FEAT-011"
+      "FEAT-012"
+    }
+  }
+
+  release "R1 — Conformité aux spécifications" {
+    target-date "2026-12-31"
+    theme "Code conforme aux spécifications validées, écarts E-01 à E-15 tranchés"
+    status planned
+    depends-on "R0 — Existant"
+    exit-criteria {
+      "Chaque exigence validée est couverte par un test ou par une issue d'écart ouverte"
+      "Aucune fonction ne produit de JavaScript en ligne ni de cookie sans Secure et SameSite"
+    }
+  }
+}
