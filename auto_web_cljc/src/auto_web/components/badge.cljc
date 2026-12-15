@@ -20,11 +20,9 @@
   "Display a badge as an icon,
 
   `opts` is an optional map,
-  `fa-valid` and `fa-invalid` are classes"
-  [opts fa-valid fa-invalid valid? text]
-  (if (map? opts)
-    (badge* opts fa-valid fa-invalid valid? text)
-    (badge* {} opts fa-valid fa-invalid valid?)))
+  `fa-valid` and `fa-invalid` are classes, `text` the tooltip, if any"
+  ([fa-valid fa-invalid valid? text] (badge* {} fa-valid fa-invalid valid? text))
+  ([opts fa-valid fa-invalid valid? text] (badge* opts fa-valid fa-invalid valid? text)))
 
 (defn cunknown
   [opts]

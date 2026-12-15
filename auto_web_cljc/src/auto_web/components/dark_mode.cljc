@@ -1,10 +1,5 @@
 (ns auto-web.components.dark-mode)
 
-;; "function toggleDarkMode() {
-;;     document.body.classList.toggle(\"w3-dark-grey\");
-;;     document.body.classList.toggle(\"w3-text-white\");
-;;   }"
-
 (defn indicator
   "Show an indicator based on the dark / light mode
 

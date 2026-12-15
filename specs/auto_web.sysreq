@@ -32,6 +32,7 @@ requirements "Composants d'interface" scoped-to Composants {
   REQ-CMP-002 "Options d'affichage facultatives" : ubiquitous
     source "FEAT-001"
     source "auto_web_cljc/src/auto_web/components/img.cljc:cimg ; list.cljc:cbullet ; menu.cljc:chorizontal-text-menu"
+    source "test: auto_web_cljc/test/auto_web/components/components_test.cljc"
     :: "Confirmée à la relecture (#12, E-02 à E-04) : alléger l'appel quand aucune classe ni aucun style n'est à
         ajouter ; aucun composant ne doit échouer quand la map est omise"
     "auto-web doit accepter chaque composant avec ou sans map d'options en premier argument, et l'afficher sans
@@ -255,7 +256,8 @@ requirements "Construction de page" scoped-to Page {
 
   REQ-PAG-004 "Feuilles de style" : ubiquitous
     source "FEAT-002"
-    source "auto_web_cljc/src/auto_web/page/builder.cljc:css-meta, print-css-meta, css-meta-preloaded"
+    source "auto_web_cljc/src/auto_web/page/builder.cljc:css-meta, print-css-meta"
+    source "test: auto_web_cljc/test/auto_web/page/builder_test.cljc:stylesheets-and-scripts-test"
     :: "Charger une feuille de style pour l'écran, pour l'impression, ou en préchargement"
     "auto-web doit produire le lien d'une feuille de style, pour l'écran ou pour l'impression seule."
     priority should
@@ -277,7 +279,7 @@ requirements "Construction de page" scoped-to Page {
 
   REQ-PAG-007 "Script brut" : ubiquitous
     source "FEAT-002"
-    source "auto_web_clj/src/auto_web/page/be_structure.clj:js-script-raw-meta"
+    source "auto_web_clj/src/auto_web/page/be_structure.clj:js-script-raw-meta (retiré par #13)"
     :: "Retiré à la relecture (E-12) : un script en ligne est bloqué par la politique de sécurité du contenu du socle
         (REQ-SWB-005)"
     "auto-web doit produire un élément script dont le contenu est écrit sans échappement."
@@ -1175,6 +1177,8 @@ requirements "Exigences non fonctionnelles" scoped-to AutoWeb {
   REQ-NFR-008 "Aucun JavaScript en ligne" : ubiquitous
     source "Constraint: Socle commun et socle web"
     source "auto_web_cljc/src/auto_web/page/builder.cljc ; components/*.cljc"
+    source "test: auto_web_cljc/test/auto_web/page/builder_test.cljc:no-inline-javascript-test"
+    source "test: auto_web_clj/test/auto_web/components/server_rendering_test.clj:lang-bar-test, people-card-test"
     :: "Socle REQ-SWB-005 (E-12) : la politique de sécurité du contenu des sites (script-src 'self') bloque tout
         script en ligne"
     "auto-web ne doit produire ni élément script en ligne ni attribut de gestionnaire d'événement dans le HTML

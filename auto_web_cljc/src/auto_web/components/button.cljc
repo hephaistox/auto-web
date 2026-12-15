@@ -12,20 +12,10 @@
    text])
 
 (defn clink-button
-  "A link visually like a button"
-  [opts link text]
-  (if (map? opts) (clink-button* opts link text) (clink-button* {} opts link)))
+  "A link visually like a button, `opts` optional"
+  ([link text] (clink-button* {} link text))
+  ([opts link text] (clink-button* opts link text)))
 
-
-(defn- cbutton*
-  [opts link text]
-  [:a
-   (-> opts
-       (update :class #(str "w3-button w3-ripple " %))
-       (merge (link-opts link)))
-   text])
-
-(defn cbutton
-  "A link visually like a button"
-  [opts link text]
-  (if (map? opts) (cbutton* opts link text) (cbutton* {} opts link)))
+(def ^{:arglists '([link text] [opts link text])} cbutton
+  "Same as [[clink-button]], under its former name."
+  clink-button)

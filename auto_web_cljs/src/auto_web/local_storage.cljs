@@ -1,7 +1,4 @@
-(ns auto-web.local-storage
-  "Provide data persistance in local storage for clojurescript."
-  (:require
-   [re-frame.core :as rf]))
+(ns auto-web.local-storage "Provide data persistance in local storage for clojurescript.")
 
 (defn set-ls!
   "Set `key` in browser's localStorage to `val`."
@@ -25,6 +22,5 @@
            {:a 12
             :b "foo"})
   (get-ls "cooc")
-  (rf/dispatch [::save-to-ls [:auto-sim.canvas/canvas :canvas-1]])
   ;
 )

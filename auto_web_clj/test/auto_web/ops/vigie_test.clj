@@ -59,6 +59,20 @@
     (is (= 2 (count @sent)))
     (is (str/starts-with? (ffirst (rest @sent)) "La vigie donne de nouveau"))))
 
+(deftest silence-since-start-alerts-test
+  (let [sent (atom [])
+        minute 60000
+        opts {:last-beat (atom {:at nil
+                                :body nil})
+              :state (atom {:alerted false})
+              :silence-ms (* 5 minute)
+              :alert! (fn [s t] (swap! sent conj [s t]))
+              :signature "example.fr"}]
+    (is (nil? (sut/check! (* 100 minute) opts)) "the first check starts the count")
+    (is (nil? (sut/check! (* 105 minute) opts)))
+    (is (= :down (sut/check! (inc (* 105 minute)) opts)) "never heard since the start: alerted")
+    (is (str/includes? (second (first @sent)) "dernier : aucun"))))
+
 (deftest the-vigie-goes-apart-test
   (let [h (sut/wrap-vigie-apart identity
                                 {:vigie? #(= "v" (:who %))

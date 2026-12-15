@@ -2,9 +2,14 @@
  {:antq {:deps {com.github.liquidz/antq {:mvn/version "2.11.1276"}
                 org.slf4j/slf4j-nop {:mvn/version "2.0.20"}}
          :main-opts ["-m" "antq.core"]}
-  :clj-test
-  {:main-opts
-   ["-m" "cognitect.test-runner" "-r" ".*-test.*" "-d" "auto_web_clj/test" "auto_web_cljc/test"]}
+  :clj-test {:main-opts ["-m"
+                         "cognitect.test-runner"
+                         "-r"
+                         ".*-test.*"
+                         "-d"
+                         "auto_web_clj/test"
+                         "-d"
+                         "auto_web_cljc/test"]}
   :clj-test-runner {:exec-fn cognitect.test-runner.api/test
                     :extra-deps {com.cognitect/test-runner
                                  {:git/url "https://github.com/cognitect-labs/test-runner"

@@ -1,23 +1,24 @@
 # System Requirements Distillation Report — 2026-12-15
 
-Rapport de la rétro-spécification de specs/auto_web.sysreq (issue #10), tirée du code de `main` (b0cf9c9).
-Pas encore de PRD (issue #11) : chaque exigence cite le code, et le test quand il en existe un.
+Rapport de la rétro-spécification de specs/auto_web.sysreq (issue #10), tirée du code de `main` (b0cf9c9), reliée
+à la fiche produit auto_web.prd (#11), relue (#12) et mise à jour après la mise en conformité (#13).
 
 ## Coverage
 Fonctions publiques couvertes : toutes celles de auto_web_clj, auto_web_cljc et auto_web_cljs, sauf celles notées
 sous « Potential Gaps ».
-Tests couverts : 52/52 deftest (clj et cljc) rattachés à une exigence.
+Tests couverts : 69 deftest sur la JVM (clj et cljc, 248 assertions), 14 sous Node.js (cljc, 40 assertions),
+tous rattachés à une exigence. Avant #13, les tests cljc ne tournaient pas sur la JVM (E-17).
 Uncovered handlers : aucun.
 Uncovered test assertions : aucune.
 
 ## Requirement Quality
-Total requirements: 122 (fonctionnelles : 115, non fonctionnelles : 7)
-  CMP 25, PAG 8, LNG 12, STO 3, ERR 3, LIM 24, EVS 7, FRQ 13, ERJ 7, VIG 5, SAN 3, OUT 5, NFR 7
-With source traceability: 122/122 (100 %)
-With rationale (::): 122/122 (100 %)
-Rationale marquée « déduite » : 5 (REQ-CMP-002, REQ-CMP-009, REQ-CMP-024, REQ-PAG-007, REQ-NFR-006)
-Priorités : must 86, should 31, could 5 — must pour ce qui est testé, should pour ce qui ne l'est pas (presque tous
-  les composants d'interface, la page, le stockage local).
+Total requirements: 127 (fonctionnelles : 119, non fonctionnelles : 8)
+  CMP 25, PAG 8, LNG 15, STO 3, ERR 3, LIM 24, EVS 7, FRQ 13, ERJ 7, VIG 6, SAN 3, OUT 5, NFR 8
+  Ajoutées à la relecture (#12) : REQ-LNG-013, 014, 015, REQ-VIG-006, REQ-NFR-008 ; REQ-PAG-007 retirée (wont).
+With source traceability: 127/127 (100 %) ; chacune cite aussi sa fonctionnalité ou sa contrainte du PRD.
+With rationale (::): 127/127 (100 %)
+Rationale marquée « déduite » : 0 (les 5 ont été tranchées à la relecture)
+Priorités : must 93, should 29, could 4, wont 1.
 UNCLEAR markers: 0 ; les doutes sont dans specs/ecarts.md.
 
 ## Écarts
@@ -29,10 +30,14 @@ UNCLEAR markers: 0 ; les doutes sont dans specs/ecarts.md.
 - vigie : E-10 (silence non signalé avant le premier pouls) ;
 - socle : E-11 (cookie sans Secure ni SameSite), E-12 (JavaScript en ligne incompatible avec la CSP) ;
 - dépendances inutiles et code mort : E-13, E-14 ; usage réel limité : E-15.
+Trouvés pendant la mise en conformité : E-16 (listes et menus sans options), E-17 (tests cljc jamais lancés sur la
+JVM). État après #13 : E-01 à E-12, E-14, E-16, E-17 corrigés ; E-13 suivi par une issue ; E-15 sans correction.
 
 ## Potential Gaps
-- Aucun test pour les composants d'interface, la construction de page, le stockage local et la langue côté
-  navigateur (issue #26) : les exigences CMP, PAG, STO et REQ-LNG-010 à 012 sont en should.
+- Les composants d'interface et la construction de page ont des tests depuis #13 (components_test,
+  builder_test, server_rendering_test), mais pas un test par exigence : les CMP et PAG non testées restent en
+  should (issue #26). Le stockage local et la langue côté navigateur n'ont toujours pas de test (il faudrait un
+  navigateur ou un faux localStorage sous Node.js).
 - Les seuils des alertes de sécurité (`:thresholds`) et le silence permis de la vigie sont fournis par
   l'application : auto-web n'en fixe aucune valeur par défaut, aucune exigence chiffrée n'est donc posée.
 - Aucune exigence de performance chiffrée : les seules valeurs du code sont celles des limites de débit
