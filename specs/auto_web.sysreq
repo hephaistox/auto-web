@@ -1,0 +1,998 @@
+// auto-web — Exigences système
+// Rétro-spécification tirée du code de `main` (b0cf9c9, 2026-12-15), issue #10. Le PRD n'existe pas encore (issue
+// #11) : chaque exigence cite le code qui l'établit (`source "fichier:fonction"`), ou le test quand seul un test
+// l'établit. Les raisons marquées « déduite » sont à confirmer à la relecture (issue #12).
+// Le système nommé dans les énoncés est « auto-web » : la bibliothèque web clj/cljc/cljs des projets Hephaistox,
+// en trois sous-projets (auto_web_clj : serveur, auto_web_cljc : partagé, auto_web_cljs : navigateur).
+// Les exigences du socle citées (REQ-SEC, REQ-JRN, REQ-JRW, REQ-EXP, REQ-TST, REQ-CHD, REQ-SOB, REQ-ACC, REQ-SWB)
+// sont celles de landing/socle/socle_commun.sysreq et socle_web.sysreq, qu'auto-web réalise pour les sites.
+// Les écarts entre le code et ces exigences sont dans specs/ecarts.md (E-01…).
+// Contextes : Composants d'interface (CMP), Construction de page (PAG), Langue (LNG), Stockage local (STO),
+// Gestion des erreurs du serveur (ERR), Limites de débit (LIM), Événements de sécurité (EVS), Fréquentation (FRQ),
+// Erreurs JavaScript (ERJ), Vigie (VIG), Santé (SAN), Outils copiés dans les sites (OUT), exigences non
+// fonctionnelles (NFR).
+
+// -----------------------------------------------------------------------------
+// Composants d'interface
+// -----------------------------------------------------------------------------
+
+requirements "Composants d'interface" scoped-to Composants {
+
+  REQ-CMP-001 "Composants rendus en hiccup" : ubiquitous
+    source "auto_web_cljc/src/auto_web/components/*.cljc"
+    :: "Un même composant sert la page rendue par le serveur et l'application React du navigateur"
+    "auto-web doit rendre chacun de ses composants d'interface comme une donnée hiccup, identique en Clojure et en
+     ClojureScript, sans dépendre d'une bibliothèque de rendu."
+    priority must
+
+  REQ-CMP-002 "Options d'affichage facultatives" : ubiquitous
+    source "auto_web_cljc/src/auto_web/components/img.cljc:cimg ; list.cljc:cbullet ; menu.cljc:chorizontal-text-menu"
+    :: "Déduite : alléger l'appel quand aucune classe ni aucun style n'est à ajouter"
+    "auto-web doit accepter chaque composant avec ou sans map d'options en premier argument, et l'afficher sans
+     option supplémentaire quand la map est omise."
+    priority should
+
+  REQ-CMP-003 "Fusion des options" : ubiquitous
+    source "auto_web_cljc/src/auto_web/page/builder.cljc:merge-opts"
+    :: "Un appelant ajoute ses classes et ses styles sans effacer ceux du composant"
+    "auto-web doit fusionner deux maps d'options en concaténant leurs classes et en fusionnant leurs styles, la
+     seconde l'emportant pour toute autre clé."
+    priority must
+
+  REQ-CMP-004 "Lien" : ubiquitous
+    source "auto_web_cljc/src/auto_web/components/link.cljc:link-opts"
+    :: "Un lien décrit par une donnée (adresse, cible, nom interne) se retrouve dans la page et dans les mesures"
+    "auto-web doit traduire un lien en attributs d'élément HTML : son adresse, sa cible et son nom interne dans
+     l'attribut data-link-name."
+    priority must
+
+  REQ-CMP-005 "Bouton-lien" : ubiquitous
+    source "auto_web_cljc/src/auto_web/components/button.cljc:cbutton, clink-button"
+    :: "Une action de navigation présentée comme un bouton"
+    "auto-web doit afficher un lien sous l'apparence d'un bouton, avec son texte."
+    priority should
+
+  REQ-CMP-006 "Badge d'état" : ubiquitous
+    source "auto_web_cljc/src/auto_web/components/badge.cljc:cbadge"
+    :: "Montrer d'un coup d'œil si une condition est remplie"
+    "auto-web doit afficher un badge sous la forme d'une icône choisie selon que la condition est remplie ou non,
+     avec un texte en infobulle quand il est donné."
+    priority should
+
+  REQ-CMP-007 "Icônes d'état prédéfinies" : ubiquitous
+    source "auto_web_cljc/src/auto_web/components/badge.cljc:cvalid, cinvalid, cunknown"
+    :: "Trois états reconnaissables partout : valide, invalide, inconnu"
+    "auto-web doit offrir une icône d'état valide (coche verte), invalide (triangle rouge) et inconnu (point
+     d'interrogation gris)."
+    priority should
+
+  REQ-CMP-008 "Indicateur d'attente" : ubiquitous
+    source "auto_web_cljc/src/auto_web/components/badge.cljc:cspinner"
+    :: "Signaler un traitement en cours"
+    "auto-web doit offrir un indicateur d'attente animé, qu'on ne peut pas faire glisser ni sélectionner."
+    priority could
+
+  REQ-CMP-009 "Mention de copyright" : event-driven
+    source "auto_web_cljc/src/auto_web/components/badge.cljc:copyright-str"
+    :: "Déduite : une mention à jour sans la changer chaque année"
+    "Quand une page affiche la mention de copyright, auto-web doit écrire « Hephaistox © » suivi de l'année en
+     cours."
+    priority could
+
+  REQ-CMP-010 "Image décrite par une donnée" : ubiquitous
+    source "auto_web_cljc/src/auto_web/components/img.cljc:cimg, img-schema"
+    :: "Une image a toujours une adresse, un texte alternatif et un nom ; son libellé est facultatif"
+    "auto-web doit afficher une image à partir de son adresse, de son texte alternatif, de son nom interne et
+     d'un libellé facultatif."
+    priority must
+
+  REQ-CMP-011 "Image de repli" : unwanted
+    source "auto_web_cljc/src/auto_web/components/img.cljc:img-meta"
+    :: "Une image sans adresse ne laisse pas un trou dans la page"
+    "Si une image n'a pas d'adresse, alors auto-web doit afficher l'image « non définie » à sa place."
+    priority should
+
+  REQ-CMP-012 "Largeur d'image par taille prédéfinie" : ubiquitous
+    source "auto_web_cljc/src/auto_web/components/img.cljc:cimg* ; sizes.cljc:predefined-size, min-size"
+    :: "Des tailles nommées gardent les images cohérentes d'une page à l'autre"
+    "auto-web doit dimensionner une image par une taille nommée (icon, tiny, xsmall, small, medium, big) bornée
+     par une largeur minimale et maximale, ou sur toute la largeur pour la taille full."
+    priority should
+
+  REQ-CMP-013 "Tailles nommées" : ubiquitous
+    source "auto_web_cljc/src/auto_web/components/sizes.cljc:predefined-size, min-size"
+    :: "Un même vocabulaire de tailles pour tous les composants"
+    "auto-web doit traduire une taille nommée en largeur en em (icon 1em, tiny 4em, xsmall 7em, small 10em,
+     medium 20em, big 40em), une taille inconnue valant 10em, et laisser telle quelle une taille qui n'est pas
+     nommée."
+    priority should
+
+  REQ-CMP-014 "Image avec libellé" : ubiquitous
+    source "auto_web_cljc/src/auto_web/components/img.cljc:clabelled-img"
+    :: "Légender une image"
+    "auto-web doit afficher une image centrée suivie de son libellé quand elle en a un."
+    priority should
+
+  REQ-CMP-015 "Icône" : ubiquitous
+    source "auto_web_cljc/src/auto_web/components/img.cljc:cicon, cicon-img"
+    :: "Une icône Font Awesome ou une petite image à la taille d'une icône"
+    "auto-web doit afficher une icône Font Awesome par sa classe, ou une image à la taille d'une icône."
+    priority should
+
+  REQ-CMP-016 "Liste à puces" : ubiquitous
+    source "auto_web_cljc/src/auto_web/components/list.cljc:cbullet"
+    :: "Présenter une liste d'éléments avec icône, libellé lié, infobulle et description"
+    "auto-web doit afficher une liste dont chaque élément porte une icône (un cercle par défaut), un libellé lié
+     quand il est donné, une infobulle facultative et une description."
+    priority should
+
+  REQ-CMP-017 "Barre d'icônes" : ubiquitous
+    source "auto_web_cljc/src/auto_web/components/list.cljc:cbar, cbar-item, cbar-img"
+    :: "Une rangée d'actions représentées par des icônes ou des images"
+    "auto-web doit afficher une barre d'icônes ou d'images, chacune liée et munie d'une infobulle facultative, en
+     ignorant les éléments absents."
+    priority should
+
+  REQ-CMP-018 "Rangée de petites images" : ubiquitous
+    source "auto_web_cljc/src/auto_web/components/list.cljc:csmall-imgs"
+    :: "Les réseaux sociaux d'une personne, par exemple"
+    "auto-web doit afficher une rangée centrée de petits boutons-icônes liés, chacun avec son libellé en infobulle."
+    priority should
+
+  REQ-CMP-019 "Menus textuels" : ubiquitous
+    source "auto_web_cljc/src/auto_web/components/menu.cljc:chorizontal-text-menu, cvertical-text-menu"
+    :: "Naviguer entre les pages d'un site"
+    "auto-web doit afficher une liste de liens textuels en menu horizontal centré ou en menu vertical."
+    priority should
+
+  REQ-CMP-020 "Sélecteur de position" : ubiquitous
+    source "auto_web_cljc/src/auto_web/components/selector.cljc:cselector"
+    :: "Parcourir une suite d'éléments numérotés (pages d'une liste)"
+    "auto-web doit afficher les numéros d'éléments autour de l'élément choisi (au plus 10 avant et 10 après par
+     défaut), entourés d'un bouton précédent et d'un bouton suivant, avec des points de suspension quand des
+     numéros sont masqués."
+    priority should
+
+  REQ-CMP-021 "Bornes du sélecteur" : state-driven
+    depends-on REQ-CMP-020
+    source "auto_web_cljc/src/auto_web/components/selector.cljc:cselector"
+    :: "On ne recule pas avant le premier élément ni n'avance après le dernier"
+    "Tant que l'élément choisi est le premier, respectivement le dernier, auto-web doit désactiver le bouton
+     précédent, respectivement suivant, ainsi que le numéro de l'élément choisi."
+    priority should
+
+  REQ-CMP-022 "Mode sombre" : ubiquitous
+    source "auto_web_cljc/src/auto_web/components/dark_mode.cljc:indicator"
+    :: "Le mode suit la préférence du système, lue par la feuille de style"
+    "auto-web doit afficher une lune en mode sombre et un soleil en mode clair, selon le mode que la feuille de
+     style lit dans la préférence du système."
+    priority could
+
+  REQ-CMP-023 "Carte de personne" : event-driven
+    source "auto_web_cljc/src/auto_web/assembled/people_card.cljc:cpeople-card, cpeople-card-with-modal"
+    :: "Présenter un membre de l'équipe : photo, nom, sous-titre, réseaux ; le détail à la demande"
+    "Quand un visiteur clique sur une carte de personne (photo, nom, sous-titre, réseaux sociaux), auto-web doit
+     ouvrir sa fenêtre de détail, et la refermer au clic suivant."
+    priority should
+
+  REQ-CMP-024 "Visibilité d'un élément" : event-driven
+    source "auto_web_cljs/src/auto_web/styling.cljs:toggle-visibility"
+    :: "Déduite : masquer ou montrer un bloc dans le navigateur"
+    "Quand un code du navigateur bascule la visibilité d'un élément de la page, auto-web doit le rendre visible
+     s'il était masqué, et le masquer sinon."
+    priority could
+
+  REQ-CMP-025 "Images communes" : ubiquitous
+    source "auto_web_cljc/src/auto_web/components/img.cljc:images ; auto_web_clj/resources/public"
+    :: "Les sites partagent logo, image « introuvable » et indicateur d'attente"
+    "auto-web doit fournir aux sites les images communes (logo Hephaistox, logo JavaScript, image non définie,
+     image introuvable, indicateur d'attente), les feuilles de style W3.CSS et Font Awesome et la police Plus
+     Jakarta Sans."
+    priority should
+}
+
+// -----------------------------------------------------------------------------
+// Construction de page
+// -----------------------------------------------------------------------------
+
+requirements "Construction de page" scoped-to Page {
+
+  REQ-PAG-001 "Métadonnées de toute page" : ubiquitous
+    source "auto_web_cljc/src/auto_web/page/builder.cljc:all-pages-metas"
+    :: "Titre, langue et icône pour le navigateur et les réseaux sociaux"
+    "auto-web doit produire, pour toute page, son titre (balise title, og:title, twitter:title), sa langue, son type
+     website et son icône, /favicon.ico par défaut."
+    priority must
+
+  REQ-PAG-002 "Métadonnées de référencement" : ubiquitous
+    source "auto_web_cljc/src/auto_web/page/builder.cljc:seo-page-metas"
+    :: "Une page publique trouvée par les moteurs et partagée sur les réseaux sociaux"
+    "auto-web doit produire, pour une page publique, son auteur, sa description, son image et son adresse
+     canonique en métadonnées Open Graph."
+    priority must
+
+  REQ-PAG-003 "Carte X" : ubiquitous
+    source "auto_web_cljc/src/auto_web/page/builder.cljc:X-prepared-page-metas"
+    :: "Un partage sur X affiché en grande carte"
+    "auto-web doit produire, pour une page partageable sur X, le compte du site, l'image, la description et une
+     carte summary_large_image."
+    priority should
+
+  REQ-PAG-004 "Feuilles de style" : ubiquitous
+    source "auto_web_cljc/src/auto_web/page/builder.cljc:css-meta, print-css-meta, css-meta-preloaded"
+    :: "Charger une feuille de style pour l'écran, pour l'impression, ou en préchargement"
+    "auto-web doit produire le lien d'une feuille de style, pour l'écran, pour l'impression seule, ou préchargée
+     puis appliquée une fois chargée."
+    priority should
+
+  REQ-PAG-005 "Script externe" : ubiquitous
+    source "auto_web_cljc/src/auto_web/page/builder.cljc:js-script-link"
+    :: "Charger un script sans transmettre d'identifiant au serveur qui le sert"
+    "auto-web doit produire le lien d'un script externe chargé en mode crossorigin anonymous."
+    priority should
+
+  REQ-PAG-006 "Langue transmise au navigateur" : event-driven
+    source "auto_web_cljc/src/auto_web/page/builder.cljc:js-lang"
+    :: "Le code du navigateur affiche la page dans la langue que le serveur a choisie"
+    "Quand le serveur construit une page, auto-web doit y écrire la langue choisie pour que le code du navigateur
+     la lise."
+    priority should
+
+  REQ-PAG-007 "Script brut" : ubiquitous
+    source "auto_web_clj/src/auto_web/page/be_structure.clj:js-script-raw-meta"
+    :: "Déduite : insérer un script écrit par le serveur"
+    "auto-web doit produire un élément script dont le contenu est écrit sans échappement."
+    priority could
+
+  REQ-PAG-008 "Jeton anti-falsification dans la page" : ubiquitous
+    source "auto_web_clj/src/auto_web/page/be_middleware.clj:anti-forgery-html-token"
+    :: "Le code du navigateur relit le jeton pour le joindre à ses requêtes (socle REQ-SWB-003)"
+    "auto-web doit placer dans la page, dans un élément masqué d'identifiant __anti-forgery-token, le jeton
+     anti-falsification de la requête."
+    priority should
+}
+
+// -----------------------------------------------------------------------------
+// Langue
+// -----------------------------------------------------------------------------
+
+requirements "Langue" scoped-to Langue {
+
+  REQ-LNG-001 "Langues d'auto-core" : ubiquitous
+    source "auto_web_cljc/src/auto_web/lang.cljc:possible-langs"
+    :: "Une seule source des langues ; une application étend la liste au lieu de la redéfinir"
+    "auto-web doit proposer par défaut les langues du dictionnaire d'auto-core, et accepter qu'une application lui
+     donne son propre ensemble de langues."
+    priority must
+
+  REQ-LNG-002 "Traduction d'une clé" : event-driven
+    source "auto_web_cljc/src/auto_web/lang.cljc:tr"
+    :: "Afficher un texte dans la langue de la page"
+    "Quand un texte est demandé par sa clé dans une langue, auto-web doit rendre la traduction du dictionnaire, ou
+     la valeur par défaut donnée, ou rien."
+    priority must
+
+  REQ-LNG-003 "Traductions manquantes" : event-driven
+    source "auto_web_cljc/src/auto_web/lang.cljc:validate"
+    :: "Repérer avant la mise en ligne une clé qui n'est pas traduite dans toutes les langues"
+    "Quand un dictionnaire est vérifié pour un ensemble de langues, auto-web doit rendre les entrées dont les
+     langues diffèrent de cet ensemble."
+    priority should
+
+  REQ-LNG-004 "Lecture de l'en-tête Accept-Language" : event-driven
+    source "auto_web_cljc/src/auto_web/lang.cljc:into-languages"
+    source "test: auto_web_cljc/test/auto_web/lang_test.cljc:into-languages-test"
+    :: "Connaître les langues que le navigateur accepte, avec leur poids"
+    "Quand auto-web lit la liste des langues acceptées par un navigateur, il doit rendre pour chacune sa langue de
+     base, sa variante régionale et son poids, 100 quand il n'est pas donné."
+    priority must
+
+  REQ-LNG-005 "Langue acceptée" : event-driven
+    depends-on REQ-LNG-004
+    source "auto_web_cljc/src/auto_web/lang.cljc:accepted-lang"
+    source "test: auto_web_cljc/test/auto_web/lang_test.cljc:accepted-lang-test"
+    :: "La première langue du navigateur que le site sait afficher"
+    "Quand auto-web choisit une langue parmi celles du navigateur, il doit rendre la première, dans l'ordre de
+     l'en-tête, que le site propose, ou rien."
+    priority must
+
+  REQ-LNG-006 "Langue du cookie" : event-driven
+    source "auto_web_clj/src/auto_web/http_request/lang.clj:cookies-lang"
+    source "test: auto_web_clj/test/auto_web/http_request/lang_test.clj:cookies-lang-test"
+    :: "Retrouver la langue que le visiteur a choisie lors d'une visite précédente"
+    "Quand une requête porte un cookie lang, auto-web doit en tirer la langue, en minuscules et sans deux-points
+     initial, la valeur null ne désignant aucune langue."
+    priority must
+
+  REQ-LNG-007 "Langue du domaine" : event-driven
+    source "auto_web_clj/src/auto_web/http_request/lang.clj:tld-lang ; http_request/url.clj:extract-tld"
+    source "test: auto_web_clj/test/auto_web/http_request/url_test.clj:extract-tld-test, lang_test.clj:tld-lang-test"
+    :: "Un domaine national (hephaistox.fr) suggère une langue"
+    "Quand auto-web lit le domaine d'une requête, il doit en rendre l'extension de premier niveau, port ignoré, et
+     rien pour un hôte sans extension comme localhost."
+    priority should
+
+  REQ-LNG-008 "Stratégie de langue du serveur" : event-driven
+    depends-on REQ-LNG-005
+    depends-on REQ-LNG-006
+    source "auto_web_clj/src/auto_web/http_request/lang.clj:default-be-strategy"
+    :: "Le choix explicite du visiteur passe avant la préférence de son navigateur"
+    "Quand le serveur choisit la langue d'une requête, auto-web doit prendre celle du cookie, sinon la langue
+     acceptée par le navigateur parmi celles du site."
+    priority must
+
+  REQ-LNG-009 "Langue de la requête et cookie" : event-driven
+    depends-on REQ-LNG-008
+    source "auto_web_clj/src/auto_web/middleware.clj:wrap-add-language"
+    source "test: auto_web_clj/test/auto_web/middleware_test.clj:wrap-add-language-test"
+    :: "Le reste du traitement connaît la langue ; le navigateur la garde pour la visite suivante"
+    "Quand une requête arrive, auto-web doit lui associer la langue choisie par la stratégie, ou la langue par
+     défaut de l'application, et la déposer dans le cookie lang de la réponse, pour tout le site."
+    priority must
+
+  REQ-LNG-010 "Changement de langue" : event-driven
+    source "auto_web_cljc/src/auto_web/components/lang.cljc:clang-bar ; auto_web_clj/src/auto_web/http_request/lang.clj:update-cookie-language"
+    :: "Le visiteur choisit sa langue ; le choix est gardé"
+    "Quand un visiteur choisit une langue dans la barre des langues, auto-web doit la mémoriser (stockage local du
+     navigateur pour une application, cookie lang puis rechargement pour une page du serveur) et prévenir
+     l'application."
+    priority must
+
+  REQ-LNG-011 "Langue courante soulignée" : ubiquitous
+    source "auto_web_cljc/src/auto_web/components/lang.cljc:clang-bar"
+    :: "Le visiteur voit dans quelle langue il lit"
+    "auto-web doit afficher toutes les langues proposées dans la barre des langues, la langue courante soulignée."
+    priority should
+
+  REQ-LNG-012 "Langue de la page dans le navigateur" : event-driven
+    source "auto_web_cljs/src/auto_web/lang_fe.cljs:page-language"
+    :: "Le choix du visiteur passe avant celui du serveur"
+    "Quand le code du navigateur cherche la langue de la page, auto-web doit prendre celle du stockage local, sinon
+     celle que le serveur a écrite dans la page, sinon l'anglais."
+    priority must
+}
+
+// -----------------------------------------------------------------------------
+// Stockage local
+// -----------------------------------------------------------------------------
+
+requirements "Stockage local" scoped-to StockageLocal {
+
+  REQ-STO-001 "Enregistrer une valeur" : event-driven
+    source "auto_web_cljs/src/auto_web/local_storage.cljs:set-ls!"
+    :: "Garder des préférences d'une visite à l'autre sans serveur"
+    "Quand une application enregistre une valeur sous une clé, auto-web doit la garder dans le stockage local du
+     navigateur, sérialisée en JSON."
+    priority must
+
+  REQ-STO-002 "Relire une valeur" : event-driven
+    depends-on REQ-STO-001
+    source "auto_web_cljs/src/auto_web/local_storage.cljs:get-ls"
+    :: "Retrouver la valeur telle qu'elle a été enregistrée"
+    "Quand une application relit une clé, auto-web doit rendre la valeur enregistrée, les clés de ses maps en
+     mots-clés, ou rien si la clé est absente."
+    priority must
+
+  REQ-STO-003 "Retirer une valeur" : event-driven
+    source "auto_web_cljs/src/auto_web/local_storage.cljs:remove-item!"
+    :: "Oublier une préférence"
+    "Quand une application retire une clé, auto-web doit l'effacer du stockage local."
+    priority should
+}
+
+// -----------------------------------------------------------------------------
+// Gestion des erreurs du serveur
+// -----------------------------------------------------------------------------
+
+requirements "Gestion des erreurs du serveur" scoped-to Erreurs {
+
+  REQ-ERR-001 "Exception d'un traitement" : unwanted
+    source "auto_web_clj/src/auto_web/middleware.clj:wrap-exception-handling"
+    source "test: auto_web_clj/test/auto_web/middleware_test.clj:wrap-exception-handling-test"
+    :: "Une erreur d'un traitement ne laisse pas la requête sans réponse"
+    "Si le traitement d'une requête lève une exception, alors auto-web doit la journaliser en erreur et répondre
+     par la réponse que l'application construit à partir de la requête et de l'exception."
+    priority must
+
+  REQ-ERR-002 "Erreur grave d'un traitement" : unwanted
+    source "auto_web_clj/src/auto_web/middleware.clj:wrap-exception-handling"
+    :: "Une erreur de la JVM (mémoire, pile) est plus grave qu'une exception métier"
+    "Si le traitement d'une requête lève une erreur de la JVM, alors auto-web doit la journaliser au niveau fatal
+     et répondre par la réponse d'erreur de l'application."
+    priority must
+
+  REQ-ERR-003 "Requêtes asynchrones" : ubiquitous
+    source "auto_web_clj/src/auto_web/middleware.clj:wrap-exception-handling"
+    :: "Le même filet pour un serveur synchrone ou asynchrone"
+    "auto-web doit appliquer la même gestion des erreurs aux traitements synchrones et asynchrones."
+    priority should
+}
+
+// -----------------------------------------------------------------------------
+// Limites de débit
+// -----------------------------------------------------------------------------
+
+requirements "Limites de débit" scoped-to LimitesDeDebit {
+
+  REQ-LIM-001 "Refus au-delà de la limite" : unwanted
+    source "auto_web_clj/src/auto_web/middleware/rate_limits.clj:hit, rate-limiter, too-many-requests"
+    source "test: auto_web_clj/test/auto_web/middleware/rate_limits_test.clj:refusal-past-the-limit-with-retry-after-test"
+    :: "Socle REQ-SEC-007 : une source ne peut pas épuiser le site"
+    "Si une source dépasse le nombre de requêtes qu'une règle autorise dans sa fenêtre, alors auto-web doit
+     refuser la requête par une réponse 429 qui indique en secondes quand revenir."
+    priority must
+
+  REQ-LIM-002 "Sources indépendantes" : ubiquitous
+    source "auto_web_clj/src/auto_web/middleware/rate_limits.clj:hit"
+    source "test: auto_web_clj/test/auto_web/middleware/rate_limits_test.clj:refusal-past-the-limit-with-retry-after-test"
+    :: "Un abus d'une source ne pénalise pas les autres"
+    "auto-web doit compter les requêtes de chaque source séparément, sauf pour une règle de portée globale."
+    priority must
+
+  REQ-LIM-003 "Fenêtre rendue" : event-driven
+    source "auto_web_clj/src/auto_web/middleware/rate_limits.clj:hit"
+    source "test: auto_web_clj/test/auto_web/middleware/rate_limits_test.clj:refusal-past-the-limit-with-retry-after-test"
+    :: "Une source qui attend retrouve son droit"
+    "Quand la fenêtre d'une règle est écoulée, auto-web doit repartir de zéro pour cette source, une requête
+     refusée n'étant pas comptée."
+    priority must
+
+  REQ-LIM-004 "Plusieurs fenêtres" : ubiquitous
+    source "auto_web_clj/src/auto_web/middleware/rate_limits.clj:hit"
+    source "test: auto_web_clj/test/auto_web/middleware/rate_limits_test.clj:several-windows-test"
+    :: "Une rafale courte et un abus étalé sur la journée se bornent différemment"
+    "auto-web doit appliquer à une requête toutes les règles qui la concernent, chacune sur sa propre fenêtre."
+    priority must
+
+  REQ-LIM-005 "Capacité globale" : unwanted
+    source "auto_web_clj/src/auto_web/middleware/rate_limits.clj:hit"
+    source "test: auto_web_clj/test/auto_web/middleware/rate_limits_test.clj:global-capacity-test"
+    :: "Socle REQ-SEC-016 : un point d'entrée coûteux est borné quel que soit le nombre de sources"
+    "Si une règle de portée globale est dépassée, alors auto-web doit refuser la requête de toute source et
+     signaler que la limite atteinte est globale."
+    priority must
+
+  REQ-LIM-006 "Ralentissement avant le refus" : state-driven
+    source "auto_web_clj/src/auto_web/middleware/rate_limits.clj:hit, delayed"
+    source "test: auto_web_clj/test/auto_web/middleware/rate_limits_test.clj:slowed-down-past-80-percent-test"
+    :: "Socle REQ-SEC-017 : freiner un abus avant de refuser une personne"
+    "Tant qu'une source a dépassé 80 % de la limite d'une règle sans l'atteindre, auto-web doit retarder ses
+     réponses, d'autant plus qu'elle approche de la limite, sans dépasser 2 secondes."
+    priority must
+
+  REQ-LIM-007 "Délais cumulés bornés" : ubiquitous
+    depends-on REQ-LIM-006
+    source "auto_web_clj/src/auto_web/middleware/rate_limits.clj:delayed"
+    source "test: auto_web_clj/test/auto_web/middleware/rate_limits_test.clj:limiters-in-a-row-test"
+    :: "Plusieurs limiteurs à la suite ne multiplient pas l'attente"
+    "auto-web doit retarder une requête qui traverse plusieurs limiteurs du plus long de leurs délais, pas de leur
+     somme."
+    priority must
+
+  REQ-LIM-008 "Preuve de calcul avant le refus" : complex
+    source "auto_web_clj/src/auto_web/middleware/rate_limits.clj:rate-limiter, challenge"
+    source "test: auto_web_clj/test/auto_web/middleware/rate_limits_test.clj:proof-of-work-past-90-percent-test"
+    :: "Socle REQ-SEC-018 : une rafale automatisée paie un vrai coût, une personne attend une seconde"
+    "Tant qu'une source a dépassé 90 % de la limite d'une règle par source, quand elle déclare savoir calculer une
+     preuve sans en fournir de valide, auto-web doit répondre 428 avec un défi signé et sa difficulté."
+    priority must
+
+  REQ-LIM-009 "Preuve acceptée une seule fois" : unwanted
+    depends-on REQ-LIM-008
+    source "auto_web_clj/src/auto_web/middleware/rate_limits.clj:valid-proof?, rate-limiter"
+    source "test: auto_web_clj/test/auto_web/middleware/rate_limits_test.clj:proof-of-work-past-90-percent-test"
+    :: "Une preuve fabriquée, expirée ou rejouée ne vaut rien"
+    "Si une preuve ne répond pas à un défi signé par le serveur, a expiré après 5 minutes, n'a pas la difficulté
+     demandée ou a déjà servi, alors auto-web doit la refuser et redemander une preuve."
+    priority must
+
+  REQ-LIM-010 "Client sans calcul" : state-driven
+    source "auto_web_clj/src/auto_web/middleware/rate_limits.clj:rate-limiter"
+    source "test: auto_web_clj/test/auto_web/middleware/rate_limits_test.clj:proof-of-work-past-90-percent-test"
+    :: "Un formulaire envoyé sans JavaScript n'est jamais refusé avant la limite"
+    "Tant qu'une source a dépassé 90 % de la limite sans déclarer savoir calculer une preuve, auto-web doit la
+     retarder du délai maximal au lieu de lui demander une preuve."
+    priority must
+
+  REQ-LIM-011 "Un défi ne consomme pas la limite" : event-driven
+    source "auto_web_clj/src/auto_web/middleware/rate_limits.clj:unhit"
+    source "test: auto_web_clj/test/auto_web/middleware/rate_limits_test.clj:a-challenge-does-not-use-up-the-limit-test"
+    :: "La requête répondue par un défi n'a pas été servie"
+    "Quand auto-web répond à une requête par un défi, il doit retirer cette requête des comptes de la source."
+    priority must
+
+  REQ-LIM-012 "Défi sans mémoire" : ubiquitous
+    source "auto_web_clj/src/auto_web/middleware/rate_limits.clj:challenge, valid-proof?"
+    :: "Distribuer des défis ne remplit pas la mémoire du serveur"
+    "auto-web doit pouvoir vérifier un défi sans l'avoir gardé, et ne garder un défi qu'une fois répondu, jusqu'à
+     son expiration."
+    priority must
+
+  REQ-LIM-013 "Limiteurs à la suite" : ubiquitous
+    source "auto_web_clj/src/auto_web/middleware/rate_limits.clj:rate-limiter"
+    source "test: auto_web_clj/test/auto_web/middleware/rate_limits_test.clj:limiters-in-a-row-test"
+    :: "Une seule preuve calculée par le navigateur pour plusieurs limiteurs"
+    "auto-web doit accepter, dans des limiteurs qui partagent le même secret, une même preuve une fois dans chacun."
+    priority should
+
+  REQ-LIM-014 "Adresse vue par le relais de l'hébergeur" : ubiquitous
+    source "auto_web_clj/src/auto_web/middleware/rate_limits.clj:client-ip, private-address?"
+    source "test: auto_web_clj/test/auto_web/middleware/rate_limits_test.clj:source-from-the-proxy-test"
+    :: "Les premières adresses de X-Forwarded-For sont écrites par le client et peuvent être inventées"
+    "auto-web doit prendre pour source la dernière adresse publique de l'en-tête X-Forwarded-For, en sautant les
+     adresses de réseau interne, et à défaut l'adresse de la connexion."
+    priority must
+
+  REQ-LIM-015 "Abonné IPv6" : ubiquitous
+    source "auto_web_clj/src/auto_web/middleware/rate_limits.clj:address-bytes, source-key"
+    source "test: auto_web_clj/test/auto_web/middleware/rate_limits_test.clj:source-from-the-proxy-test"
+    :: "Un abonné dispose de tout un réseau /64 et changerait d'adresse à volonté"
+    "auto-web doit compter une adresse IPv6 comme son réseau /64, et une adresse IPv4 en entier."
+    priority must
+
+  REQ-LIM-016 "Aucune résolution de nom" : unwanted
+    source "auto_web_clj/src/auto_web/middleware/rate_limits.clj:address-bytes"
+    source "test: auto_web_clj/test/auto_web/middleware/rate_limits_test.clj:source-from-the-proxy-test"
+    :: "Une valeur choisie par le client ne déclenche jamais d'appel réseau"
+    "Si la source n'est pas une adresse écrite littéralement, alors auto-web doit la compter telle qu'écrite, sans
+     jamais la résoudre comme un nom d'hôte."
+    priority must
+
+  REQ-LIM-017 "Empreinte du visiteur" : ubiquitous
+    source "auto_web_clj/src/auto_web/middleware/rate_limits.clj:fingerprint"
+    source "test: auto_web_clj/test/auto_web/middleware/rate_limits_test.clj:fingerprint-test"
+    :: "Socle REQ-SEC-016 : distinguer les personnes derrière une même adresse"
+    "auto-web doit offrir une source qui réunit l'adresse, le navigateur et la langue de la requête."
+    priority must
+
+  REQ-LIM-018 "Source jamais en clair" : ubiquitous
+    source "auto_web_clj/src/auto_web/middleware/rate_limits.clj:source-key"
+    :: "Socle REQ-SEC-019 : les données de limitation ne servent qu'à la sécurité"
+    "auto-web doit garder chaque source sous la forme d'un SHA-256 salé, tronqué, en mémoire seulement, le sel étant
+     tiré au démarrage et perdu à l'arrêt."
+    priority must
+
+  REQ-LIM-019 "Oubli des comptes" : event-driven
+    source "auto_web_clj/src/auto_web/middleware/rate_limits.clj:sweep, rate-limiter"
+    source "test: auto_web_clj/test/auto_web/middleware/rate_limits_test.clj:counts-are-forgotten-with-their-window-test"
+    :: "Rien n'est gardé plus longtemps que nécessaire"
+    "Quand une minute s'est écoulée depuis le dernier nettoyage, auto-web doit oublier les comptes dont la fenêtre
+     est écoulée et les défis répondus expirés."
+    priority must
+
+  REQ-LIM-020 "Comptes conservés d'un traitement à l'autre" : ubiquitous
+    source "auto_web_clj/src/auto_web/middleware/rate_limits.clj:rate-limiter"
+    source "test: auto_web_clj/test/auto_web/middleware/rate_limits_test.clj:counts-survive-a-rebuilt-handler-test"
+    :: "Reconstruire le traitement (rechargement en développement) ne remet pas les compteurs à zéro"
+    "auto-web doit garder les comptes d'un limiteur quand le traitement qu'il enveloppe est reconstruit."
+    priority must
+
+  REQ-LIM-021 "Règles du socle" : ubiquitous
+    source "auto_web_clj/src/auto_web/middleware/rate_limits.clj:address-rules, fingerprint-rules"
+    source "test: auto_web_clj/test/auto_web/middleware/rate_limits_test.clj:socle-rules-test"
+    :: "Socle REQ-SEC-016 : des valeurs communes, généreuses pour une adresse partagée"
+    "auto-web doit fournir les limites du socle : par adresse 100 par seconde, 1 500 par minute, 15 000 par heure
+     et 100 000 par jour ; par empreinte 20, 300, 3 000 et 20 000."
+    priority must
+
+  REQ-LIM-022 "Limites réglables" : event-driven
+    source "auto_web_clj/src/auto_web/middleware/rate_limits.clj:tune-rules, normalize"
+    source "test: auto_web_clj/test/auto_web/middleware/rate_limits_test.clj:tune-rules-test, ratios-and-delay-are-settings-test"
+    :: "Socle REQ-TST-006 : un audit relève les limites, un hébergeur fixe les siennes, sans changer le code"
+    "Quand l'environnement donne un facteur, des valeurs par règle, des seuils de ralentissement ou de preuve ou un
+     délai maximal, auto-web doit les appliquer aux règles, aucune limite ne descendant sous 1."
+    priority must
+
+  REQ-LIM-023 "Refus et preuves signalés" : event-driven
+    source "auto_web_clj/src/auto_web/middleware/rate_limits.clj:rate-limiter"
+    source "test: auto_web_clj/test/auto_web/middleware/rate_limits_test.clj:a-made-up-proof-is-told-test"
+    :: "Le journal de sécurité sait quelle règle est visée et si une preuve a été fabriquée"
+    "Quand auto-web refuse une requête ou demande ou vérifie une preuve, il doit prévenir l'application avec la
+     règle, l'empreinte de la source et, pour une preuve, si elle était fournie et valide."
+    priority must
+
+  REQ-LIM-024 "Calcul de la preuve dans le navigateur" : event-driven
+    source "auto_web_clj/resources/auto_web/js/proof.js:fetchWithProof"
+    :: "Socle REQ-SEC-018 : le navigateur d'une personne répond seul au défi"
+    "Quand un formulaire envoie sa requête par auto-web et que le serveur répond par un défi, auto-web doit
+     calculer dans le navigateur un nonce dont le SHA-256 de « défi:nonce » commence par le nombre de bits nuls
+     demandé, puis renvoyer la requête une seule fois avec la preuve."
+    priority must
+}
+
+// -----------------------------------------------------------------------------
+// Événements de sécurité
+// -----------------------------------------------------------------------------
+
+requirements "Événements de sécurité" scoped-to EvenementsDeSecurite {
+
+  REQ-EVS-001 "Journal d'un événement" : event-driven
+    source "auto_web_clj/src/auto_web/ops/security_events.clj:event!"
+    source "test: auto_web_clj/test/auto_web/ops/security_events_test.clj:event-counts-and-alerts-once-test"
+    :: "Socle REQ-SEC-013 : une ligne structurée par événement"
+    "Quand un événement de sécurité se produit, auto-web doit l'écrire au journal sur une seule ligne avec sa
+     sorte, l'empreinte de la source, la méthode, l'adresse demandée et le détail, chacun coupé à 200 caractères."
+    priority must
+
+  REQ-EVS-002 "Source hachée" : ubiquitous
+    source "auto_web_clj/src/auto_web/ops/security_events.clj:source-hash"
+    source "test: auto_web_clj/test/auto_web/ops/security_events_test.clj:the-source-is-never-logged-in-clear-test"
+    :: "Socle REQ-SEC-019 : distinguer une source de plusieurs sans la nommer"
+    "auto-web doit désigner la source d'un événement par un hachage salé court, le sel étant tiré à la création et
+     gardé en mémoire seulement."
+    priority must
+
+  REQ-EVS-003 "Source vue par le relais" : ubiquitous
+    source "auto_web_clj/src/auto_web/ops/security_events.clj:tracker"
+    source "test: auto_web_clj/test/auto_web/ops/security_events_test.clj:the-source-is-the-one-the-proxy-saw-test"
+    :: "La même source que les limites de débit, jamais celle que le client écrit"
+    "auto-web doit prendre pour source d'un événement l'adresse que comptent les limites de débit."
+    priority must
+
+  REQ-EVS-004 "Alerte au-delà du seuil" : event-driven
+    source "auto_web_clj/src/auto_web/ops/security_events.clj:alert?, event!"
+    source "test: auto_web_clj/test/auto_web/ops/security_events_test.clj:alert-past-the-threshold-once-an-hour-test"
+    :: "Socle REQ-JRN-011 : l'exploitant est prévenu d'une attaque, pas de chaque requête"
+    "Quand le nombre d'événements d'une sorte dans sa fenêtre dépasse son seuil, auto-web doit alerter l'exploitant,
+     au plus une fois par heure et par sorte."
+    priority must
+
+  REQ-EVS-005 "Contenu de l'alerte" : ubiquitous
+    source "auto_web_clj/src/auto_web/ops/security_events.clj:message"
+    source "test: auto_web_clj/test/auto_web/ops/security_events_test.clj:the-alert-says-the-rule-and-the-concentration-test, the-alert-names-the-entry-point-without-a-rule-test"
+    :: "Socle REQ-JRN-013 : juger l'attaque sans connaître les visiteurs"
+    "auto-web doit donner dans l'alerte la sorte, le nombre mesuré et le seuil, les dix règles ou points d'entrée
+     les plus visés et la concentration des sources, sans nommer aucune source."
+    priority must
+
+  REQ-EVS-006 "Requête trop grosse" : event-driven
+    source "auto_web_clj/src/auto_web/ops/security_events.clj:wrap-security-events"
+    source "test: auto_web_clj/test/auto_web/ops/security_events_test.clj:oversized-requests-are-events-test"
+    :: "Une requête démesurée est un signe d'attaque"
+    "Quand une requête est refusée parce qu'elle est trop grosse (413 ou 431), auto-web doit l'enregistrer comme
+     événement de sécurité."
+    priority must
+
+  REQ-EVS-007 "Alerte sans retarder la réponse" : ubiquitous
+    source "auto_web_clj/src/auto_web/ops/security_events.clj:event!"
+    :: "L'envoi d'un e-mail ne bloque pas la requête qui l'a déclenché"
+    "auto-web doit envoyer une alerte sur un fil d'exécution séparé."
+    priority should
+}
+
+// -----------------------------------------------------------------------------
+// Fréquentation
+// -----------------------------------------------------------------------------
+
+requirements "Fréquentation" scoped-to Frequentation {
+
+  REQ-FRQ-001 "Comptes anonymes" : ubiquitous
+    source "auto_web_clj/src/auto_web/ops/stats.clj"
+    :: "Socle REQ-JRN-002 : mesurer sans suivre personne"
+    "auto-web doit compter la fréquentation par jour, sorte et nom, sans identifiant de visiteur, sans adresse, sans
+     cookie et sans rien qui distingue deux visites."
+    priority must
+
+  REQ-FRQ-002 "Ce qui est compté" : event-driven
+    source "auto_web_clj/src/auto_web/ops/stats.clj:record!"
+    source "test: auto_web_clj/test/auto_web/ops/stats_test.clj:responses-are-counted-test"
+    :: "Requêtes, temps, codes et consultations suffisent à exploiter un site"
+    "Quand une réponse est servie, auto-web doit compter la requête, son temps en millisecondes et son code de
+     réponse, et, pour une page consultée par une personne avec un code 2xx, une consultation."
+    priority must
+
+  REQ-FRQ-003 "Provenance des visites" : event-driven
+    source "auto_web_clj/src/auto_web/ops/stats.clj:referrer-domain"
+    source "test: auto_web_clj/test/auto_web/ops/stats_test.clj:referrer-domain-test"
+    :: "Socle REQ-JRW-001 : le domaine seul, le reste de l'adresse pouvant désigner le visiteur"
+    "Quand une personne consulte une page en venant d'un autre site, auto-web doit compter le domaine de ce site,
+     sans www et sans le reste de l'adresse."
+    priority must
+
+  REQ-FRQ-004 "Robots comptés à part" : event-driven
+    source "auto_web_clj/src/auto_web/ops/stats.clj:bot?, record!"
+    source "test: auto_web_clj/test/auto_web/ops/stats_test.clj:bot-test"
+    :: "Socle REQ-JRW-003 : les robots ne gonflent pas les consultations"
+    "Quand une requête vient d'un robot (navigateur qui se nomme ainsi, outil, ou absence de User-Agent), auto-web
+     doit la compter comme requête de robot et non comme consultation."
+    priority must
+
+  REQ-FRQ-005 "Vigie comptée à part" : event-driven
+    source "auto_web_clj/src/auto_web/ops/stats.clj:record!"
+    :: "La surveillance de l'exploitant ne se mêle ni aux personnes ni aux robots"
+    "Quand une requête vient de la vigie de l'exploitant, auto-web doit la compter à part."
+    priority must
+
+  REQ-FRQ-006 "Noms bornés" : unwanted
+    source "auto_web_clj/src/auto_web/ops/stats.clj:add"
+    source "test: auto_web_clj/test/auto_web/ops/stats_test.clj:a-flood-of-names-stays-bounded-test"
+    :: "Ce qu'un robot demande ne devient jamais un nom, et la mémoire reste bornée"
+    "Si 5 000 compteurs distincts sont déjà gardés, alors auto-web doit compter tout nouveau nom sous « (autres) »,
+     chaque nom étant coupé à 255 caractères."
+    priority must
+
+  REQ-FRQ-007 "Remise au stockage" : event-driven
+    source "auto_web_clj/src/auto_web/ops/stats.clj:flush!"
+    source "test: auto_web_clj/test/auto_web/ops/stats_test.clj:flush-keeps-what-the-storage-refused-test"
+    :: "Auto-web ne tient aucune base : l'application stocke"
+    "Quand l'application demande la remise des comptes, auto-web doit les lui remettre et les oublier, ou les
+     garder pour la remise suivante si le stockage échoue."
+    priority must
+
+  REQ-FRQ-008 "Un compte raté ne fait pas échouer la requête" : unwanted
+    source "auto_web_clj/src/auto_web/ops/stats.clj:wrap-stats"
+    source "test: auto_web_clj/test/auto_web/ops/stats_test.clj:wrap-stats-test"
+    :: "La mesure est accessoire au service"
+    "Si le comptage d'une réponse échoue, alors auto-web doit le journaliser et servir la réponse quand même."
+    priority must
+
+  REQ-FRQ-009 "Vue réservée" : unwanted
+    source "auto_web_clj/src/auto_web/ops/stats_view.clj:handler, authorized?"
+    source "test: auto_web_clj/test/auto_web/ops/stats_view_test.clj:the-view-is-reserved-test"
+    :: "Socle REQ-JRN-012 : seul l'exploitant consulte la mesure"
+    "Si une requête à la vue des comptes ne porte pas le mot de passe attendu en authentification HTTP Basic,
+     comparé en temps constant, alors auto-web doit répondre 401 et signaler un mauvais mot de passe."
+    priority must
+
+  REQ-FRQ-010 "Vue absente sans mot de passe" : state-driven
+    source "auto_web_clj/src/auto_web/ops/stats_view.clj:handler"
+    source "test: auto_web_clj/test/auto_web/ops/stats_view_test.clj:the-view-is-reserved-test"
+    :: "Une vue sans mot de passe serait publique"
+    "Tant qu'aucun mot de passe n'est défini, auto-web doit répondre 404 à la vue des comptes."
+    priority must
+
+  REQ-FRQ-011 "Contenu de la vue" : event-driven
+    source "auto_web_clj/src/auto_web/ops/stats_view.clj:page"
+    :: "L'exploitant lit sa fréquentation sans outil"
+    "Quand l'exploitant consulte la vue des comptes, auto-web doit afficher pour la période les consultations par
+     jour et par page, les sites d'origine, les robots, la vigie, les temps de réponse moyens, les codes de réponse,
+     les erreurs JavaScript et les événements de sécurité, sans indexation par les moteurs."
+    priority must
+
+  REQ-FRQ-012 "Période et format" : event-driven
+    source "auto_web_clj/src/auto_web/ops/stats_view.clj:days-asked, counts-json"
+    source "test: auto_web_clj/test/auto_web/ops/stats_view_test.clj:days-asked-test"
+    :: "La vigie lit les comptes en JSON ; l'exploitant choisit sa période"
+    "Quand la vue est demandée pour un nombre de jours ou au format JSON, auto-web doit couvrir ce nombre de jours,
+     borné entre 1 et 366 et 30 par défaut, et rendre les comptes en JSON quand ce format est demandé."
+    priority must
+
+  REQ-FRQ-013 "Échappement de la vue" : ubiquitous
+    source "auto_web_clj/src/auto_web/ops/stats_view.clj:esc"
+    :: "Un nom compté vient d'une requête : il ne doit pas injecter de code dans la vue"
+    "auto-web doit échapper chaque texte affiché dans la vue des comptes."
+    priority must
+}
+
+// -----------------------------------------------------------------------------
+// Erreurs JavaScript
+// -----------------------------------------------------------------------------
+
+requirements "Erreurs JavaScript" scoped-to ErreursJavaScript {
+
+  REQ-ERJ-001 "Nouvelle erreur signalée" : event-driven
+    source "auto_web_clj/src/auto_web/ops/js_errors.clj:step, reported!"
+    source "test: auto_web_clj/test/auto_web/ops/js_errors_test.clj:a-new-error-is-told-once-a-day-test"
+    :: "Socle REQ-JRW-005 : l'exploitant apprend une erreur nouvelle, une fois"
+    "Quand un navigateur remonte une erreur (page et message) pas encore vue ce jour UTC ni déjà comptée par le
+     stockage de l'application, auto-web doit alerter l'exploitant une fois."
+    priority must
+
+  REQ-ERJ-002 "Alertes de nouvelles erreurs bornées" : unwanted
+    source "auto_web_clj/src/auto_web/ops/js_errors.clj:step"
+    source "test: auto_web_clj/test/auto_web/ops/js_errors_test.clj:new-errors-alerts-are-bounded-test"
+    :: "Un flot de messages distincts (version cassée, envois forgés) n'envoie pas des centaines d'e-mails"
+    "Si 10 alertes de nouvelle erreur sont déjà parties dans l'heure, alors auto-web ne doit plus en envoyer avant
+     que l'heure ne libère une place."
+    priority must
+
+  REQ-ERJ-003 "Erreurs nombreuses" : event-driven
+    source "auto_web_clj/src/auto_web/ops/js_errors.clj:step"
+    source "test: auto_web_clj/test/auto_web/ops/js_errors_test.clj:many-errors-test"
+    :: "Un afflux d'erreurs signale une panne"
+    "Quand plus d'erreurs que le maximum de l'application (50 par défaut) sont remontées dans l'heure, auto-web doit
+     alerter l'exploitant, au plus une fois par heure."
+    priority must
+
+  REQ-ERJ-004 "Valeurs réglables" : ubiquitous
+    source "auto_web_clj/src/auto_web/ops/js_errors.clj:watcher"
+    source "test: auto_web_clj/test/auto_web/ops/js_errors_test.clj:the-window-and-the-cap-are-settings-test"
+    :: "Socle REQ-TST-006"
+    "auto-web doit laisser l'application régler le maximum horaire, la fenêtre et le plafond d'alertes de nouvelle
+     erreur."
+    priority must
+
+  REQ-ERJ-005 "Alerte sans le visiteur" : ubiquitous
+    source "auto_web_clj/src/auto_web/ops/js_errors.clj:message"
+    source "test: auto_web_clj/test/auto_web/ops/js_errors_test.clj:the-alert-says-nothing-of-the-visitor-test"
+    :: "L'alerte aide à corriger, sans renseigner sur les visiteurs"
+    "auto-web doit donner dans l'alerte la page, le message et le nombre d'erreurs, rien sur les visiteurs."
+    priority must
+
+  REQ-ERJ-006 "Robots et vigie jamais signalés" : unwanted
+    source "auto_web_clj/src/auto_web/ops/js_errors.clj:reported!"
+    source "test: auto_web_clj/test/auto_web/ops/js_errors_test.clj:robots-and-the-monitor-are-not-told-test"
+    :: "Un audit ou un scanner ne réveille pas l'exploitant"
+    "Si l'erreur est remontée par un robot ou par la vigie, alors auto-web ne doit pas alerter l'exploitant."
+    priority must
+
+  REQ-ERJ-007 "Nom d'une erreur" : ubiquitous
+    source "auto_web_clj/src/auto_web/ops/js_errors.clj:error-name"
+    source "test: auto_web_clj/test/auto_web/ops/js_errors_test.clj:error-name-test"
+    :: "Un compteur lisible et borné pour chaque erreur"
+    "auto-web doit nommer une erreur par sa page, telle que l'application la compte, et son message sur une ligne
+     coupé à 150 caractères."
+    priority must
+}
+
+// -----------------------------------------------------------------------------
+// Vigie
+// -----------------------------------------------------------------------------
+
+requirements "Vigie" scoped-to Vigie {
+
+  REQ-VIG-001 "Reconnaître la vigie par son secret" : ubiquitous
+    source "auto_web_clj/src/auto_web/ops/vigie.clj:vigie-request?"
+    source "test: auto_web_clj/test/auto_web/ops/vigie_test.clj:the-token-alone-says-it-is-the-vigie-test"
+    :: "Socle REQ-EXP-011 : son User-Agent est copiable par n'importe qui"
+    "auto-web doit reconnaître une requête de la vigie à son seul jeton, comparé en temps constant, aucune requête
+     n'étant de la vigie tant qu'aucun jeton n'est défini."
+    priority must
+
+  REQ-VIG-002 "Pouls de la vigie" : event-driven
+    source "auto_web_clj/src/auto_web/ops/vigie.clj:heartbeat-handler"
+    source "test: auto_web_clj/test/auto_web/ops/vigie_test.clj:the-heartbeat-is-kept-with-the-token-only-test"
+    :: "Socle REQ-EXP-010 : le site sait que la vigie le surveille"
+    "Quand la vigie envoie son pouls avec son jeton, auto-web doit garder son heure et son contenu, ramené à une
+     ligne de 200 caractères au plus, et répondre 204."
+    priority must
+
+  REQ-VIG-003 "Pouls sans jeton" : unwanted
+    source "auto_web_clj/src/auto_web/ops/vigie.clj:heartbeat-handler"
+    source "test: auto_web_clj/test/auto_web/ops/vigie_test.clj:the-heartbeat-is-kept-with-the-token-only-test"
+    :: "Une adresse de surveillance ne se révèle pas à qui la sonde"
+    "Si un pouls arrive sans le bon jeton, alors auto-web doit signaler un événement de sécurité et répondre 404,
+     comme pour une adresse inconnue."
+    priority must
+
+  REQ-VIG-004 "Silence de la vigie" : event-driven
+    source "auto_web_clj/src/auto_web/ops/vigie.clj:check!, step, message"
+    source "test: auto_web_clj/test/auto_web/ops/vigie_test.clj:silence-past-the-delay-alerts-once-test, one-alert-when-it-falls-silent-one-when-it-is-back-test"
+    :: "Socle REQ-EXP-010 : une surveillance arrêtée se signale"
+    "Quand le dernier pouls est plus vieux que le silence permis, auto-web doit alerter l'exploitant une fois, avec
+     l'heure et le contenu du dernier pouls, puis une fois encore quand le pouls revient."
+    priority must
+
+  REQ-VIG-005 "Limites propres à la vigie" : ubiquitous
+    source "auto_web_clj/src/auto_web/ops/vigie.clj:vigie-rules, wrap-vigie-apart"
+    source "test: auto_web_clj/test/auto_web/ops/vigie_test.clj:the-vigie-goes-apart-test"
+    :: "La vigie envoie environ 30 requêtes par minute ; une vigie emballée reste bornée"
+    "auto-web doit faire passer les requêtes de la vigie par leurs propres limites (200 par minute, 6 000 par
+     heure), à la place des autres, et les marquer pour qu'elles soient comptées à part."
+    priority must
+}
+
+// -----------------------------------------------------------------------------
+// Santé
+// -----------------------------------------------------------------------------
+
+requirements "Santé" scoped-to Sante {
+
+  REQ-SAN-001 "État de santé" : event-driven
+    source "auto_web_clj/src/auto_web/ops/health.clj:handler, report"
+    source "test: auto_web_clj/test/auto_web/ops/health_test.clj:report-test, handler-test"
+    :: "Socle REQ-TST-007 : la santé réelle, celle des services dont le site a besoin"
+    "Quand l'état de santé est demandé, auto-web doit rendre en JSON, sans cache, l'état de chaque service (ok,
+     failed ou not configured), et le code 503 dès qu'un service est en échec, 200 sinon."
+    priority must
+
+  REQ-SAN-002 "Rien d'autre n'est dit" : ubiquitous
+    source "auto_web_clj/src/auto_web/ops/health.clj:check"
+    source "test: auto_web_clj/test/auto_web/ops/health_test.clj:check-test"
+    :: "Un message d'erreur peut nommer un hôte ou citer une valeur"
+    "auto-web ne doit dire d'un service en échec que son état, et n'en journaliser que la sorte d'exception."
+    priority must
+
+  REQ-SAN-003 "Service joignable" : event-driven
+    source "auto_web_clj/src/auto_web/ops/health.clj:reachable"
+    :: "Envoyer un message prouverait plus mais remplirait une boîte : se connecter suffit"
+    "Quand l'application vérifie un service réseau, auto-web doit le déclarer ok s'il accepte une connexion dans le
+     délai donné, en échec sinon."
+    priority should
+}
+
+// -----------------------------------------------------------------------------
+// Outils copiés dans les sites
+// -----------------------------------------------------------------------------
+
+requirements "Outils copiés dans les sites" scoped-to Outils {
+
+  REQ-OUT-001 "Audit d'accessibilité et de sobriété" : event-driven
+    source "tools/audit.mjs"
+    :: "Socle REQ-CHD-004, REQ-CHD-005, REQ-SOB-004, REQ-ACC-001 : mesurer chaque version"
+    "Quand un site lance l'audit sur ses pages principales, auto-web doit mesurer dans Chrome sans interface, en mode
+     clair puis sombre, les défauts d'accessibilité WCAG 2.2 A et AA, les octets et le JavaScript transférés, les
+     requêtes, les éléments du DOM, l'EcoIndex et la part du code chargé qui est utilisée."
+    priority must
+
+  REQ-OUT-002 "Accessibilité de toutes les pages" : event-driven
+    source "tools/audit.mjs"
+    :: "Socle REQ-ACC-001 : chaque page, à plusieurs largeurs"
+    "Quand l'audit reçoit la liste de toutes les pages et des largeurs, auto-web doit contrôler l'accessibilité de
+     chacune, dans les deux modes, à chaque largeur."
+    priority must
+
+  REQ-OUT-003 "Rapport sans jugement" : ubiquitous
+    source "tools/audit.mjs"
+    :: "Socle REQ-CHD-006 : les mesures accompagnent la version"
+    "auto-web doit rendre chaque mesure avec son seuil et la date, sans échouer sauf si l'échec au seuil est
+     demandé."
+    priority must
+
+  REQ-OUT-004 "Preuve de bout en bout des erreurs JavaScript" : event-driven
+    source "tools/js-error-e2e.mjs"
+    :: "Socle REQ-JRW-004, REQ-JRW-005 : la chaîne réelle, navigateur compris"
+    "Quand un site lance la preuve de bout en bout sur une page publiée, auto-web doit y provoquer une erreur dans un
+     vrai Chrome et vérifier que le compteur des erreurs de cette page l'a comptée."
+    priority must
+
+  REQ-OUT-005 "Une seule source pour les fichiers copiés" : ubiquitous
+    source "auto_web_clj/resources/auto_web/js/proof.js ; tools/audit.mjs ; tools/js-error-e2e.mjs"
+    :: "Les sites copient ces fichiers par bb copy (ext_src.edn) : une correction se fait une fois"
+    "auto-web doit être l'unique source de proof.js, de l'audit et de la preuve de bout en bout, que les sites
+     copient sans les modifier."
+    priority must
+}
+
+// -----------------------------------------------------------------------------
+// Exigences non fonctionnelles
+// -----------------------------------------------------------------------------
+
+requirements "Exigences non fonctionnelles" scoped-to AutoWeb {
+
+  REQ-NFR-001 "Trois sous-projets" : ubiquitous
+    source "deps.edn ; auto_web_clj/deps.edn ; auto_web_cljc/deps.edn ; auto_web_cljs/deps.edn"
+    :: "Un site serveur ne reçoit pas les dépendances du navigateur, ni l'inverse"
+    "auto-web doit se livrer en trois sous-projets consommables séparément : serveur (clj), partagé (cljc) et
+     navigateur (cljs)."
+    priority must
+
+  REQ-NFR-002 "Bibliothèque sans état propre" : ubiquitous
+    source "README.org ; auto_web_clj/src/auto_web/ops/*.clj"
+    :: "L'application garde ses valeurs et ses services (stockage, e-mail, horloge) et les donne"
+    "auto-web ne doit tenir ni base de données ni serveur d'e-mail : chaque service lui est donné par l'application."
+    priority must
+
+  REQ-NFR-003 "Horloge et attente injectables" : ubiquitous
+    source "auto_web_clj/src/auto_web/middleware/rate_limits.clj:rate-limiter ; ops/*.clj"
+    :: "Tester le temps sans attendre"
+    "auto-web doit laisser l'application donner l'horloge de chaque mécanisme qui dépend du temps, et l'attente des
+     limites de débit."
+    priority must
+
+  REQ-NFR-004 "Données personnelles absentes" : ubiquitous
+    source "auto_web_clj/src/auto_web/ops/stats.clj ; security_events.clj ; middleware/rate_limits.clj"
+    :: "Socle REQ-SEC-019, REQ-JRN-002 : aucune adresse ni identifiant de visiteur n'est écrit"
+    "auto-web ne doit écrire aucune adresse ni identifiant de visiteur, ni au journal, ni dans les comptes, ni dans
+     les alertes."
+    priority must
+
+  REQ-NFR-005 "Comparaisons de secrets en temps constant" : ubiquitous
+    source "auto_web_clj/src/auto_web/ops/vigie.clj:vigie-request? ; stats_view.clj:authorized?"
+    :: "Le temps de réponse ne révèle pas le secret"
+    "auto-web doit comparer tout jeton ou mot de passe en temps constant."
+    priority must
+
+  REQ-NFR-006 "Licence" : ubiquitous
+    source "LICENSE.md"
+    :: "Déduite : grille des licences de l'écosystème Automaton"
+    "auto-web doit être distribué sous la licence décrite dans LICENSE.md."
+    priority should
+
+  REQ-NFR-007 "Tests en Clojure et en ClojureScript" : ubiquitous
+    source "bb.edn:clj-test, cljs-node-test ; shadow-cljs.edn"
+    :: "Le code partagé se comporte de même sur les deux hôtes"
+    "auto-web doit faire passer ses tests en Clojure et, pour le code partagé, en ClojureScript, avant chaque
+     publication."
+    priority must
+}
