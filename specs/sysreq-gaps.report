@@ -31,7 +31,7 @@ UNCLEAR markers: 0 ; les doutes sont dans specs/ecarts.md.
 - socle : E-11 (cookie sans Secure ni SameSite), E-12 (JavaScript en ligne incompatible avec la CSP) ;
 - dépendances inutiles et code mort : E-13, E-14 ; usage réel limité : E-15.
 Trouvés pendant la mise en conformité : E-16 (listes et menus sans options), E-17 (tests cljc jamais lancés sur la
-JVM). État après #13 : E-01 à E-12, E-14, E-16, E-17 corrigés ; E-13 suivi par une issue ; E-15 sans correction.
+JVM). État après #13 : E-01 à E-12, E-14, E-16, E-17 corrigés ; E-13 suivi par #41 ; E-15 sans correction.
 
 ## Potential Gaps
 - Les composants d'interface et la construction de page ont des tests depuis #13 (components_test,
