@@ -78,18 +78,19 @@
                opts)])
 
 (defn cimg
-  "Display an `img`
+  "Display an `img` at width `width-kw`, `opts` optional.
 
   See [[auto-web.components.img]] for options."
-  [opts width-kw img]
-  (if (map? opts) (cimg* opts width-kw img) (cimg* {} opts width-kw)))
+  ([width-kw img] (cimg* {} width-kw img))
+  ([opts width-kw img] (cimg* opts width-kw img)))
 
 (defn clabelled-img
-  "Display an `img` with a label.
+  "Display an `img` at width `width-kw`, with its label below, `opts` optional.
 
   See [[auto-web.components.img]] for options."
-  [opts img width-kw]
-  [:div.w3-center (cimg opts img width-kw) (when-let [label (:label img)] [:p.w3-small label])])
+  ([img width-kw] (clabelled-img {} img width-kw))
+  ([opts img width-kw]
+   [:div.w3-center (cimg opts width-kw img) (when-let [label (:label img)] [:p.w3-small label])]))
 
 (defn cicon-img*
   "An img that looks like an icon"
@@ -109,8 +110,11 @@
                  opts)]))
 
 (defn cicon-img
-  "An img that looks like an icon"
-  [opts img]
-  (if (nil? img) (cicon-img* {} opts) (cicon-img* opts img)))
+  "An img that looks like an icon, `opts` optional"
+  ([img] (cicon-img* {} img))
+  ([opts img] (if (nil? img) (cicon-img* {} opts) (cicon-img* opts img))))
 
-(defn cicon "A font awesome icon" [opts fa] [:i.fa (merge-opts opts {:class fa})])
+(defn cicon
+  "A font awesome icon, `opts` optional"
+  ([fa] (cicon {} fa))
+  ([opts fa] [:i.fa (merge-opts opts {:class fa})]))

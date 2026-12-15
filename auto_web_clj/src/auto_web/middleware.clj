@@ -5,11 +5,9 @@
    [auto-web.http-request.lang :refer [default-be-strategy]]
    [auto-web.lang              :refer [possible-langs]]))
 
-(defn set-cookie
-  "Sets a cookie on the response. Requires the handler to be wrapped in the
-  wrap-cookies middleware."
-  {:added "1.1"}
-  [resp name value & [opts]]
+(defn- set-cookie
+  "Sets a cookie on the response; the handler is wrapped in ring's `wrap-cookies`."
+  [resp name value opts]
   (assoc-in resp [:cookies name] (merge {:value value} opts)))
 
 (defn wrap-exception-handling
@@ -38,7 +36,8 @@
 (defn wrap-add-language
   "In the request, `:lang` is assigned with the `be-strategy`, among `langs` (default
   [[auto-web.lang/possible-langs]]).
-  In the response, the cookie is updated to locally store that language in the customer side.
+  In the response, the `lang` cookie keeps that language on the visitor's side, with `Secure` and
+  `SameSite=Lax` (socle REQ-SWB-004, REQ-LNG-014); it stays readable by scripts, being a display preference.
 
   See [[auto-web.http-request.lang/default-be-strategy]] to understand the default strategy applied."
   ([handler default-language] (wrap-add-language handler default-language default-be-strategy))
@@ -50,4 +49,8 @@
        (-> http-request
            (assoc :lang l)
            handler
-           (set-cookie :lang (str l) {:path "/"}))))))
+           (set-cookie :lang
+                       (name l)
+                       {:path "/"
+                        :secure true
+                        :same-site :lax}))))))

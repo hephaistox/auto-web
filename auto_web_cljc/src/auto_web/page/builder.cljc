@@ -1,10 +1,14 @@
 (ns auto-web.page.builder
-  "Tooling to create a web page"
+  "Tooling to create a web page.
+
+  Nothing here writes inline JavaScript — no `script` element with a content, no event handler attribute: the
+  sites' content security policy (`script-src 'self'`, socle REQ-SWB-005) would block it (REQ-NFR-008)."
   (:require
    [clojure.string :as str]))
 
 (defn all-pages-metas
-  "For all pages, necessary informations for browsers"
+  "For all pages, necessary informations for browsers. The `lang` meta is the language the browser code reads
+  back ([[auto-web.lang-fe/server-lang]])."
   [title icon l]
   (let [icon (or icon "/favicon.ico")]
     [[:meta {:name "title"
@@ -65,25 +69,12 @@
           :media "print"
           :href url}])
 
-(defn css-meta-preloaded
-  "Add a css stylesheet"
-  [{:keys [url]
-    :as _link}]
-  [:link
-   {:type "text/css"
-    :rel "preload"
-    :as "style"
-    :onload "this.rel='stylesheet'"
-    :href url}])
-
 (defn js-script-link
   [{:keys [url]
     :as _link}]
   [:script {:type "text/javascript"
             :crossorigin "anonymous"
             :src url}])
-
-(defn js-lang [l] [:script (str "window.varlang = '" (name l) "';")])
 
 (defn merge-opts
   [map1 map2]

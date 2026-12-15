@@ -30,5 +30,10 @@
         "by default, auto-core's dictionary languages: polish is not one")
     (is (= :pl (:lang ((sut/wrap-add-language h :fr default-be-strategy #{:fr :en :pl}) req)))
         "an application passes its own languages")
-    (is (= "/" (get-in ((sut/wrap-add-language h :fr) req) [:cookies :lang :path]))
-        "the language is kept in a cookie")))
+    (let [cookie (get-in ((sut/wrap-add-language h :fr) req) [:cookies :lang])]
+      (is (= {:value "en"
+              :path "/"
+              :secure true
+              :same-site :lax}
+             cookie)
+          "the language is kept in a cookie, Secure and SameSite (E-11)"))))

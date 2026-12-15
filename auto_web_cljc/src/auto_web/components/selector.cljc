@@ -1,7 +1,7 @@
 (ns auto-web.components.selector
   "A selector show an unnamed list of items, they are presented with their numbers.
 
-  If their number exceed"
+  When there are many, only the numbers around the selected one are shown, with `...` on the cut side."
   (:require
    [auto-web.page.builder :refer [merge-opts]]))
 
@@ -30,7 +30,7 @@
          :or {max-before 10
               max-after 10}}
         pars
-        selected (clamp selected 0 n)
+        selected (clamp (or selected 1) 1 n)
         start-n (max 1 (- selected max-before))
         end-n (min n (+ selected max-after))]
     (vec

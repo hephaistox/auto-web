@@ -90,14 +90,19 @@
 
 (defn check!
   "Look at the age of the last heartbeat (atom `last-beat`) at `now`, update the atom `state`, and alert
-  `(alert! subject text)` when the vigie falls silent or is heard again. Returns the event, if any."
+  `(alert! subject text)` when the vigie falls silent or is heard again. Returns the event, if any.
+
+  Before any heartbeat, the silence counts from the first check, kept in `state` under `:since`: a vigie
+  stopped before the site restarts is noticed too (REQ-VIG-006)."
   [now
    {:keys [last-beat state silence-ms alert!]
     :as opts}]
   (let [beat @last-beat
-        silent? (< silence-ms (- now (or (:at beat) now)))
+        since (or (:at beat) (:since @state) now)
+        silent? (< silence-ms (- now since))
         [st event] (step @state silent?)]
-    (reset! state st)
+    (reset! state (cond-> st
+                    (nil? (:at beat)) (assoc :since since)))
     (when event (apply alert! (message event beat opts)))
     event))
 
