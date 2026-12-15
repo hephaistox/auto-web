@@ -1,0 +1,99 @@
+# Liaison technique de auto_web.arch : bibliothèques et outils effectivement utilisés, avec les versions du dépôt
+# (deps.edn des trois sous-projets, package.json, bb.edn, .github/workflows).
+stack: clojure
+
+conventions:
+  rootNamespace: auto-web
+  build: deps-edn
+  sources:
+    serveur: auto_web_clj/src        # conteneur Serveur
+    partage: auto_web_cljc/src       # conteneur Partage
+    navigateur: auto_web_cljs/src    # conteneur Navigateur
+    outils: "auto_web_clj/resources/auto_web/js, tools"   # conteneur OutilsCopies
+  namespaces:                        # composant de l'architecture → espaces de noms
+    Limites: auto-web.middleware.rate-limits
+    EvenementsDeSecurite: auto-web.ops.security-events
+    Frequentation: auto-web.ops.stats, auto-web.ops.stats-view
+    ErreursJs: auto-web.ops.js-errors
+    SurveillanceDeLaVigie: auto-web.ops.vigie
+    Sante: auto-web.ops.health
+    Erreurs: auto-web.middleware
+    LangueServeur: auto-web.http-request.lang, auto-web.http-request.url, auto-web.middleware, auto-web.page.be-middleware, auto-web.page.be-structure
+    BibliothequeDeComposants: auto-web.components.*, auto-web.assembled.people-card
+    Page: auto-web.page.builder
+    Langues: auto-web.lang, auto-web.lang-fe
+    Stockage: auto-web.local-storage, auto-web.styling
+    PreuveNavigateur: auto_web_clj/resources/auto_web/js/proof.js
+    Audit: tools/audit.mjs
+    PreuveDeBoutEnBout: tools/js-error-e2e.mjs
+  distribution:
+    consommation: "git :git/sha et :deps/root (auto_web_clj, auto_web_cljc, auto_web_cljs) dans le deps.edn de chaque site (com.github.hephaistox/auto-web-…)"
+    copie: "fichiers des OutilsCopies copiés par bb copy d'après le ext_src.edn du site"
+    licence: "EPL-2.0 (LICENSE.md)"
+
+types:
+  string: string
+  int: long
+  long: long
+  double: double
+  boolean: boolean
+  list<T>: vector
+  set<T>: set
+  map<K,V>: map
+  struct: map
+  enum: keyword
+  Requete: "requête ring (map)"
+  Reponse: "réponse ring (map)"
+  Traitement: "fonction ring requête → réponse"
+  Hiccup: vector
+  IdDeLangue: keyword
+  interface: fonctions publiques d'un espace de noms
+
+protocols:
+  "Appel de fonction": { client: fonction-clojure, endpoint: fonction-clojure, codec: aucun }
+  "HTTP":              { client: "navigateur, Node.js 22 ou vigie", endpoint: "traitement ring du site", codec: "JSON ou formulaire" }
+
+# Composant → bibliothèque (deps.edn des sous-projets, :deps)
+libraries:
+  langage:        { lib: org.clojure/clojure, version: "fournie par la CLI" }
+  fondations:     { lib: com.github.hephaistox/auto-core, version: "git 4daad858b335bb19b3062bb9e3c3de29722f4e3e" }   # journal, langues, identifiants
+  ring:           { lib: ring/ring, version: "1.15.6" }                       # Serveur (cookies, réponses)
+  antiForgery:    { lib: ring/ring-anti-forgery, version: "1.4.0" }           # Page (jeton)
+  json:           { lib: metosin/jsonista, version: "1.0.2" }                 # Frequentation, ErreursJs
+  hiccup:         { lib: hiccup/hiccup, version: "2.0.0" }                    # Partage
+  # Déclarées mais inutilisées par le code d'auto-web (E-13, gardées pour la landing qui les reçoit par auto-web) :
+  transmisesAuxSites:
+    - { lib: http-kit/http-kit, version: "2.9.0" }
+    - { lib: clj-http/clj-http, version: "3.13.1" }
+    - { lib: mount/mount, version: "0.1.24" }
+    - { lib: ring-cors/ring-cors, version: "0.1.13" }
+    - { lib: amalloy/ring-gzip-middleware, version: "0.1.4" }
+    - { lib: ring/ring-headers, version: "0.4.0" }
+    - { lib: ring/ring-ssl, version: "0.4.0" }
+    - { lib: com.taoensso/sente, version: "1.23.0" }
+    - { lib: metosin/muuntaja, version: "0.6.12" }
+    - { lib: metosin/reitit, version: "0.11.0" }
+    - { lib: re-frame/re-frame, version: "1.4.7" }
+
+# Bibliothèques des alias (développement, tests, CI)
+outillage:
+  clojurescript:  { lib: thheller/shadow-cljs, version: "3.6.0", portee: "auto_web_cljs ; npm shadow-cljs ^3.6.0" }
+  react:          { lib: react, version: "19.3.1", portee: "npm, avec react-dom 19.3.1" }
+  portfolio:      { lib: no.cjohansen/portfolio, version: "2026.03.1", portee: "alias :cljs-deps, vitrine des composants" }
+  lanceurDeTests: { lib: com.cognitect/test-runner, version: "git 3f288f1f16d167723ad87cc35b1dfee3c1681e10", portee: "alias :clj-test-runner" }
+  documentation:  { lib: codox/codox, version: "0.10.8", portee: "alias :codox" }
+  miseAJourDesDeps: { lib: com.github.liquidz/antq, version: "2.11.1276", portee: "alias :antq" }
+  outilsBb:       { lib: com.github.hephaistox/auto-build, version: "git, épinglé dans bb.edn" }
+  audit:          { lib: "axe-core, Chrome sans interface", portee: "tools/audit.mjs, Node.js 22" }
+
+# Chaîne de validation (« Commit validation », à chaque push)
+chaineCI:
+  - { etape: lint,   outil: "bb lint",                         bloque: oui }
+  - { etape: format, outil: "bb format puis git status propre", bloque: oui }
+  - { etape: tests,  outil: "bb clj-test, bb cljs-node-test",   bloque: oui, exigences: "REQ-NFR-007" }
+
+workflows:
+  - commit_validation.yml
+  - deps_check.yml
+  - dependencies.yml
+  - dependabot_merge.yml

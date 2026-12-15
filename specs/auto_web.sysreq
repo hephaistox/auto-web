@@ -1,7 +1,9 @@
 // auto-web — Exigences système
 // Rétro-spécification tirée du code de `main` (b0cf9c9, 2026-12-15), issue #10, reliée à la fiche produit
 // auto_web.prd (issue #11) : chaque exigence cite sa fonctionnalité (FEAT-…), le code qui l'établit
-// (`source "fichier:fonction"`), et le test quand il en existe un. Relecture et décisions : issue #12.
+// (`source "fichier:fonction"`), et le test quand il en existe un.
+// Relu et validé le 2026-12-15 (issue #12) : décisions prises par Claude, à revoir par Anthony Caumond ; chaque
+// décision est rappelée dans la raison de l'exigence et dans ecarts.md.
 // Le système nommé dans les énoncés est « auto-web » : la bibliothèque web clj/cljc/cljs des projets Hephaistox,
 // en trois sous-projets (auto_web_clj : serveur, auto_web_cljc : partagé, auto_web_cljs : navigateur).
 // Les exigences du socle citées (REQ-SEC, REQ-JRN, REQ-JRW, REQ-EXP, REQ-TST, REQ-CHD, REQ-SOB, REQ-ACC, REQ-SWB)
@@ -30,10 +32,11 @@ requirements "Composants d'interface" scoped-to Composants {
   REQ-CMP-002 "Options d'affichage facultatives" : ubiquitous
     source "FEAT-001"
     source "auto_web_cljc/src/auto_web/components/img.cljc:cimg ; list.cljc:cbullet ; menu.cljc:chorizontal-text-menu"
-    :: "Déduite : alléger l'appel quand aucune classe ni aucun style n'est à ajouter"
+    :: "Confirmée à la relecture (#12, E-02 à E-04) : alléger l'appel quand aucune classe ni aucun style n'est à
+        ajouter ; aucun composant ne doit échouer quand la map est omise"
     "auto-web doit accepter chaque composant avec ou sans map d'options en premier argument, et l'afficher sans
      option supplémentaire quand la map est omise."
-    priority should
+    priority must
 
   REQ-CMP-003 "Fusion des options" : ubiquitous
     source "FEAT-001"
@@ -84,7 +87,7 @@ requirements "Composants d'interface" scoped-to Composants {
   REQ-CMP-009 "Mention de copyright" : event-driven
     source "FEAT-001"
     source "auto_web_cljc/src/auto_web/components/badge.cljc:copyright-str"
-    :: "Déduite : une mention à jour sans la changer chaque année"
+    :: "Confirmée à la relecture (#12) : une mention à jour sans la changer chaque année"
     "Quand une page affiche la mention de copyright, auto-web doit écrire « Hephaistox © » suivi de l'année en
      cours."
     priority could
@@ -169,8 +172,8 @@ requirements "Composants d'interface" scoped-to Composants {
     source "FEAT-001"
     source "auto_web_cljc/src/auto_web/components/selector.cljc:cselector"
     :: "Parcourir une suite d'éléments numérotés (pages d'une liste)"
-    "auto-web doit afficher les numéros d'éléments autour de l'élément choisi (au plus 10 avant et 10 après par
-     défaut), entourés d'un bouton précédent et d'un bouton suivant, avec des points de suspension quand des
+    "auto-web doit afficher les numéros d'éléments autour de l'élément choisi (le premier par défaut, borné entre
+     le premier et le dernier), au plus 10 avant et 10 après par défaut, entourés d'un bouton précédent et d'un bouton suivant, avec des points de suspension quand des
      numéros sont masqués."
     priority should
 
@@ -195,14 +198,16 @@ requirements "Composants d'interface" scoped-to Composants {
     source "FEAT-001"
     source "auto_web_cljc/src/auto_web/assembled/people_card.cljc:cpeople-card, cpeople-card-with-modal"
     :: "Présenter un membre de l'équipe : photo, nom, sous-titre, réseaux ; le détail à la demande"
-    "Quand un visiteur clique sur une carte de personne (photo, nom, sous-titre, réseaux sociaux), auto-web doit
-     ouvrir sa fenêtre de détail, et la refermer au clic suivant."
+    "Quand un visiteur clique sur une carte de personne (photo, nom, sous-titre, réseaux sociaux) dans une
+     application du navigateur, auto-web doit ouvrir sa fenêtre de détail, et la refermer au clic suivant ; rendue
+     par le serveur, la carte ne porte aucun gestionnaire en ligne."
     priority should
 
   REQ-CMP-024 "Visibilité d'un élément" : event-driven
     source "FEAT-001"
     source "auto_web_cljs/src/auto_web/styling.cljs:toggle-visibility"
-    :: "Déduite : masquer ou montrer un bloc dans le navigateur"
+    :: "Confirmée à la relecture (#12) : masquer ou montrer un bloc dans le navigateur, par exemple la fenêtre de
+        détail de la carte de personne"
     "Quand un code du navigateur bascule la visibilité d'un élément de la page, auto-web doit le rendre visible
      s'il était masqué, et le masquer sinon."
     priority could
@@ -252,8 +257,7 @@ requirements "Construction de page" scoped-to Page {
     source "FEAT-002"
     source "auto_web_cljc/src/auto_web/page/builder.cljc:css-meta, print-css-meta, css-meta-preloaded"
     :: "Charger une feuille de style pour l'écran, pour l'impression, ou en préchargement"
-    "auto-web doit produire le lien d'une feuille de style, pour l'écran, pour l'impression seule, ou préchargée
-     puis appliquée une fois chargée."
+    "auto-web doit produire le lien d'une feuille de style, pour l'écran ou pour l'impression seule."
     priority should
 
   REQ-PAG-005 "Script externe" : ubiquitous
@@ -265,18 +269,19 @@ requirements "Construction de page" scoped-to Page {
 
   REQ-PAG-006 "Langue transmise au navigateur" : event-driven
     source "FEAT-002"
-    source "auto_web_cljc/src/auto_web/page/builder.cljc:js-lang"
+    source "auto_web_cljc/src/auto_web/page/builder.cljc:all-pages-metas ; auto_web_cljs/src/auto_web/lang_fe.cljs:server-lang"
     :: "Le code du navigateur affiche la page dans la langue que le serveur a choisie"
-    "Quand le serveur construit une page, auto-web doit y écrire la langue choisie pour que le code du navigateur
-     la lise."
+    "Quand le serveur construit une page, auto-web doit écrire la langue choisie dans la métadonnée lang de la
+     page, que le code du navigateur relit."
     priority should
 
   REQ-PAG-007 "Script brut" : ubiquitous
     source "FEAT-002"
     source "auto_web_clj/src/auto_web/page/be_structure.clj:js-script-raw-meta"
-    :: "Déduite : insérer un script écrit par le serveur"
+    :: "Retiré à la relecture (E-12) : un script en ligne est bloqué par la politique de sécurité du contenu du socle
+        (REQ-SWB-005)"
     "auto-web doit produire un élément script dont le contenu est écrit sans échappement."
-    priority could
+    priority wont
 
   REQ-PAG-008 "Jeton anti-falsification dans la page" : ubiquitous
     source "FEAT-002"
@@ -361,8 +366,9 @@ requirements "Langue" scoped-to Langue {
     depends-on REQ-LNG-006
     source "auto_web_clj/src/auto_web/http_request/lang.clj:default-be-strategy"
     :: "Le choix explicite du visiteur passe avant la préférence de son navigateur"
-    "Quand le serveur choisit la langue d'une requête, auto-web doit prendre celle du cookie, sinon la langue
-     acceptée par le navigateur parmi celles du site."
+    "Quand le serveur choisit la langue d'une requête, auto-web doit prendre, parmi les langues du site, celle
+     demandée dans l'adresse, sinon celle du cookie, sinon la langue acceptée par le navigateur, sinon celle du
+     domaine."
     priority must
 
   REQ-LNG-009 "Langue de la requête et cookie" : event-driven
@@ -377,11 +383,11 @@ requirements "Langue" scoped-to Langue {
 
   REQ-LNG-010 "Changement de langue" : event-driven
     source "FEAT-003"
-    source "auto_web_cljc/src/auto_web/components/lang.cljc:clang-bar ; auto_web_clj/src/auto_web/http_request/lang.clj:update-cookie-language"
+    source "auto_web_cljc/src/auto_web/components/lang.cljc:clang-bar"
     :: "Le visiteur choisit sa langue ; le choix est gardé"
-    "Quand un visiteur choisit une langue dans la barre des langues, auto-web doit la mémoriser (stockage local du
-     navigateur pour une application, cookie lang puis rechargement pour une page du serveur) et prévenir
-     l'application."
+    "Quand un visiteur choisit une langue dans la barre des langues, auto-web doit la mémoriser dans le stockage
+     local et prévenir l'application dans une application du navigateur, et ouvrir la page avec cette langue dans
+     l'adresse pour une page rendue par le serveur."
     priority must
 
   REQ-LNG-011 "Langue courante soulignée" : ubiquitous
@@ -396,7 +402,33 @@ requirements "Langue" scoped-to Langue {
     source "auto_web_cljs/src/auto_web/lang_fe.cljs:page-language"
     :: "Le choix du visiteur passe avant celui du serveur"
     "Quand le code du navigateur cherche la langue de la page, auto-web doit prendre celle du stockage local, sinon
-     celle que le serveur a écrite dans la page, sinon l'anglais."
+     celle que le serveur a écrite dans la page, sinon le français."
+    priority must
+
+  REQ-LNG-013 "Langue inconnue ignorée" : unwanted
+    source "FEAT-003"
+    source "auto_web_clj/src/auto_web/http_request/lang.clj:default-be-strategy"
+    source "test: auto_web_clj/test/auto_web/http_request/lang_test.clj:an-unknown-language-is-ignored-test"
+    :: "Décision de relecture (E-07) : un cookie ou une adresse forgés ne font pas servir une langue que le site
+        n'a pas"
+    "Si la langue demandée par l'adresse, le cookie, le navigateur ou le domaine n'est pas une langue du site,
+     alors auto-web doit l'ignorer et passer à la source suivante."
+    priority must
+
+  REQ-LNG-014 "Cookie de langue sûr" : ubiquitous
+    source "FEAT-003"
+    source "auto_web_clj/src/auto_web/middleware.clj:wrap-add-language"
+    source "test: auto_web_clj/test/auto_web/middleware_test.clj:wrap-add-language-test"
+    :: "Socle REQ-SWB-004 (E-11) ; le cookie reste lisible par script, c'est une préférence d'affichage"
+    "auto-web doit déposer le cookie lang avec les attributs Secure et SameSite=Lax."
+    priority must
+
+  REQ-LNG-015 "Langue dans l'adresse" : event-driven
+    source "FEAT-003"
+    source "auto_web_clj/src/auto_web/http_request/lang.clj:query-lang"
+    source "test: auto_web_clj/test/auto_web/http_request/lang_test.clj:query-lang-test"
+    :: "Décision de relecture (E-12) : changer de langue sans JavaScript en ligne, par un simple lien"
+    "Quand l'adresse d'une requête porte le paramètre lang, auto-web doit en tirer la langue demandée."
     priority must
 }
 
@@ -979,6 +1011,15 @@ requirements "Vigie" scoped-to Vigie {
      l'heure et le contenu du dernier pouls, puis une fois encore quand le pouls revient."
     priority must
 
+  REQ-VIG-006 "Silence depuis le démarrage" : event-driven
+    source "FEAT-010"
+    source "auto_web_clj/src/auto_web/ops/vigie.clj:check!"
+    source "test: auto_web_clj/test/auto_web/ops/vigie_test.clj:silence-since-start-alerts-test"
+    :: "Décision de relecture (E-10) : une vigie arrêtée avant un redémarrage du site ne passe pas inaperçue"
+    "Quand aucun pouls n'est arrivé depuis le premier contrôle après le démarrage et que le silence permis est
+     dépassé, auto-web doit alerter l'exploitant comme pour un silence ordinaire."
+    priority must
+
   REQ-VIG-005 "Limites propres à la vigie" : ubiquitous
     source "FEAT-010"
     source "auto_web_clj/src/auto_web/ops/vigie.clj:vigie-rules, wrap-vigie-apart"
@@ -1119,9 +1160,9 @@ requirements "Exigences non fonctionnelles" scoped-to AutoWeb {
   REQ-NFR-006 "Licence" : ubiquitous
     source "Constraint: Licence EPL-2.0"
     source "LICENSE.md"
-    :: "Déduite : grille des licences de l'écosystème Automaton"
-    "auto-web doit être distribué sous la licence décrite dans LICENSE.md."
-    priority should
+    :: "Confirmée à la relecture (#12) : EPL-2.0, déclarée dans LICENSE.md et package.json"
+    "auto-web doit être distribué sous la licence Eclipse Public License 2.0, décrite dans LICENSE.md."
+    priority must
 
   REQ-NFR-007 "Tests en Clojure et en ClojureScript" : ubiquitous
     source "Goal: Socle web écrit une fois"
@@ -1129,5 +1170,14 @@ requirements "Exigences non fonctionnelles" scoped-to AutoWeb {
     :: "Le code partagé se comporte de même sur les deux hôtes"
     "auto-web doit faire passer ses tests en Clojure et, pour le code partagé, en ClojureScript, avant chaque
      publication."
+    priority must
+
+  REQ-NFR-008 "Aucun JavaScript en ligne" : ubiquitous
+    source "Constraint: Socle commun et socle web"
+    source "auto_web_cljc/src/auto_web/page/builder.cljc ; components/*.cljc"
+    :: "Socle REQ-SWB-005 (E-12) : la politique de sécurité du contenu des sites (script-src 'self') bloque tout
+        script en ligne"
+    "auto-web ne doit produire ni élément script en ligne ni attribut de gestionnaire d'événement dans le HTML
+     qu'il rend."
     priority must
 }
