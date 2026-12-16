@@ -142,7 +142,8 @@
   (testing "an IPv6 subscriber is one source for its whole /64"
     (is (= (sut/source-key "2001:db8:1:2::1") (sut/source-key "2001:db8:1:2:ffff::9")))
     (is (not= (sut/source-key "2001:db8:1:2::1") (sut/source-key "2001:db8:1:3::1"))))
-  (is (not (str/includes? (sut/source-key "203.0.113.9") "203")) "the address is never kept")
+  ;; the salted hash is hexadecimal: "203" turns up in it about once in 300 runs, the address never
+  (is (re-matches #"[0-9a-f]{16}" (sut/source-key "203.0.113.9")) "the address is never kept")
   (testing "the fingerprint level keeps the /64 too, and tells two browsers apart"
     (is (= (sut/source-key "2001:db8:1:2::1|Firefox|fr")
            (sut/source-key "2001:db8:1:2:9::7|Firefox|fr")))
