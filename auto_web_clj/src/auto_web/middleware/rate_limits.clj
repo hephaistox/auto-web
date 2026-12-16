@@ -317,7 +317,9 @@
                   sig
                   (re-matches #"\d{1,15}" expiry)
                   (< now (parse-long expiry))
-                  (= sig (hmac secret (str expiry "." random)))
+                  (MessageDigest/isEqual (.getBytes ^String sig "UTF-8")
+                                         (.getBytes ^String (hmac secret (str expiry "." random))
+                                                    "UTF-8"))
                   (<= difficulty (leading-zero-bits (sha256 (str c ":" nonce))))))))
 
 ;; ---------------------------------------------------------------------------

@@ -9,8 +9,9 @@
   The site routes `POST` on its report address (the `report-uri` and `report-to` of its policy) to
   [[handler]], behind its rate limits (socle REQ-SEC-007)."
   (:require
-   [clojure.string :as str]
-   [jsonista.core  :as json]))
+   [clojure.java.io :as io]
+   [clojure.string  :as str]
+   [jsonista.core   :as json]))
 
 (def default-max-chars
   "A report is a few hundred characters: anything beyond this is not read, by default."
@@ -132,19 +133,45 @@
                                  seq)
       :else nil)))
 
+(defn other-reports-only?
+  "Whether `body` is a Reporting API batch whose reports are all of another type than `csp-violation`: the
+  browser sends a site's other reports to the same address, they are no violation and no attack. Only their
+  envelope is read against the schema: their body, whose fields depend on their type, is never read nor
+  logged."
+  [body]
+  (let [data (try (json/read-value body) (catch Exception _ nil))]
+    (boolean (and (sequential? data)
+                  (<= 1 (count data) 20)
+                  (every? #(and (closed? % reporting-api-envelope #{"type" "body"})
+                                (not= "csp-violation" (get % "type")))
+                          data)))))
+
+(defn- read-at-most
+  "The first `n` characters of `body`, or `n + 1` when it is longer: what follows is never read."
+  [body n]
+  (with-open [r (io/reader body :encoding "UTF-8")]
+    (let [buf (char-array (inc n))]
+      (loop [off 0]
+        (let [k (if (< off (alength buf)) (.read r buf off (- (alength buf) off)) -1)]
+          (if (neg? k) (String. buf 0 off) (recur (+ off k))))))))
+
 (defn handler
   "The handler of the reports: each violation is a security event `:csp-violation`, with the directive, what
   was blocked and the page, through `:event!` `(fn [kind req detail])`; a body that is not a report, or longer
-  than `:max-chars` ([[default-max-chars]] by default), is an `:invalid-input` event and a 400."
+  than `:max-chars` ([[default-max-chars]] by default), is an `:invalid-input` event and a 400; a batch of other
+  reports only ([[other-reports-only?]]) is answered 204, with no event."
   [{:keys [event! max-chars]
     :or {max-chars default-max-chars}}]
   (fn [req]
     (let [body (some-> (:body req)
-                       slurp)
-          found (when (and body (<= (count body) max-chars)) (reports body))]
-      (if found
-        (doseq [{:keys [directive blocked page]} found]
-          (event! :csp-violation req (str directive " " (or blocked "?") " " (or page "?"))))
-        (event! :invalid-input req "csp-report"))
-      {:status (if found 204 400)
+                       (read-at-most max-chars))
+          readable (and body (<= (count body) max-chars))
+          found (when readable (reports body))
+          ignored (and readable (not found) (other-reports-only? body))]
+      (cond
+        found (doseq [{:keys [directive blocked page]} found]
+                (event! :csp-violation req (str directive " " (or blocked "?") " " (or page "?"))))
+        ignored nil
+        :else (event! :invalid-input req "csp-report"))
+      {:status (if (or found ignored) 204 400)
        :headers {}})))

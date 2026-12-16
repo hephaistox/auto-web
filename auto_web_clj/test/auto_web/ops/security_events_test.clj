@@ -116,10 +116,9 @@
     (is (re-find #"POST /contact : 2" text))
     (is (not (re-find #"sans précision" text)))))
 
-(deftest the-signed-in-user-and-the-event-hook-test
+(deftest the-event-hook-test
   (let [seen (atom [])
         t (sut/tracker {:thresholds thresholds
-                        :user-fn :user-id
                         :on-event! (fn [kind req] (swap! seen conj [kind (:uri req)]))})]
     (sut/event! t
                 :honeypot

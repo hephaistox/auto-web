@@ -36,18 +36,19 @@
   "The visitor chooses `lang` among `langs` (default [[auto-web.lang/possible-langs]]): the `lang` cookie keeps it
   for a year when it is not the language the visitor gets without choosing (`default-lang` when the browser
   accepts none of `langs`), else it is removed (socle REQ-TRC-003), and the browser goes to the same page in
-  that language."
+  that language. A language not among `langs` changes nothing."
   ([lang] (choose-lang! lang lang/possible-langs lang/default-lang))
   ([lang langs default-lang]
-   (set! (.-cookie js/document)
-         (if (lang/choice-kept? lang (browser-accept-language) langs default-lang)
-           (str "lang="
-                (name lang)
-                "; path=/; max-age="
-                lang/lang-cookie-max-age
-                "; SameSite=Lax; Secure")
-           "lang=; path=/; max-age=0; SameSite=Lax; Secure"))
-   (set! (.-href js/location)
-         (str (lang/lang-path (.-pathname js/location) lang langs)
-              (.-search js/location)
-              (.-hash js/location)))))
+   (when (contains? (set langs) lang)
+     (set! (.-cookie js/document)
+           (if (lang/choice-kept? lang (browser-accept-language) langs default-lang)
+             (str "lang="
+                  (name lang)
+                  "; path=/; max-age="
+                  lang/lang-cookie-max-age
+                  "; SameSite=Lax; Secure")
+             "lang=; path=/; max-age=0; SameSite=Lax; Secure"))
+     (set! (.-href js/location)
+           (str (lang/lang-path (.-pathname js/location) lang langs)
+                (.-search js/location)
+                (.-hash js/location))))))

@@ -52,7 +52,14 @@
                                langs
                                :fr))
       "nor in the query")
-  (is (nil? (sut/lang-redirect {:uri "/a b"} langs :fr)) "nor a space"))
+  (is (nil? (sut/lang-redirect {:uri "/a b"} langs :fr)) "nor a space")
+  (is (= "/fr/about"
+         (get-in (sut/lang-redirect {:uri "/FR/about"
+                                     :headers {"accept-language" "en"}}
+                                    langs
+                                    :fr)
+                 [:headers "Location"]))
+      "a language named in another case goes to that language, not before it"))
 
 (deftest lang-cookie-test
   (is (= {:value "en"
@@ -69,4 +76,6 @@
           :same-site :lax}
          (sut/lang-cookie {:headers {"accept-language" "en"}} :en langs :fr))
       "choosing the browser's language removes the cookie")
-  (is (zero? (:max-age (sut/lang-cookie {} :fr langs :fr))) "choosing the default removes it"))
+  (is (zero? (:max-age (sut/lang-cookie {} :fr langs :fr))) "choosing the default removes it")
+  (is (zero? (:max-age (sut/lang-cookie {:headers {"accept-language" "fr"}} :de langs :fr)))
+      "a language the site has not is never kept"))

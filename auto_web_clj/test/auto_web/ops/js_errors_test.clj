@@ -1,6 +1,7 @@
 (ns auto-web.ops.js-errors-test
   (:require
    [auto-web.ops.js-errors :as sut]
+   [auto-web.ops.stats     :as stats]
    [clojure.string         :as str]
    [clojure.test           :refer [deftest is testing]]))
 
@@ -36,6 +37,16 @@
 
 (deftest new-errors-alerts-are-bounded-test
   (is (= sut/max-new-per-hour (count (run (for [i (range 30)] [(+ now i) (str "/a — e" i)]))))))
+
+(deftest a-full-memory-tells-no-new-error-test
+  (let [full {:seen (into #{} (for [i (range stats/max-names)] [(stats/day now) (str "/a — e" i)]))
+              :times []
+              :new-times []
+              :alerted nil}
+        [st alerts] (sut/step full "/b — x" now 50 false)]
+    (is (= [] alerts)
+        "beyond the memory of the day, an error is not told new: it could be told again")
+    (is (= (:seen full) (:seen st)) "and it is not remembered")))
 
 (deftest the-window-and-the-cap-are-settings-test
   (let [w (sut/watcher {:max-new-per-hour (constantly 2)

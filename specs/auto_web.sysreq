@@ -187,6 +187,29 @@ requirements "Langue" scoped-to Langue {
     "Quand un visiteur choisit une langue dans le navigateur, auto-web doit le mener à la même page dans cette
      langue, paramètres et fragment conservés."
     priority must
+
+  REQ-LNG-022 "Langue du chemin dans une autre casse" : event-driven
+    source "FEAT-003"
+    depends-on REQ-LNG-017
+    source "auto_web_cljc/src/auto_web/lang.cljc:path-lang-any-case, lang-path ; auto_web_clj/src/auto_web/http_request/lang.clj:lang-redirect"
+    source "test: auto_web_cljc/test/auto_web/lang_test.cljc:path-lang-any-case-test, lang-path-test"
+    source "test: auto_web_clj/test/auto_web/http_request/lang_test.clj:lang-redirect-test"
+    :: "/FR/about n'est pas l'adresse d'une page ; la rediriger vers /fr/FR/about mènerait à une page introuvable"
+    "Quand le chemin d'une adresse nomme une langue du site dans une autre casse, auto-web doit la rediriger vers
+     la même page dans cette langue, écrite en minuscules."
+    priority should
+
+  REQ-LNG-023 "Langue que le site n'a pas" : unwanted
+    source "FEAT-003"
+    depends-on REQ-LNG-020
+    source "auto_web_cljc/src/auto_web/lang.cljc:choice-kept? ; auto_web_cljs/src/auto_web/lang_fe.cljs:choose-lang!"
+    source "test: auto_web_cljc/test/auto_web/lang_test.cljc:choice-kept?-test"
+    source "test: auto_web_clj/test/auto_web/http_request/lang_test.clj:lang-cookie-test"
+    source "test: auto_web_cljs/test/auto_web/lang_fe_test.cljs:choose-lang!-test"
+    :: "Socle REQ-TRC-003 : un cookie qui ne sert à rien n'est pas déposé"
+    "Si le visiteur choisit une langue que le site n'a pas, alors auto-web ne doit ni la garder dans le cookie lang
+     ni changer de page."
+    priority should
 }
 
 // -----------------------------------------------------------------------------
@@ -493,11 +516,12 @@ requirements "Événements de sécurité" scoped-to EvenementsDeSecurite {
   REQ-EVS-001 "Journal d'un événement" : event-driven
     source "FEAT-007"
     source "auto_web_clj/src/auto_web/ops/security_events.clj:event!"
-    source "test: auto_web_clj/test/auto_web/ops/security_events_test.clj:event-counts-and-alerts-once-test, the-signed-in-user-and-the-event-hook-test"
-    :: "Socle REQ-SEC-013 : une ligne structurée par événement"
+    source "test: auto_web_clj/test/auto_web/ops/security_events_test.clj:event-counts-and-alerts-once-test"
+    :: "Socle REQ-SEC-013 : une ligne structurée par événement. Écart décidé au socle : l'identifiant interne de
+        l'utilisateur connecté n'est pas journalisé, aucun identifiant de personne n'est écrit (REQ-NFR-004)"
     "Quand un événement de sécurité se produit, auto-web doit l'écrire au journal sur une seule ligne avec sa
-     sorte, l'empreinte de la source, la méthode, l'adresse demandée, le détail et, si l'application en donne un,
-     l'identifiant interne de l'utilisateur connecté, chacun coupé à 200 caractères."
+     sorte, l'empreinte de la source, la méthode, l'adresse demandée et le détail, chacun coupé à 200 caractères,
+     sans identifiant de l'utilisateur."
     priority must
 
   REQ-EVS-002 "Source hachée" : ubiquitous
@@ -572,7 +596,7 @@ requirements "Événements de sécurité" scoped-to EvenementsDeSecurite {
   REQ-EVS-010 "Événement transmis à l'application" : event-driven
     source "FEAT-007"
     source "auto_web_clj/src/auto_web/ops/security_events.clj:event!"
-    source "test: auto_web_clj/test/auto_web/ops/security_events_test.clj:the-signed-in-user-and-the-event-hook-test"
+    source "test: auto_web_clj/test/auto_web/ops/security_events_test.clj:the-event-hook-test"
     :: "L'application compte l'événement par page et par point d'entrée ; son échec ne fait pas perdre l'événement"
     "Quand un événement de sécurité se produit, auto-web doit le transmettre à l'application avec sa sorte et sa
      requête, et le garder si elle échoue."
@@ -595,8 +619,19 @@ requirements "Événements de sécurité" scoped-to EvenementsDeSecurite {
     :: "Socle REQ-SEC-004 : un signalement se falsifie, il est lu selon un schéma fermé"
     "Si un signalement de violation n'est pas au format report-uri ou Reporting API, porte un champ que ces formats
      n'ont pas ou d'un autre type, ne nomme aucune directive, ou dépasse la taille maximale, 8 Kio par défaut,
-     alors auto-web doit enregistrer une entrée invalide et répondre 400."
+     alors auto-web doit enregistrer une entrée invalide et répondre 400, sans lire au-delà de la taille maximale."
     priority must
+
+  REQ-EVS-013 "Autres rapports du navigateur" : unwanted
+    source "FEAT-007"
+    depends-on REQ-EVS-012
+    source "auto_web_clj/src/auto_web/ops/csp_report.clj:handler, other-reports-only?"
+    source "test: auto_web_clj/test/auto_web/ops/csp_report_test.clj:violations-are-security-events-test"
+    :: "Le navigateur envoie à la même adresse les autres rapports du site (dépréciation, intervention…) : ni
+        violation ni attaque. Leur enveloppe suit le schéma fermé, leur contenu n'est ni lu ni journalisé"
+    "Si un lot Reporting API ne porte que des rapports d'un autre type que csp-violation, d'une enveloppe conforme,
+     alors auto-web doit répondre 204 sans enregistrer d'événement."
+    priority should
 }
 
 // -----------------------------------------------------------------------------
@@ -747,6 +782,17 @@ requirements "Erreurs JavaScript" scoped-to ErreursJavaScript {
     :: "Socle REQ-JRW-005 : l'exploitant apprend une erreur nouvelle, une fois"
     "Quand un navigateur remonte une erreur (page et message) pas encore vue ce jour UTC ni déjà comptée par le
      stockage de l'application, auto-web doit alerter l'exploitant une fois."
+    priority must
+
+  REQ-ERJ-008 "Mémoire du jour pleine" : unwanted
+    source "FEAT-009"
+    depends-on REQ-ERJ-001
+    source "auto_web_clj/src/auto_web/ops/js_errors.clj:step"
+    source "test: auto_web_clj/test/auto_web/ops/js_errors_test.clj:a-full-memory-tells-no-new-error-test"
+    :: "Une erreur que la mémoire ne peut plus retenir serait signalée à chaque remontée ; l'alerte d'erreurs
+        nombreuses (REQ-ERJ-003) dit le flot"
+    "Si la mémoire des erreurs vues ce jour est pleine, alors auto-web ne doit plus signaler d'erreur comme
+     nouvelle avant le jour suivant."
     priority must
 
   REQ-ERJ-002 "Alertes de nouvelles erreurs bornées" : unwanted
@@ -998,7 +1044,7 @@ requirements "Exigences non fonctionnelles" scoped-to AutoWeb {
 
   REQ-NFR-005 "Comparaisons de secrets en temps constant" : ubiquitous
     source "Constraint: Socle commun et socle web"
-    source "auto_web_clj/src/auto_web/ops/vigie.clj:vigie-request? ; stats_view.clj:authorized?"
+    source "auto_web_clj/src/auto_web/ops/vigie.clj:vigie-request? ; stats_view.clj:authorized? ; middleware/rate_limits.clj:valid-proof?"
     :: "Le temps de réponse ne révèle pas le secret"
     "auto-web doit comparer tout jeton ou mot de passe en temps constant."
     priority must

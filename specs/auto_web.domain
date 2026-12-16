@@ -112,6 +112,7 @@ organization Hephaistox :: "Sites et applications web d'Hephaistox" {
 
       api interface Surveiller :: "Ce que le site appelle pour être surveillé" {
         exposes SuiviDeSecurite.enregistrer
+        exposes SuiviDeSecurite.recevoirUnSignalement
         exposes ComptesDuJour.compter
         exposes SuiviDesErreursJs.recevoir
         exposes Vigie.recevoirPouls
@@ -124,15 +125,21 @@ organization Hephaistox :: "Sites et applications web d'Hephaistox" {
         alerter(sujet: string, corps: string) : boolean
         enregistrerLesComptes(jour: string, comptes: map<string, long>) : boolean
         verifierUnService(nom: string) : EtatDUnService
+        quandUnEvenement(sorte: SorteDEvenement, requete: string) : boolean :: "Ce que fait en plus un événement : le compter par page, par exemple [on-event!]"
+        reponseIntrouvable(requete: string) : int :: "Réponse du site à une adresse inconnue [not-found]"
+        dejaCompteAujourdhui(jour: string, erreur: string) : boolean :: "Le stockage compte-t-il déjà cette erreur JavaScript ce jour ? [counted-today?]"
+        estLaSurveillance(requete: string) : boolean :: "La requête vient-elle de la surveillance de l'exploitant, comptée à part ? [monitor?]"
       }
 
-      enum SorteDEvenement :: "Sortes d'événements de sécurité [kind]" {
-        limiteDepassee
-        preuveInvalide
-        requeteTropGrande :: "413"
-        entetesTropGrands :: "431"
-        jetonInvalide
-        autre
+      enum SorteDEvenement :: "Sortes d'événements de sécurité [kind] : celles qu'auto-web enregistre, et celles que le site choisit" {
+        requeteTropGrande :: "413 et 431 [oversized-request]"
+        requeteRejetee :: "400 qu'aucun traitement n'enregistre [rejected-request]"
+        echecDAuthentification :: "401 [authentication-failure]"
+        accesRefuse :: "403 [access-refused]"
+        violationDeContenu :: "Signalement de violation de la politique de contenu [csp-violation]"
+        entreeInvalide :: "Signalement de violation non conforme [invalid-input]"
+        limiteDepassee :: "Choisie par le site, au refus du limiteur qui connaît la règle"
+        autre :: "Toute autre sorte que le site choisit : comptée, alertée seulement si elle a un seuil"
       }
 
       enum EtatDUnService {
@@ -141,18 +148,23 @@ organization Hephaistox :: "Sites et applications web d'Hephaistox" {
         notConfigured
       }
 
-      value EvenementDeSecurite :: "Un événement journalisé, sans adresse en clair" {
+      value EvenementDeSecurite :: "Un événement journalisé sur une ligne, sans adresse en clair ni identifiant d'utilisateur ; chaque champ coupé à 200 caractères" {
         fields {
           sorte : SorteDEvenement required
           source : string required :: "Empreinte, jamais l'adresse"
-          regle : string optional
+          methode : string optional
+          adresse : string optional :: "Adresse demandée"
+          detail : string optional :: "Raison : la règle dépassée, la directive violée…"
           a : long required
         }
       }
 
-      domain service SuiviDeSecurite :: "Journal, comptes et alertes [auto-web.ops.security-events]" {
+      domain service SuiviDeSecurite :: "Journal, comptes et alertes [auto-web.ops.security-events, auto-web.ops.csp-report]" {
         operations {
           enregistrer(evenement: EvenementDeSecurite) : boolean :: "Journalise, compte, et alerte au-delà du seuil au plus une fois par heure" {
+            unsafe
+          }
+          recevoirUnSignalement(corps: string) : boolean :: "Signalement de violation de la politique de contenu, lu selon un schéma fermé sans dépasser 8 Kio : une violation de contenu par directive, sinon une entrée invalide [auto-web.ops.csp-report]" {
             unsafe
           }
         }
@@ -218,6 +230,10 @@ organization Hephaistox :: "Sites et applications web d'Hephaistox" {
           alerter(sujet: string, corps: string) : boolean
           enregistrerLesComptes(jour: string, comptes: map<string, long>) : boolean
           verifierUnService(nom: string) : EtatDUnService
+          quandUnEvenement(sorte: SorteDEvenement, requete: string) : boolean
+          reponseIntrouvable(requete: string) : int
+          dejaCompteAujourdhui(jour: string, erreur: string) : boolean
+          estLaSurveillance(requete: string) : boolean
         }
       }
     }

@@ -3,7 +3,12 @@
   REQ-REF-006): a page has one address per language, an address naming no language is redirected to the
   visitor's, and the `lang` cookie keeps only a choice the visitor made."
   (:require
-   [auto-web.lang  :refer [choice-kept? lang-cookie-max-age lang-path path-lang preferred-lang]]
+   [auto-web.lang  :refer [choice-kept?
+                           lang-cookie-max-age
+                           lang-path
+                           path-lang
+                           path-lang-any-case
+                           preferred-lang]]
    [clojure.string :as str]))
 
 (defn- ->lang
@@ -48,7 +53,8 @@
 
 (defn lang-redirect
   "The redirection of a request whose path names no language of `possible-langs` to the same page in the
-  visitor's language (socle REQ-LAN-002), query kept: a `302`, as the target depends on the visitor. `nil` when
+  visitor's language (socle REQ-LAN-002), query kept: a `302`, as the target depends on the visitor. A path
+  naming a language in another case, `/FR/about`, goes to that language, `/fr/about`. `nil` when
   the path or the query holds a character outside the closed list, the site then answers « not found » (socle
   REQ-LAN-005)."
   [http-request possible-langs default-lang]
@@ -56,9 +62,11 @@
         query (:query-string http-request)]
     (when (and (re-matches address-chars uri) (or (nil? query) (re-matches address-chars query)))
       {:status 302
-       :headers {"Location" (str (lang-path uri
-                                            (visitor-lang http-request possible-langs default-lang)
-                                            possible-langs)
+       :headers {"Location" (str (lang-path
+                                  uri
+                                  (or (path-lang-any-case uri possible-langs)
+                                      (visitor-lang http-request possible-langs default-lang))
+                                  possible-langs)
                                  (when-not (str/blank? query) (str "?" query)))
                  "Vary" "Accept-Language, Cookie"}})))
 
