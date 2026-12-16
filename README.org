@@ -17,9 +17,11 @@ If every tool, when ordered, or even of its own accord, could do the work that b
 `auto-web` provides features for an Hephaistox web application.
 
 * Main features
-- Language: the languages are auto-core's, extended by the application; the language of a request (address
-  =?lang=, cookie, =Accept-Language=, domain — only a language of the site, kept in a =Secure=, =SameSite=Lax=
-  cookie) and of a page (local storage, the page's =lang= meta, else french), translation dictionaries.
+- Language: the languages are auto-core's, extended by the application; the language is in the path of the
+  address (=/fr/…=), an address without one is redirected to the visitor's (=lang= cookie, =Accept-Language=,
+  else the default), the paths of a page's language versions; the =lang= cookie (=Secure=, =SameSite=Lax=)
+  only keeps a choice that is not the visitor's default; in the browser, the page's language and the choice of
+  a language; translation dictionaries.
 - Server middlewares (=auto_web_clj=): exception handling, language of the request, rate limits with slowing
   down and proof of work (=auto-web.middleware.rate-limits=, its browser side in =auto_web/js/proof.js=).
 - Operations (=auto-web.ops.*=, =auto_web_clj=), what a site does to be watched (socle REQ-JRN, REQ-JRW, REQ-EXP,

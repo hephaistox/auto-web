@@ -232,18 +232,20 @@ organization Hephaistox :: "Sites et applications web d'Hephaistox" {
         exposes ChoixDeLaLangue.choisir
       }
 
-      value DemandeDeLangue :: "Ce que la requête dit de la langue, par ordre de priorité" {
+      value DemandeDeLangue :: "Ce que la requête dit de la langue" {
         fields {
-          adresse : string optional :: "Paramètre lang de l'adresse"
-          cookie : string optional
+          chemin : string optional :: "Premier segment du chemin de l'adresse : /fr/…"
+          cookie : string optional :: "Choix fait par le visiteur lors d'une visite précédente"
           navigateur : string optional :: "En-tête Accept-Language"
-          domaine : string optional :: "Langue du domaine de premier niveau"
         }
       }
 
-      domain service ChoixDeLaLangue :: "Première langue du site trouvée dans la demande, sinon la langue par défaut" {
+      domain service ChoixDeLaLangue :: "Langue du chemin ; sans elle, langue du visiteur vers laquelle rediriger" {
         operations {
-          choisir(demande: DemandeDeLangue, langues: set<string>, parDefaut: string) : string :: "Une langue que le site n'a pas est ignorée, d'où qu'elle vienne" {
+          choisir(demande: DemandeDeLangue, langues: set<string>, parDefaut: string) : string :: "Le chemin, sinon le cookie, sinon le navigateur, sinon la langue par défaut ; une langue que le site n'a pas est ignorée, d'où qu'elle vienne" {
+            safe
+          }
+          choixGarde(langue: string, navigateur: string, langues: set<string>, parDefaut: string) : boolean :: "Un choix n'est gardé dans le cookie que s'il diffère de la langue que le visiteur aurait sans choisir" {
             safe
           }
         }

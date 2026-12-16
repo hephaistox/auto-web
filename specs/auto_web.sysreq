@@ -46,17 +46,17 @@ requirements "Langue" scoped-to Langue {
     source "test: auto_web_cljc/test/auto_web/lang_test.cljc:into-languages-test"
     :: "Connaître les langues que le navigateur accepte, avec leur poids"
     "Quand auto-web lit la liste des langues acceptées par un navigateur, il doit rendre pour chacune sa langue de
-     base, sa variante régionale et son poids, 100 quand il n'est pas donné."
+     base en minuscules, sa variante régionale et son poids, 1 quand il n'est pas donné."
     priority must
 
   REQ-LNG-005 "Langue acceptée" : event-driven
     source "FEAT-003"
     depends-on REQ-LNG-004
     source "auto_web_cljc/src/auto_web/lang.cljc:accepted-lang"
-    source "test: auto_web_cljc/test/auto_web/lang_test.cljc:accepted-lang-test"
-    :: "La première langue du navigateur que le site sait afficher"
-    "Quand auto-web choisit une langue parmi celles du navigateur, il doit rendre la première, dans l'ordre de
-     l'en-tête, que le site propose, ou rien."
+    source "test: auto_web_cljc/test/auto_web/lang_test.cljc:accepted-lang-test, accepted-lang-weight-test"
+    :: "Socle REQ-LAN-001 : la première des langues du site que demande le navigateur"
+    "Quand auto-web choisit une langue parmi celles du navigateur, il doit rendre celle du site au plus fort poids,
+     la première dans l'ordre de l'en-tête à poids égal, une langue de poids nul étant refusée, ou rien."
     priority must
 
   REQ-LNG-006 "Langue du cookie" : event-driven
@@ -68,68 +68,57 @@ requirements "Langue" scoped-to Langue {
      initial, la valeur null ne désignant aucune langue."
     priority must
 
-  REQ-LNG-007 "Langue du domaine" : event-driven
-    source "FEAT-003"
-    source "auto_web_clj/src/auto_web/http_request/lang.clj:tld-lang ; http_request/url.clj:extract-tld"
-    source "test: auto_web_clj/test/auto_web/http_request/url_test.clj:extract-tld-test, lang_test.clj:tld-lang-test"
-    :: "Un domaine national (hephaistox.fr) suggère une langue"
-    "Quand auto-web lit le domaine d'une requête, il doit en rendre l'extension de premier niveau, port ignoré, et
-     rien pour un hôte sans extension comme localhost."
-    priority should
-
-  REQ-LNG-008 "Stratégie de langue du serveur" : event-driven
+  REQ-LNG-008 "Langue du visiteur" : event-driven
     source "FEAT-003"
     depends-on REQ-LNG-005
     depends-on REQ-LNG-006
-    source "auto_web_clj/src/auto_web/http_request/lang.clj:default-be-strategy"
-    :: "Le choix explicite du visiteur passe avant la préférence de son navigateur"
-    "Quand le serveur choisit la langue d'une requête, auto-web doit prendre, parmi les langues du site, celle
-     demandée dans l'adresse, sinon celle du cookie, sinon la langue acceptée par le navigateur, sinon celle du
-     domaine."
+    source "auto_web_cljc/src/auto_web/lang.cljc:preferred-lang ; auto_web_clj/src/auto_web/http_request/lang.clj:visitor-lang"
+    source "test: auto_web_cljc/test/auto_web/lang_test.cljc:preferred-lang-test"
+    source "test: auto_web_clj/test/auto_web/http_request/lang_test.clj:an-unknown-language-is-ignored-test"
+    :: "Socle REQ-LAN-001 : le choix explicite du visiteur passe avant son navigateur ; le domaine ne dit rien de la
+        langue du visiteur"
+    "Quand auto-web cherche la langue d'un visiteur dont l'adresse n'en nomme aucune, il doit prendre, parmi les
+     langues du site, celle du cookie lang, sinon la langue acceptée par le navigateur, sinon la langue par défaut
+     de l'application."
     priority must
 
-  REQ-LNG-009 "Langue de la requête et cookie" : event-driven
+  REQ-LNG-009 "Langue dans le chemin de l'adresse" : event-driven
     source "FEAT-003"
-    depends-on REQ-LNG-008
-    source "auto_web_clj/src/auto_web/middleware.clj:wrap-add-language"
-    source "test: auto_web_clj/test/auto_web/middleware_test.clj:wrap-add-language-test"
-    :: "Le reste du traitement connaît la langue ; le navigateur la garde pour la visite suivante"
-    "Quand une requête arrive, auto-web doit lui associer la langue choisie par la stratégie, ou la langue par
-     défaut de l'application, et la déposer dans le cookie lang de la réponse, pour tout le site."
+    source "auto_web_cljc/src/auto_web/lang.cljc:path-lang ; auto_web_clj/src/auto_web/middleware.clj:wrap-lang-in-path"
+    source "test: auto_web_cljc/test/auto_web/lang_test.cljc:path-lang-test"
+    source "test: auto_web_clj/test/auto_web/middleware_test.clj:wrap-lang-in-path-test"
+    :: "Socle REQ-REF-006 : chaque version linguistique d'une page a sa propre adresse, /fr/… ou /en/…"
+    "Quand le premier segment du chemin d'une requête nomme une langue du site, auto-web doit associer cette
+     langue à la requête."
     priority must
 
   REQ-LNG-012 "Langue de la page dans le navigateur" : event-driven
     source "FEAT-003"
     source "auto_web_cljs/src/auto_web/lang_fe.cljs:page-language"
-    :: "Le choix du visiteur passe avant celui du serveur"
-    "Quand le code du navigateur cherche la langue de la page, auto-web doit prendre celle du stockage local, sinon
-     celle que le serveur a écrite dans la page, sinon le français."
+    source "test: auto_web_cljs/test/auto_web/lang_fe_test.cljs:page-language-test"
+    :: "L'adresse de la page dit sa langue"
+    "Quand le code du navigateur cherche la langue de la page, auto-web doit prendre celle que nomme son adresse,
+     sinon celle que le serveur a écrite dans la page, sinon la langue par défaut de l'application."
     priority must
 
   REQ-LNG-013 "Langue inconnue ignorée" : unwanted
     source "FEAT-003"
-    source "auto_web_clj/src/auto_web/http_request/lang.clj:default-be-strategy"
+    source "auto_web_cljc/src/auto_web/lang.cljc:preferred-lang, path-lang"
     source "test: auto_web_clj/test/auto_web/http_request/lang_test.clj:an-unknown-language-is-ignored-test"
+    source "test: auto_web_cljc/test/auto_web/lang_test.cljc:path-lang-test"
     :: "Un cookie ou une adresse forgés ne font pas servir une langue que le site
         n'a pas"
-    "Si la langue demandée par l'adresse, le cookie, le navigateur ou le domaine n'est pas une langue du site,
-     alors auto-web doit l'ignorer et passer à la source suivante."
+    "Si la langue que nomment le chemin de l'adresse, le cookie ou le navigateur n'est pas une langue du site,
+     alors auto-web doit l'ignorer."
     priority must
 
   REQ-LNG-014 "Cookie de langue sûr" : ubiquitous
     source "FEAT-003"
-    source "auto_web_clj/src/auto_web/middleware.clj:wrap-add-language"
-    source "test: auto_web_clj/test/auto_web/middleware_test.clj:wrap-add-language-test"
+    source "auto_web_clj/src/auto_web/http_request/lang.clj:lang-cookie ; auto_web_cljs/src/auto_web/lang_fe.cljs:choose-lang!"
+    source "test: auto_web_clj/test/auto_web/http_request/lang_test.clj:lang-cookie-test"
+    source "test: auto_web_cljs/test/auto_web/lang_fe_test.cljs:choose-lang!-test"
     :: "Socle REQ-SWB-004 ; le cookie reste lisible par script, c'est une préférence d'affichage"
     "auto-web doit déposer le cookie lang avec les attributs Secure et SameSite=Lax."
-    priority must
-
-  REQ-LNG-015 "Langue dans l'adresse" : event-driven
-    source "FEAT-003"
-    source "auto_web_clj/src/auto_web/http_request/lang.clj:query-lang"
-    source "test: auto_web_clj/test/auto_web/http_request/lang_test.clj:query-lang-test"
-    :: "Changer de langue sans JavaScript en ligne, par un simple lien"
-    "Quand l'adresse d'une requête porte le paramètre lang, auto-web doit en tirer la langue demandée."
     priority must
 
   REQ-LNG-016 "En-tête Accept-Language mal formé" : unwanted
@@ -139,6 +128,64 @@ requirements "Langue" scoped-to Langue {
     :: "Socle REQ-SEC-004 : une requête mal formée ne fait jamais échouer le serveur"
     "Si une langue acceptée par le navigateur porte un poids qui n'est pas un nombre, auto-web doit écarter cette
      langue et servir la requête."
+    priority must
+
+  REQ-LNG-017 "Adresse sans langue redirigée" : event-driven
+    source "FEAT-003"
+    depends-on REQ-LNG-008
+    source "auto_web_clj/src/auto_web/http_request/lang.clj:lang-redirect ; auto_web_clj/src/auto_web/middleware.clj:wrap-lang-in-path"
+    source "test: auto_web_clj/test/auto_web/http_request/lang_test.clj:lang-redirect-test"
+    source "test: auto_web_clj/test/auto_web/middleware_test.clj:wrap-lang-in-path-test"
+    :: "Socle REQ-LAN-002 : une adresse sans langue, la racine comprise, n'a pas de contenu propre ; la
+        redirection est temporaire, sa cible dépend du visiteur"
+    "Quand le chemin d'une requête de page ne nomme aucune langue du site, auto-web doit rediriger temporairement
+     vers la même page dans la langue du visiteur, paramètres conservés."
+    priority must
+
+  REQ-LNG-018 "Redirection sans injection" : unwanted
+    source "FEAT-003"
+    depends-on REQ-LNG-017
+    source "auto_web_clj/src/auto_web/http_request/lang.clj:lang-redirect"
+    source "test: auto_web_clj/test/auto_web/http_request/lang_test.clj:lang-redirect-test"
+    source "test: auto_web_clj/test/auto_web/middleware_test.clj:wrap-lang-in-path-test"
+    :: "Socle REQ-LAN-005 : un retour à la ligne recopié dans l'adresse de redirection ajouterait un en-tête de
+        l'attaquant à la réponse"
+    "Si le chemin ou les paramètres d'une adresse à rediriger contiennent un caractère hors de ceux d'une adresse,
+     alors auto-web doit laisser le site répondre « page introuvable », sans rediriger."
+    priority must
+
+  REQ-LNG-019 "Adresses des versions linguistiques" : event-driven
+    source "FEAT-003"
+    source "auto_web_cljc/src/auto_web/lang.cljc:lang-versions, lang-path"
+    source "test: auto_web_cljc/test/auto_web/lang_test.cljc:lang-versions-test, lang-path-test"
+    :: "Socle REQ-REF-001, REQ-REF-006 : le site signale les autres versions (hreflang) et l'adresse de référence
+        de chacune"
+    "Quand un site demande les versions linguistiques d'une page, auto-web doit rendre, pour chaque langue du site,
+     le chemin de la même page dans cette langue."
+    priority must
+
+  REQ-LNG-020 "Cookie seulement pour un choix" : event-driven
+    source "FEAT-003"
+    source "auto_web_cljc/src/auto_web/lang.cljc:choice-kept? ; auto_web_clj/src/auto_web/http_request/lang.clj:lang-cookie"
+    source "auto_web_cljs/src/auto_web/lang_fe.cljs:choose-lang!"
+    source "test: auto_web_cljc/test/auto_web/lang_test.cljc:choice-kept?-test"
+    source "test: auto_web_clj/test/auto_web/http_request/lang_test.clj:lang-cookie-test"
+    source "test: auto_web_cljs/test/auto_web/lang_fe_test.cljs:choose-lang!-test"
+    source "test: auto_web_clj/test/auto_web/middleware_test.clj:wrap-lang-in-path-test"
+    :: "Socle REQ-LAN-001, REQ-TRC-003 : aucun traceur pour la langue que le visiteur aurait eue sans rien choisir"
+    "Quand un visiteur choisit une langue, auto-web doit la garder un an dans le cookie lang si ce n'est pas la
+     langue qu'il aurait eue sans choisir, sinon retirer ce cookie ; auto-web ne doit déposer le cookie lang à
+     aucune autre occasion."
+    priority must
+
+  REQ-LNG-021 "Changement de langue dans le navigateur" : event-driven
+    source "FEAT-003"
+    depends-on REQ-LNG-020
+    source "auto_web_cljs/src/auto_web/lang_fe.cljs:choose-lang!"
+    source "test: auto_web_cljs/test/auto_web/lang_fe_test.cljs:choose-lang!-test"
+    :: "Le visiteur reste sur la page qu'il lisait"
+    "Quand un visiteur choisit une langue dans le navigateur, auto-web doit le mener à la même page dans cette
+     langue, paramètres et fragment conservés."
     priority must
 }
 
