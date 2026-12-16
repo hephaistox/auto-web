@@ -35,8 +35,7 @@ If every tool, when ordered, or even of its own accord, could do the work that b
 
 * Specifications
 The product sheet, requirements, domain, architecture and stack are in =specs/= (Specy files): =auto_web.prd=,
-=auto_web.sysreq=, =auto_web.domain=, =auto_web.arch=, =stack-binding.yaml=; =specs/ecarts.md= lists the gaps
-found between the code and them, and what was decided.
+=auto_web.sysreq=, =auto_web.domain=, =auto_web.arch=, =stack-binding.yaml=.
 
 * LICENCE
 See the license in [[LICENSE.md]].

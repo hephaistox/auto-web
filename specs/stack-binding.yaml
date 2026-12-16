@@ -61,7 +61,7 @@ libraries:
   antiForgery:    { lib: ring/ring-anti-forgery, version: "1.4.0" }           # Page (jeton)
   json:           { lib: metosin/jsonista, version: "1.0.2" }                 # Frequentation, ErreursJs
   hiccup:         { lib: hiccup/hiccup, version: "2.0.0" }                    # Partage
-  # Déclarées mais inutilisées par le code d'auto-web (E-13, gardées pour la landing qui les reçoit par auto-web) :
+  # Déclarées mais inutilisées par le code d'auto-web (gardées pour la landing qui les reçoit par auto-web) :
   transmisesAuxSites:
     - { lib: http-kit/http-kit, version: "2.9.0" }
     - { lib: clj-http/clj-http, version: "3.13.1" }

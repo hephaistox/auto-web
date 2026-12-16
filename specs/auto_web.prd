@@ -1,8 +1,6 @@
 // auto-web — Fiche produit
-// Écrite d'après la rétro-spécification (auto_web.sysreq, issue #10), le README, les docstrings et les usages réels
-// relevés le 2026-12-15 : la landing utilise les modules d'exploitation et les limites de débit, auto-sim utilise
-// merge-opts et le stockage local. Les fonctionnalités décrivent l'existant : leur statut est delivered.
-// Les décisions de relecture (issue #12) sont dans les questions résolues, en fin de fichier.
+// La landing utilise les modules d'exploitation et les limites de débit, auto-sim utilise merge-opts et le stockage
+// local.
 
 product "auto-web" {
 
@@ -439,8 +437,8 @@ product "auto-web" {
   }
 
   open-question "Composants que personne n'utilise" {
-    question "Faut-il garder les composants, la langue et la construction de page, qu'aucun projet du monorepo n'utilise (E-15) ?"
-    context "Au 2026-12-15, seule la landing utilise auto-web (exploitation, limites de débit) ; auto-sim utilise merge-opts et le stockage local. Décision : on les garde et on les répare — ils serviront aux démonstrateurs et aux futures applications React ; on retire seulement ce qui contredit le socle (JavaScript en ligne)."
+    question "Faut-il garder les composants, la langue et la construction de page, qu'aucun projet du monorepo n'utilise ?"
+    context "Seule la landing utilise auto-web (exploitation, limites de débit) ; auto-sim utilise merge-opts et le stockage local. Décision : on les garde et on les répare — ils serviront aux démonstrateurs et aux futures applications React ; on retire seulement ce qui contredit le socle (JavaScript en ligne)."
     owner "Anthony Caumond"
     deadline 2026-12-31
     status resolved
@@ -448,7 +446,7 @@ product "auto-web" {
   }
 
   open-question "Dépendances qu'auto-web n'utilise pas" {
-    question "Faut-il retirer les dépendances déclarées qu'aucun code d'auto-web n'utilise (E-13) ?"
+    question "Faut-il retirer les dépendances déclarées qu'aucun code d'auto-web n'utilise ?"
     context "http-kit, ring, reitit, muuntaja, mount, sente… ne servent à aucun code d'auto-web, mais la landing les reçoit par lui et les utilise. Décision : on les garde tant que chaque site ne les déclare pas lui-même ; on ne retire que ce qui ne sert à personne. Le retrait se fera site par site."
     owner "Anthony Caumond"
     deadline 2026-12-31
@@ -457,8 +455,8 @@ product "auto-web" {
   }
 
   open-question "Langue par défaut" {
-    question "Quelle langue afficher quand rien ne dit laquelle (E-09) ?"
-    context "Le navigateur prenait l'anglais, le traducteur d'auto-core le français. Décision : le français partout, comme auto-core ; le serveur reste libre de donner la sienne."
+    question "Quelle langue afficher quand rien ne dit laquelle ?"
+    context "Le traducteur d'auto-core prend le français. Décision : le français partout, comme auto-core ; le serveur reste libre de donner la sienne."
     owner "Anthony Caumond"
     deadline 2026-12-31
     status resolved
@@ -491,11 +489,11 @@ product "auto-web" {
 
   release "R1 — Conformité aux spécifications" {
     target-date "2026-12-31"
-    theme "Code conforme aux spécifications validées, écarts E-01 à E-15 tranchés"
+    theme "Code conforme aux spécifications validées"
     status planned
     depends-on "R0 — Existant"
     exit-criteria {
-      "Chaque exigence validée est couverte par un test ou par une issue d'écart ouverte"
+      "Chaque exigence validée est couverte par un test ou par une issue ouverte"
       "Aucune fonction ne produit de JavaScript en ligne ni de cookie sans Secure et SameSite"
     }
   }

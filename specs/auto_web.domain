@@ -1,4 +1,4 @@
-// Modèle de domaine d'auto-web, extrait du code (branche specy, 2026-12-15) pour l'issue #12.
+// Modèle de domaine d'auto-web.
 // auto-web est une bibliothèque, pas un service : ses briques sont des fonctions Clojure appelées dans le serveur du
 // site ou dans le navigateur. Pas de commande, d'événement de domaine ni de dépôt : les comptes vivent en mémoire
 // (atomes) et le stockage durable appartient à l'application, atteinte par des services qu'elle donne.
