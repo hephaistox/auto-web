@@ -891,4 +891,13 @@ requirements "Exigences non fonctionnelles" scoped-to AutoWeb {
     "auto-web ne doit produire ni élément script en ligne, ni attribut de gestionnaire d'événement, ni attribut
      style dans le HTML qu'il rend."
     priority must
+
+  REQ-NFR-009 "Seulement les dépendances utilisées" : ubiquitous
+    source "Constraint: Trois sous-projets"
+    source "auto_web_clj/deps.edn ; auto_web_cljc/deps.edn ; auto_web_cljs/deps.edn ; deps.edn:cljs-deps"
+    :: "Socle REQ-LIV-003 : un site ne reçoit d'auto-web aucune bibliothèque que son exécution n'utilise pas ;
+        il déclare lui-même celles qu'il utilise"
+    "auto-web ne doit déclarer dans ses sous-projets que les bibliothèques que leur code utilise à l'exécution ;
+     les outils de compilation et de test restent dans les alias de développement."
+    priority must
 }

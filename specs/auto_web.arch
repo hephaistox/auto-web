@@ -37,7 +37,7 @@ architecture AutoWebArchitecture :: "Mécanismes web du socle communs aux sites 
   }
 
   system AutoWeb :: "Bibliothèque web clj/cljs/cljc des sites Hephaistox"
-      satisfies [REQ-NFR-001, REQ-NFR-002, REQ-NFR-006] {
+      satisfies [REQ-NFR-001, REQ-NFR-002, REQ-NFR-006, REQ-NFR-009] {
 
     // -------------------------------------------------------------------------
     // Types
@@ -152,7 +152,7 @@ architecture AutoWebArchitecture :: "Mécanismes web du socle communs aux sites 
     // Conteneurs
     // -------------------------------------------------------------------------
     container Serveur :: "Sous-projet auto_web_clj : middlewares et exploitation, dans le serveur du site"
-        technology "Clojure (JVM), ring, jsonista"
+        technology "Clojure (JVM), jsonista"
         satisfies [REQ-NFR-003, REQ-NFR-004, REQ-NFR-005, REQ-NFR-008] {
 
       component Limites :: "Règles, comptes, ralentissement, défis et preuves (auto-web.middleware.rate-limits)"
