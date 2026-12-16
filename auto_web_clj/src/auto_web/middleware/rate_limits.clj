@@ -280,7 +280,7 @@
 (def proof-header "x-proof")
 (def proof-capable-header "x-proof-capable")
 
-(def challenge-lifetime-ms (* 5 60 1000))
+(def challenge-lifetime-ms "How long a challenge can be answered, by default." (* 5 60 1000))
 
 (defn- hmac
   [^bytes secret ^String s]
@@ -289,10 +289,12 @@
     (hex (.doFinal mac (.getBytes s "UTF-8")))))
 
 (defn challenge
-  "A new challenge, `expiry.random.signature`: the server can check it later without having kept it."
-  [secret now]
-  (let [body (str (+ now challenge-lifetime-ms) "." (hex (random-bytes 12)))]
-    (str body "." (hmac secret body))))
+  "A new challenge, `expiry.random.signature`, alive `lifetime-ms` ([[challenge-lifetime-ms]] by default): the
+  server can check it later without having kept it."
+  ([secret now] (challenge secret now challenge-lifetime-ms))
+  ([secret now lifetime-ms]
+   (let [body (str (+ now lifetime-ms) "." (hex (random-bytes 12)))]
+     (str body "." (hmac secret body)))))
 
 (defn- leading-zero-bits
   [^bytes b]
@@ -362,7 +364,8 @@
   - `:secret` the bytes that sign the challenges, drawn at random by default. Limiters in a row are given
     the same one: the proof a client computed for the first is then accepted by the next, each still
     accepting it once;
-  - `:max-delay-ms`, `:slow-ratio`, `:proof-ratio` in place of the namespace's (`normalize`);
+  - `:max-delay-ms`, `:slow-ratio`, `:proof-ratio`, `:challenge-lifetime-ms` in place of the namespace's
+    (`normalize`, [[challenge-lifetime-ms]]);
   - `:clock` returns now in ms, default the system's (tests);
   - `:sleep` waits a number of ms, default `Thread/sleep` (tests)."
   ([rules] (rate-limiter rules {}))
@@ -379,6 +382,7 @@
    (let [rules (normalize rules opts)
          delay-cap (or (:max-delay-ms opts) max-delay-ms)
          secret (or secret (random-bytes 32))
+         lifetime-ms (or (:challenge-lifetime-ms opts) challenge-lifetime-ms)
          state (atom {:counters {}
                       :answered {}
                       :swept 0})]
@@ -410,13 +414,12 @@
                      fresh? (and c
                                  (valid-proof? secret difficulty proof now)
                                  ;; claimed here, atomically: an answer is good for one request
-                                 (let [[before _] (swap-vals!
-                                                   state
-                                                   update
-                                                   :answered
-                                                   #(if (contains? % c)
-                                                      %
-                                                      (assoc % c (+ now challenge-lifetime-ms))))]
+                                 (let [[before _] (swap-vals! state
+                                                              update
+                                                              :answered
+                                                              #(if (contains? % c)
+                                                                 %
+                                                                 (assoc % c (+ now lifetime-ms))))]
                                    (not (contains? (:answered before) c))))]
                  (on-proof {:source src
                             :request request
@@ -425,7 +428,7 @@
                  (if fresh?
                    (handler request)
                    (do (swap! state unhit rules src request)
-                       (proof-required (challenge secret now) difficulty))))
+                       (proof-required (challenge secret now lifetime-ms) difficulty))))
                proof? (handler (delayed request delay-cap sleep))
                delay-ms (handler (delayed request delay-ms sleep))
                :else (handler request)))))))))

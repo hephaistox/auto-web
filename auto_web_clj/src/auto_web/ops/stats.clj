@@ -14,8 +14,10 @@
   | `ms`       | page or entry point          | the time they took, in milliseconds (for averages) |
   | `status`   | page or entry point + status | responses by status code                           |
   | `referrer` | domain                       | pages consulted coming from another site           |
+  | `referrer-page` | page + domain           | the same, for each page                            |
   | `js-error` | page + message               | errors the visitors' browsers reported             |
-  | `security` | kind of event                | security events, added by the application (`add!`) |
+  | `security` | kind of event                | security events (`record-security!`)               |
+  | `security-entry` | page or entry point + kind | the same, for each page or entry point         |
 
   The application says what a name is (`:counted-name`): a page it publishes, one of its entry points, or one
   of a few groups — what a scanner asks for must never become a name."
@@ -25,7 +27,8 @@
   (:import (java.time Instant ZoneOffset)))
 
 (def max-names
-  "Distinct counters kept in memory between two flushes; beyond, a new one is counted as `(autres)`."
+  "Distinct counters kept in memory between two flushes, by default; beyond, a new one is counted as
+  `(autres)`. The application sets its own with `:max-names`."
   5000)
 
 (def ^:private bot-re
@@ -55,41 +58,62 @@
   (str (.toLocalDate (.atOffset (Instant/ofEpochMilli ms) ZoneOffset/UTC))))
 
 (defn add
-  "`m` with `n` added to the counter `[day kind name]`; past `max-names` counters, a new one goes to
-  `(autres)`. The name is cut to 255 characters. Pure."
-  [m day kind name n]
-  (let [k [day kind (subs name 0 (min 255 (count name)))]
-        k (if (or (contains? m k) (< (count m) max-names)) k (assoc k 2 "(autres)"))]
-    (update m k (fnil + 0) n)))
+  "`m` with `n` added to the counter `[day kind name]`; past `max` counters ([[max-names]] by default), a new
+  one goes to `(autres)`. The name is cut to 255 characters. Pure."
+  ([m day kind name n] (add m day kind name n max-names))
+  ([m day kind name n max]
+   (let [k [day kind (subs name 0 (min 255 (count name)))]
+         k (if (or (contains? m k) (< (count m) max)) k (assoc k 2 "(autres)"))]
+     (update m k (fnil + 0) n))))
 
 (defn add!
-  "Add `n` to the counter `[kind name]` of the day of `now`, in the atom `counts`."
-  [counts now kind name n]
-  (swap! counts add (day now) kind name n))
+  "Add `n` to the counter `[kind name]` of the day of `now`, in the atom `counts`, at most `max` counters
+  ([[max-names]] by default)."
+  ([counts now kind name n] (add! counts now kind name n max-names))
+  ([counts now kind name n max] (swap! counts add (day now) kind name n max)))
 
 (defn record!
   "Count one response to `req`, of `status`, that took `ms`, in `counts` at `now`. `opts`: `:counted-name`
   `(fn [uri])`, `:page?` `(fn [uri])` (a page a person consults), `:monitor?` `(fn [req])` (the operator's
-  own monitor, counted apart)."
+  own monitor, counted apart), `:max-names`. The site of origin of a page consulted is counted for the whole
+  site and for the page (socle REQ-JRW-001)."
   [counts
    now
-   {:keys [counted-name page? monitor?]}
+   {:keys [counted-name page? monitor? max-names]
+    :or {max-names max-names}}
    {:keys [uri headers]
     :as req}
    status
    ms]
   (let [name (counted-name uri)
-        add #(add! counts now %1 %2 (or %3 1))]
+        add #(add! counts now %1 %2 (or %3 1) max-names)]
     (add "req" name nil)
     (add "ms" name ms)
     (add "status" (str name " " status) nil)
     (cond
       (and monitor? (monitor? req)) (add "vigie" name nil)
       (bot? (get headers "user-agent")) (add "bot" name nil)
-      (and (page? uri) (<= 200 status 299)) (do (add "view" name nil)
-                                                (some-> (referrer-domain (get headers "referer")
-                                                                         (get headers "host"))
-                                                        (#(add "referrer" % nil))))))
+      (and (page? uri) (<= 200 status 299))
+      (do (add "view" name nil)
+          (some-> (referrer-domain (get headers "referer") (get headers "host"))
+                  (#(do (add "referrer" % nil) (add "referrer-page" (str name " ← " %) nil)))))))
+  nil)
+
+(defn record-security!
+  "Count a security event of `kind` caused by `req`, in `counts` at `now`: by kind, and by page or entry point
+  (socle REQ-JRN-012), named by `:counted-name` as the responses are. `opts` are those of [[record!]]; a
+  tracker of `auto-web.ops.security-events` calls it from its `:on-event!`."
+  [counts
+   now
+   {:keys [counted-name max-names]
+    :or {max-names max-names}}
+   kind
+   {:keys [uri]}]
+  (add! counts now "security" (clojure.core/name kind) 1 max-names)
+  (add! counts
+        now
+        "security-entry" (str (counted-name uri) " — " (clojure.core/name kind))
+        1 max-names)
   nil)
 
 (defn wrap-stats
@@ -101,7 +125,7 @@
           resp (handler req)]
       (when-not (skip? req)
         (try (record req (or (:status resp) 404) (quot (- (System/nanoTime) start) 1000000))
-             (catch Exception e (core-log/warn (str "stats: not counted: " (ex-message e))))))
+             (catch Exception e (core-log/warn (str "stats: not counted: " (.getName (class e)))))))
       resp)))
 
 (defn flush!
@@ -114,4 +138,4 @@
            (catch Exception e
              (swap! counts #(merge-with + % taken))
              (core-log/warn (str "stats: not stored, kept for the next minute: "
-                                 (ex-message e))))))))
+                                 (.getName (class e)))))))))

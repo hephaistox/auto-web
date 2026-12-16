@@ -7,8 +7,10 @@
   (REQ-SEC-019): enough to tell one source from many, not to name it. The salt is drawn when the tracker is made and kept in memory only, so a hash is
   meaningless outside this run of the server.
 
-  The application makes one `tracker`, with its thresholds (`{kind {:max n :window-ms m}}`), its clock and
-  what an alert does (`:alert!`, given a subject and a text: an e-mail to the operator, say)."
+  The application makes one `tracker`, with its thresholds (`{kind {:max n :window-ms m}}`), its clock, what
+  an alert does (`:alert!`, given a subject and a text: an e-mail to the operator, say), the internal
+  identifier of the signed-in user of a request (`:user-fn`), and what else an event does (`:on-event!`:
+  count it by page and entry point, say)."
   (:require
    [auto-core.log                   :as core-log]
    [auto-web.middleware.rate-limits :as rl]
@@ -19,13 +21,21 @@
   "At most one alert of a kind in this time: an attack lasting an hour sends one alert, not hundreds."
   (* 60 60 1000))
 
+(def default-window-ms
+  "The window of a kind of event that has no threshold: it is logged and counted, never alerted on."
+  (* 60 60 1000))
+
 (defn tracker
   "A tracker of security events. `:thresholds` `{kind {:max n :window-ms m}}`; `:alert!` `(fn [subject text])`,
   called on its own thread; `:clock` the time in ms (`System/currentTimeMillis` by default); `:alert-every-ms`;
-  `:source-fn` the source of a request, `rate-limits/client-ip` by default."
-  [{:keys [thresholds alert! clock alert-every-ms source-fn]}]
-  {:thresholds thresholds
+  `:source-fn` the source of a request, `rate-limits/client-ip` by default; `:user-fn` the internal identifier
+  of the user signed in on a request, `nil` when none (socle REQ-SEC-013); `:on-event!` `(fn [kind req])`,
+  called on each event."
+  [{:keys [thresholds alert! clock alert-every-ms source-fn user-fn on-event!]}]
+  {:thresholds (or thresholds {})
    :source-fn (or source-fn rl/client-ip)
+   :user-fn (or user-fn (constantly nil))
+   :on-event! (or on-event! (fn [_ _]))
    :alert! (or alert! (fn [_ _]))
    :clock (or clock #(System/currentTimeMillis))
    :alert-every-ms (or alert-every-ms default-alert-every-ms)
@@ -58,7 +68,7 @@
   ([thresholds st kind now] (record thresholds st kind now nil nil nil))
   ([thresholds st kind now source detail] (record thresholds st kind now source detail nil))
   ([thresholds st kind now source detail entry]
-   (let [{:keys [window-ms]} (thresholds kind)]
+   (let [window-ms (or (:window-ms (thresholds kind)) default-window-ms)]
      (update-in st
                 [:events kind]
                 (fn [es]
@@ -70,11 +80,12 @@
 
 (defn alert?
   "Whether `st` calls for an alert of `kind` at `now`: past the threshold, and none sent within
-  `alert-every-ms`."
+  `alert-every-ms`. A kind without threshold is never alerted on."
   [thresholds alert-every-ms st kind now]
   (let [{:keys [max]} (thresholds kind)
         last-alert (get-in st [:alerted kind])]
-    (and (< max (count (get-in st [:events kind])))
+    (and max
+         (< max (count (get-in st [:events kind])))
          (or (nil? last-alert) (<= alert-every-ms (- now last-alert))))))
 
 (defn message
@@ -121,10 +132,11 @@
   (let [s (str/replace (str v) #"[\r\n\t]+" " ")] (subs s 0 (min 200 (count s)))))
 
 (defn event!
-  "Log a security event of `kind` (a key of the thresholds) caused by `req`, count it, and alert if the count
-  passes its threshold. `detail`, optional, is cut to one short line."
+  "Log a security event of `kind` caused by `req`, with the date, the hashed source, the entry point, the
+  reason (`detail`, optional, cut to one short line) and the internal identifier of the signed-in user if any
+  (socle REQ-SEC-013); count it, and alert if the count passes the threshold of its kind."
   ([tracker kind req] (event! tracker kind req nil))
-  ([{:keys [thresholds alert! clock alert-every-ms state source-fn]
+  ([{:keys [thresholds alert! clock alert-every-ms state source-fn user-fn on-event!]
      :as tracker}
     kind
     req
@@ -154,7 +166,13 @@
                                  name)
                          " uri="
                          (one-line (:uri req))
-                         (when detail (str " detail=" (one-line detail)))))
+                         (when detail (str " detail=" (one-line detail)))
+                         (some->> (user-fn req)
+                                  one-line
+                                  (str " user="))))
+     (try (on-event! kind req)
+          (catch Exception e
+            (core-log/warn (str "security-event: on-event! failed: " (.getName (class e))))))
      (when (alert? thresholds alert-every-ms after kind now)
        (swap! state assoc-in [:alerted kind] now)
        (let [events (get-in after [:events kind])]
@@ -162,13 +180,26 @@
          (future (alert! (str "Alerte de sécurité : " (name kind))
                          (message thresholds kind events))))))))
 
+(def default-refusals
+  "The refusals [[wrap-security-events]] records, by status: an oversized request."
+  {413 :oversized-request
+   431 :oversized-request})
+
+(def generic-refusals
+  "The generic refusals a site records too, with [[default-refusals]], when nothing else does (socle
+  REQ-SEC-013): a request rejected, an authentication failed, an access refused."
+  {400 :rejected-request
+   401 :authentication-failure
+   403 :access-refused})
+
 (defn wrap-security-events
-  "Record the refusals the guards answer with: oversized request (413, 431), as `:oversized-request`. A
-  rate-limit refusal is recorded by the rate limiter's `:on-refusal`, which knows the rule."
-  [handler tracker]
-  (fn [req]
-    (let [resp (handler req)]
-      (case (:status resp)
-        (413 431) (event! tracker :oversized-request req)
-        nil)
-      resp)))
+  "Record the refusals the guards answer with, `{status kind}`, [[default-refusals]] unless given: an
+  oversized request (413, 431) as `:oversized-request`; a site adds [[generic-refusals]] for the 400, 401 and
+  403 that no handler records itself. A rate-limit refusal is recorded by the rate limiter's `:on-refusal`,
+  which knows the rule."
+  ([handler tracker] (wrap-security-events handler tracker default-refusals))
+  ([handler tracker refusals]
+   (fn [req]
+     (let [resp (handler req)]
+       (when-let [kind (get refusals (:status resp))] (event! tracker kind req))
+       resp))))

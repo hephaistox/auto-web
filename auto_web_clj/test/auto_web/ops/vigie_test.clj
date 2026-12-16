@@ -86,3 +86,14 @@
     (is (= {:who "x"
             :lane :others}
            (h {:who "x"})))))
+
+(deftest without-the-token-the-site-answers-not-found-test
+  (is (= {:status 404
+          :body "introuvable"}
+         ((sut/heartbeat-handler {:token (constantly "t0ken")
+                                  :clock (constantly 0)
+                                  :last-beat (atom {})
+                                  :not-found (fn [_]
+                                               {:status 404
+                                                :body "introuvable"})})
+          {:headers {}}))))

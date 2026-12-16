@@ -47,3 +47,28 @@
     (is (not (re-find #"(?i)<script" html)) "no script element, even from a counted message")
     (is (not (re-find #"(?i)\son[a-z]+\s*=" html)) "no event handler attribute")
     (is (not (re-find #"(?i)\sstyle\s*=" html)) "no style attribute")))
+
+(deftest the-period-is-a-setting-test
+  (is (= 7 (sut/days-asked nil {:default 7})))
+  (is (= 90 (sut/days-asked "days=999" {:max 90})))
+  (is (= 1000 (sut/days-asked "days=1000" {:max 3650}))))
+
+(deftest without-a-password-the-site-answers-not-found-test
+  (is (= {:status 404
+          :body "introuvable"}
+         ((sut/handler {:password (constantly nil)
+                        :counts (constantly {})
+                        :not-found (fn [_]
+                                     {:status 404
+                                      :body "introuvable"})})
+          {:uri "/stats"
+           :headers {}}))))
+
+(deftest by-page-and-entry-point-test
+  (let [body (sut/page {["2026-12-08" "referrer-page" "/fr/ ← google.com"] 2
+                        ["2026-12-08" "security-entry" "/contact — honeypot"] 3}
+                       30)]
+    (is (str/includes? body "Sites d'origine par page"))
+    (is (str/includes? body "/fr/ ← google.com"))
+    (is (str/includes? body "Événements de sécurité par page ou point d'entrée"))
+    (is (str/includes? body "/contact — honeypot"))))

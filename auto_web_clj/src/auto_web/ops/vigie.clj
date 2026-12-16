@@ -35,8 +35,11 @@
 
 (defn heartbeat-handler
   "The vigie's heartbeat: `{:at :body}` kept in the atom `last-beat`, 204. Without the token, `on-invalid`
-  `(fn [req])` (a security event) and 404, as for any unknown address. `token` `(fn [])`, `clock` `(fn [])`."
-  [{:keys [token clock last-beat on-invalid]}]
+  `(fn [req])` (a security event) and the site's answer to an unknown address, `not-found` `(fn [req])`, in
+  the visitor's language (socle REQ-LAN-006); a bare 404 by default. `token` `(fn [])`, `clock` `(fn [])`."
+  [{:keys [token clock last-beat on-invalid not-found]
+    :or {not-found (constantly {:status 404
+                                :headers {}})}}]
   (fn [req]
     (if (vigie-request? req (token))
       (do (reset! last-beat {:at (clock)
@@ -44,10 +47,7 @@
                                                      slurp))})
           {:status 204
            :headers {}})
-      (do (when on-invalid (on-invalid req))
-          {:status 404
-           :headers {"Content-Type" "text/plain; charset=utf-8"}
-           :body "Not found"}))))
+      (do (when on-invalid (on-invalid req)) (not-found req)))))
 
 (defn step
   "The new state (`{:alerted bool}`) once the vigie is found `silent?` or not, and the alert to send, if any:

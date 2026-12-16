@@ -251,6 +251,15 @@ requirements "Gestion des erreurs du serveur" scoped-to Erreurs {
     :: "Le même filet pour un serveur synchrone ou asynchrone"
     "auto-web doit appliquer la même gestion des erreurs aux traitements synchrones et asynchrones."
     priority should
+
+  REQ-ERR-004 "Exception journalisée sans son message" : ubiquitous
+    source "FEAT-005"
+    source "auto_web_clj/src/auto_web/middleware.clj:exception-trace, wrap-exception-handling ; ops/stats.clj:wrap-stats, flush!"
+    source "test: auto_web_clj/test/auto_web/middleware_test.clj:exception-trace-test"
+    :: "Socle REQ-JRN-004 : le message d'une exception peut porter des données de la requête"
+    "auto-web doit journaliser une exception par sa classe et sa pile, et celles de ses causes, sans leur message
+     ni leurs données."
+    priority must
 }
 
 // -----------------------------------------------------------------------------
@@ -445,10 +454,11 @@ requirements "Limites de débit" scoped-to LimitesDeDebit {
   REQ-LIM-022 "Limites réglables" : event-driven
     source "FEAT-006"
     source "auto_web_clj/src/auto_web/middleware/rate_limits.clj:tune-rules, normalize"
-    source "test: auto_web_clj/test/auto_web/middleware/rate_limits_test.clj:tune-rules-test, ratios-and-delay-are-settings-test"
+    source "test: auto_web_clj/test/auto_web/middleware/rate_limits_test.clj:tune-rules-test, ratios-and-delay-are-settings-test, the-challenge-lifetime-is-a-setting-test"
     :: "Socle REQ-TST-006 : un audit relève les limites, un hébergeur fixe les siennes, sans changer le code"
-    "Quand l'environnement donne un facteur, des valeurs par règle, des seuils de ralentissement ou de preuve ou un
-     délai maximal, auto-web doit les appliquer aux règles, aucune limite ne descendant sous 1."
+    "Quand l'environnement donne un facteur, des valeurs par règle, des seuils de ralentissement ou de preuve, un
+     délai maximal ou la durée de vie d'un défi, auto-web doit les appliquer aux règles, aucune limite ne descendant
+     sous 1."
     priority must
 
   REQ-LIM-023 "Refus et preuves signalés" : event-driven
@@ -480,10 +490,11 @@ requirements "Événements de sécurité" scoped-to EvenementsDeSecurite {
   REQ-EVS-001 "Journal d'un événement" : event-driven
     source "FEAT-007"
     source "auto_web_clj/src/auto_web/ops/security_events.clj:event!"
-    source "test: auto_web_clj/test/auto_web/ops/security_events_test.clj:event-counts-and-alerts-once-test"
+    source "test: auto_web_clj/test/auto_web/ops/security_events_test.clj:event-counts-and-alerts-once-test, the-signed-in-user-and-the-event-hook-test"
     :: "Socle REQ-SEC-013 : une ligne structurée par événement"
     "Quand un événement de sécurité se produit, auto-web doit l'écrire au journal sur une seule ligne avec sa
-     sorte, l'empreinte de la source, la méthode, l'adresse demandée et le détail, chacun coupé à 200 caractères."
+     sorte, l'empreinte de la source, la méthode, l'adresse demandée, le détail et, si l'application en donne un,
+     l'identifiant interne de l'utilisateur connecté, chacun coupé à 200 caractères."
     priority must
 
   REQ-EVS-002 "Source hachée" : ubiquitous
@@ -536,6 +547,53 @@ requirements "Événements de sécurité" scoped-to EvenementsDeSecurite {
     :: "L'envoi d'un e-mail ne bloque pas la requête qui l'a déclenché"
     "auto-web doit envoyer une alerte sur un fil d'exécution séparé."
     priority should
+
+  REQ-EVS-008 "Refus génériques" : optional
+    source "FEAT-007"
+    source "auto_web_clj/src/auto_web/ops/security_events.clj:wrap-security-events, generic-refusals"
+    source "test: auto_web_clj/test/auto_web/ops/security_events_test.clj:generic-refusals-are-events-test"
+    :: "Socle REQ-SEC-013 : requête rejetée, authentification échouée, accès refusé ; le site les ajoute quand aucun
+        traitement ne les enregistre lui-même"
+    "Là où le site le demande, auto-web doit enregistrer comme événements de sécurité les réponses 400, 401 et 403."
+    priority must
+
+  REQ-EVS-009 "Sorte sans seuil" : unwanted
+    source "FEAT-007"
+    source "auto_web_clj/src/auto_web/ops/security_events.clj:record, alert?"
+    source "test: auto_web_clj/test/auto_web/ops/security_events_test.clj:a-kind-without-threshold-is-counted-never-alerted-test"
+    :: "Un événement ne se perd pas parce que son seuil n'est pas réglé"
+    "Si un événement est d'une sorte sans seuil, alors auto-web doit le journaliser et le compter sur une heure,
+     sans jamais alerter."
+    priority must
+
+  REQ-EVS-010 "Événement transmis à l'application" : event-driven
+    source "FEAT-007"
+    source "auto_web_clj/src/auto_web/ops/security_events.clj:event!"
+    source "test: auto_web_clj/test/auto_web/ops/security_events_test.clj:the-signed-in-user-and-the-event-hook-test"
+    :: "L'application compte l'événement par page et par point d'entrée ; son échec ne fait pas perdre l'événement"
+    "Quand un événement de sécurité se produit, auto-web doit le transmettre à l'application avec sa sorte et sa
+     requête, et le garder si elle échoue."
+    priority must
+
+  REQ-EVS-011 "Violation de la politique de contenu" : event-driven
+    source "FEAT-007"
+    source "auto_web_clj/src/auto_web/ops/csp_report.clj:handler, reports"
+    source "test: auto_web_clj/test/auto_web/ops/csp_report_test.clj:violations-are-security-events-test, a-report-cannot-write-into-the-log-test"
+    :: "Socle REQ-JRW-002 ; socle REQ-JRN-004 : rien du signalement n'est journalisé tel qu'il est venu"
+    "Quand un navigateur signale une violation de la politique de sécurité du contenu, auto-web doit l'enregistrer
+     comme événement de sécurité avec le nom de la directive, le site de la ressource bloquée et le chemin de la
+     page, et répondre 204."
+    priority must
+
+  REQ-EVS-012 "Signalement de violation non conforme" : unwanted
+    source "FEAT-007"
+    source "auto_web_clj/src/auto_web/ops/csp_report.clj:handler, reports, closed?"
+    source "test: auto_web_clj/test/auto_web/ops/csp_report_test.clj:reports-follow-a-closed-schema-test, violations-are-security-events-test"
+    :: "Socle REQ-SEC-004 : un signalement se falsifie, il est lu selon un schéma fermé"
+    "Si un signalement de violation n'est pas au format report-uri ou Reporting API, porte un champ que ces formats
+     n'ont pas ou d'un autre type, ne nomme aucune directive, ou dépasse la taille maximale, 8 Kio par défaut,
+     alors auto-web doit enregistrer une entrée invalide et répondre 400."
+    priority must
 }
 
 // -----------------------------------------------------------------------------
@@ -564,11 +622,11 @@ requirements "Fréquentation" scoped-to Frequentation {
 
   REQ-FRQ-003 "Provenance des visites" : event-driven
     source "FEAT-008"
-    source "auto_web_clj/src/auto_web/ops/stats.clj:referrer-domain"
-    source "test: auto_web_clj/test/auto_web/ops/stats_test.clj:referrer-domain-test"
+    source "auto_web_clj/src/auto_web/ops/stats.clj:referrer-domain, record!"
+    source "test: auto_web_clj/test/auto_web/ops/stats_test.clj:referrer-domain-test, the-site-of-origin-is-counted-by-page-test"
     :: "Socle REQ-JRW-001 : le domaine seul, le reste de l'adresse pouvant désigner le visiteur"
     "Quand une personne consulte une page en venant d'un autre site, auto-web doit compter le domaine de ce site,
-     sans www et sans le reste de l'adresse."
+     sans www et sans le reste de l'adresse, pour tout le site et pour la page."
     priority must
 
   REQ-FRQ-004 "Robots comptés à part" : event-driven
@@ -590,10 +648,11 @@ requirements "Fréquentation" scoped-to Frequentation {
   REQ-FRQ-006 "Noms bornés" : unwanted
     source "FEAT-008"
     source "auto_web_clj/src/auto_web/ops/stats.clj:add"
-    source "test: auto_web_clj/test/auto_web/ops/stats_test.clj:a-flood-of-names-stays-bounded-test"
-    :: "Ce qu'un robot demande ne devient jamais un nom, et la mémoire reste bornée"
-    "Si 5 000 compteurs distincts sont déjà gardés, alors auto-web doit compter tout nouveau nom sous « (autres) »,
-     chaque nom étant coupé à 255 caractères."
+    source "test: auto_web_clj/test/auto_web/ops/stats_test.clj:a-flood-of-names-stays-bounded-test, the-maximum-of-names-is-a-setting-test"
+    :: "Ce qu'un robot demande ne devient jamais un nom, et la mémoire reste bornée ; socle REQ-TST-006 : le maximum
+        est réglable"
+    "Si le nombre maximal de compteurs distincts, 5 000 par défaut, est déjà gardé, alors auto-web doit compter tout
+     nouveau nom sous « (autres) », chaque nom étant coupé à 255 caractères."
     priority must
 
   REQ-FRQ-007 "Remise au stockage" : event-driven
@@ -626,26 +685,32 @@ requirements "Fréquentation" scoped-to Frequentation {
     source "FEAT-008"
     source "auto_web_clj/src/auto_web/ops/stats_view.clj:handler"
     source "test: auto_web_clj/test/auto_web/ops/stats_view_test.clj:the-view-is-reserved-test"
-    :: "Une vue sans mot de passe serait publique"
-    "Tant qu'aucun mot de passe n'est défini, auto-web doit répondre 404 à la vue des comptes."
+    source "test: auto_web_clj/test/auto_web/ops/stats_view_test.clj:without-a-password-the-site-answers-not-found-test"
+    :: "Une vue sans mot de passe serait publique ; socle REQ-LAN-006 : la page introuvable est celle du site, dans
+        la langue du visiteur"
+    "Tant qu'aucun mot de passe n'est défini, auto-web doit répondre à la vue des comptes par la réponse
+     « introuvable » du site, un 404 nu par défaut."
     priority must
 
   REQ-FRQ-011 "Contenu de la vue" : event-driven
     source "FEAT-008"
     source "auto_web_clj/src/auto_web/ops/stats_view.clj:page"
-    :: "L'exploitant lit sa fréquentation sans outil"
+    source "test: auto_web_clj/test/auto_web/ops/stats_view_test.clj:by-page-and-entry-point-test"
+    :: "L'exploitant lit sa fréquentation sans outil ; socle REQ-JRN-012 : par page et par point d'entrée"
     "Quand l'exploitant consulte la vue des comptes, auto-web doit afficher pour la période les consultations par
-     jour et par page, les sites d'origine, les robots, la vigie, les temps de réponse moyens, les codes de réponse,
-     les erreurs JavaScript et les événements de sécurité, sans indexation par les moteurs."
+     jour et par page, les sites d'origine pour tout le site et par page, les robots, la vigie, les temps de réponse
+     moyens, les codes de réponse, les erreurs JavaScript et les événements de sécurité par sorte et par page ou
+     point d'entrée, sans indexation par les moteurs."
     priority must
 
   REQ-FRQ-012 "Période et format" : event-driven
     source "FEAT-008"
     source "auto_web_clj/src/auto_web/ops/stats_view.clj:days-asked, counts-json"
-    source "test: auto_web_clj/test/auto_web/ops/stats_view_test.clj:days-asked-test"
-    :: "La vigie lit les comptes en JSON ; l'exploitant choisit sa période"
+    source "test: auto_web_clj/test/auto_web/ops/stats_view_test.clj:days-asked-test, the-period-is-a-setting-test"
+    :: "La vigie lit les comptes en JSON ; l'exploitant choisit sa période ; socle REQ-TST-006 : bornes réglables"
     "Quand la vue est demandée pour un nombre de jours ou au format JSON, auto-web doit couvrir ce nombre de jours,
-     borné entre 1 et 366 et 30 par défaut, et rendre les comptes en JSON quand ce format est demandé."
+     borné entre 1 et un maximum, 366 par défaut, et 30 par défaut, et rendre les comptes en JSON quand ce format
+     est demandé."
     priority must
 
   REQ-FRQ-013 "Échappement de la vue" : ubiquitous
@@ -653,6 +718,15 @@ requirements "Fréquentation" scoped-to Frequentation {
     source "auto_web_clj/src/auto_web/ops/stats_view.clj:esc"
     :: "Un nom compté vient d'une requête : il ne doit pas injecter de code dans la vue"
     "auto-web doit échapper chaque texte affiché dans la vue des comptes."
+    priority must
+
+  REQ-FRQ-014 "Événements de sécurité par page" : event-driven
+    source "FEAT-008"
+    source "auto_web_clj/src/auto_web/ops/stats.clj:record-security!"
+    source "test: auto_web_clj/test/auto_web/ops/stats_test.clj:security-events-are-counted-by-page-or-entry-point-test"
+    :: "Socle REQ-JRN-012 : savoir où se concentrent les refus"
+    "Quand un événement de sécurité est compté, auto-web doit le compter par sorte, et par page ou point d'entrée
+     sous le nom que l'application donne à son adresse."
     priority must
 }
 
@@ -754,9 +828,11 @@ requirements "Vigie" scoped-to Vigie {
     source "FEAT-010"
     source "auto_web_clj/src/auto_web/ops/vigie.clj:heartbeat-handler"
     source "test: auto_web_clj/test/auto_web/ops/vigie_test.clj:the-heartbeat-is-kept-with-the-token-only-test"
-    :: "Une adresse de surveillance ne se révèle pas à qui la sonde"
-    "Si un pouls arrive sans le bon jeton, alors auto-web doit signaler un événement de sécurité et répondre 404,
-     comme pour une adresse inconnue."
+    source "test: auto_web_clj/test/auto_web/ops/vigie_test.clj:without-the-token-the-site-answers-not-found-test"
+    :: "Une adresse de surveillance ne se révèle pas à qui la sonde ; socle REQ-LAN-006 : la page introuvable est
+        celle du site"
+    "Si un pouls arrive sans le bon jeton, alors auto-web doit signaler un événement de sécurité et répondre par la
+     réponse « introuvable » du site, un 404 nu par défaut, comme pour une adresse inconnue."
     priority must
 
   REQ-VIG-004 "Silence de la vigie" : event-driven
@@ -862,10 +938,20 @@ requirements "Outils copiés dans les sites" scoped-to Outils {
 
   REQ-OUT-005 "Une seule source pour les fichiers copiés" : ubiquitous
     source "FEAT-012"
-    source "auto_web_clj/resources/auto_web/js/proof.js ; tools/audit.mjs ; tools/js-error-e2e.mjs"
+    source "auto_web_clj/resources/auto_web/js/proof.js, errors.js ; tools/audit.mjs ; tools/js-error-e2e.mjs"
     :: "Les sites copient ces fichiers par bb copy (ext_src.edn) : une correction se fait une fois"
-    "auto-web doit être l'unique source de proof.js, de l'audit et de la preuve de bout en bout, que les sites
-     copient sans les modifier."
+    "auto-web doit être l'unique source de proof.js, de errors.js, de l'audit et de la preuve de bout en bout, que
+     les sites copient sans les modifier."
+    priority must
+
+  REQ-OUT-006 "Remontée des erreurs JavaScript" : event-driven
+    source "FEAT-012"
+    source "auto_web_clj/resources/auto_web/js/errors.js"
+    source "test: tools/js-error-e2e.mjs"
+    :: "Socle REQ-JRW-004 : une page cassée chez le visiteur ne se voit pas côté serveur"
+    "Quand un script d'une page échoue dans le navigateur, auto-web doit envoyer au site le chemin de la page et le
+     message de l'erreur, coupé à 200 caractères, sans rien du visiteur, au plus un nombre d'erreurs par page fixé
+     par le site, 3 par défaut."
     priority must
 }
 

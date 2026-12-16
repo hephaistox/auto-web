@@ -4,29 +4,43 @@
    [auto-core.log              :as core-log]
    [auto-web.http-request.lang :as http-lang]
    [auto-web.lang              :as    lang
-                               :refer [possible-langs]]))
+                               :refer [possible-langs]]
+   [clojure.string             :as str]))
+
+(defn exception-trace
+  "What a log may tell of the exception `e`: its class and its stack, those of its causes too, never their
+  messages, which may carry data of the request (socle REQ-JRN-004)."
+  [^Throwable e]
+  (->> (iterate #(.getCause ^Throwable %) e)
+       (take-while some?)
+       (take 5)
+       (map (fn [^Throwable t]
+              (str (.getName (class t))
+                   (apply str (map #(str "\n  at " %) (take 30 (.getStackTrace t)))))))
+       (str/join "\nCaused by: ")))
 
 (defn wrap-exception-handling
   "Handles exceptions that were thrown along the line, handles both sync and async requests.
 
-  If the exception happen, `body-fn` is called with `http-request` and `e`."
+  If the exception happen, it is logged by its class and its stack, never its message (socle REQ-JRN-004),
+  and `body-fn` is called with `http-request` and `e`."
   [handler body-fn]
   (fn
     ([http-request]
      (try (handler http-request)
           (catch Exception e
-            (core-log/error-exception e "Fail in sync middleware.")
+            (core-log/error (str "Fail in sync middleware: " (exception-trace e)))
             (body-fn http-request e))
           (catch Error e
-            (core-log/fatal-exception e "Fail in sync middleware.")
+            (core-log/fatal (str "Fail in sync middleware: " (exception-trace e)))
             (body-fn http-request e))))
     ([http-request respond raise]
      (try (handler http-request respond raise)
           (catch Exception e
-            (core-log/error-exception e "Fail in async middleware.")
+            (core-log/error (str "Fail in async middleware: " (exception-trace e)))
             (respond (body-fn http-request e)))
           (catch Error e
-            (core-log/fatal-exception e "Fail in async middleware.")
+            (core-log/fatal (str "Fail in async middleware: " (exception-trace e)))
             (respond (body-fn http-request e)))))))
 
 (defn wrap-lang-in-path

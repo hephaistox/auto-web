@@ -28,7 +28,9 @@ If every tool, when ordered, or even of its own accord, could do the work that b
   REQ-TST): security events alerted past a threshold, anonymous counts and their reserved view, JavaScript errors
   alerted, the vigie's heartbeat, =/health=. Settings from the environment are in auto-core (=auto-core.env-var=). The application keeps its values
   and its services — storage, mail, clock — and hands them in: auto-web holds no database nor mail server.
-  =tools/js-error-e2e.mjs= proves the JavaScript error chain end to end, copied by the application's =ext_src.edn=.
+  =auto_web/js/errors.js= reports the browser's JavaScript errors, =auto-web.ops.csp-report= receives the
+  violations of the content security policy, =tools/js-error-e2e.mjs= proves the JavaScript error chain end to
+  end; the scripts and the tool are copied by the application's =ext_src.edn=.
 - Local storage (=auto_web_cljs=).
 
 * Delivered resources
@@ -39,6 +41,7 @@ no font, image nor icon, no journal configuration (the site has its own), no tes
 | File                                         | Provenance                                    | Licence  |
 |----------------------------------------------+-----------------------------------------------+----------|
 | =auto_web_clj/resources/auto_web/js/proof.js= | auto-web, copied into each site by =bb copy=   | EPL-2.0  |
+| =auto_web_clj/resources/auto_web/js/errors.js= | auto-web, copied into each site by =bb copy=  | EPL-2.0  |
 | =tools/js-error-e2e.mjs=, =tools/audit.mjs=   | auto-web, copied into each site, never served | EPL-2.0  |
 
 * Specifications

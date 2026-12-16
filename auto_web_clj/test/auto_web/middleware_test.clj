@@ -1,6 +1,7 @@
 (ns auto-web.middleware-test
   (:require
    [auto-web.middleware :as sut]
+   [clojure.string      :as str]
    [clojure.test        :refer [deftest is]]))
 
 (deftest wrap-exception-handling-test
@@ -49,3 +50,12 @@
                          {:uri "/about"
                           :headers {"accept-language" "en"}})))
         "no cookie is set")))
+
+(deftest exception-trace-test
+  (let [trace (sut/exception-trace (ex-info "secret=abc user@example.com"
+                                            {:password "x"}
+                                            (IllegalStateException. "token=xyz")))]
+    (is (str/starts-with? trace "clojure.lang.ExceptionInfo\n  at "))
+    (is (str/includes? trace "Caused by: java.lang.IllegalStateException"))
+    (is (not (re-find #"secret|example\.com|token|password" trace))
+        "the class and the stack, never a message nor data")))

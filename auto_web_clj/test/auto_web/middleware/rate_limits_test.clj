@@ -286,3 +286,10 @@
                                   :window-ms 60000
                                   :match :ignored}}))))
     (is (= [1 1] (map :max (sut/tune-rules rules 0.0001 {}))) "never below one")))
+
+(deftest the-challenge-lifetime-is-a-setting-test
+  (let [secret (.getBytes "s3cret")
+        c (sut/challenge secret 1000 50)]
+    (is (= "1050" (first (str/split c #"\."))) "alive the lifetime given")
+    (is (= (str (+ 1000 sut/challenge-lifetime-ms))
+           (first (str/split (sut/challenge secret 1000) #"\."))))))

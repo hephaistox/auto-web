@@ -93,14 +93,17 @@ architecture AutoWebArchitecture :: "Mécanismes web du socle communs aux sites 
         :: "Dernière adresse publique vue par le relais ; empreinte avec navigateur et langue"
     }
 
-    interface SuiviDeSecurite satisfies [REQ-EVS-001, REQ-EVS-002, REQ-EVS-003, REQ-EVS-004, REQ-EVS-005, REQ-EVS-006, REQ-EVS-007] {
+    interface SuiviDeSecurite satisfies [REQ-EVS-001, REQ-EVS-002, REQ-EVS-003, REQ-EVS-004, REQ-EVS-005, REQ-EVS-006, REQ-EVS-007, REQ-EVS-008, REQ-EVS-009, REQ-EVS-010, REQ-EVS-011, REQ-EVS-012] {
       oneway evenement(1: required string sorte, 2: required Requete requete, 3: optional string detail) returns void
-      envelopper(1: required Traitement traitement) returns Traitement
-        :: "Enregistre les refus 413 et 431"
+      envelopper(1: required Traitement traitement, 2: optional map<int, string> refus) returns Traitement
+        :: "Enregistre les refus 413 et 431, et 400, 401, 403 si le site le demande"
+      signalementDeViolation(1: required Requete requete) returns Reponse
+        :: "POST des violations de la politique de contenu"
     }
 
-    interface MesureDeFrequentation satisfies [REQ-FRQ-001, REQ-FRQ-002, REQ-FRQ-003, REQ-FRQ-004, REQ-FRQ-005, REQ-FRQ-006, REQ-FRQ-007, REQ-FRQ-008, REQ-FRQ-009, REQ-FRQ-010, REQ-FRQ-011, REQ-FRQ-012, REQ-FRQ-013] {
+    interface MesureDeFrequentation satisfies [REQ-FRQ-001, REQ-FRQ-002, REQ-FRQ-003, REQ-FRQ-004, REQ-FRQ-005, REQ-FRQ-006, REQ-FRQ-007, REQ-FRQ-008, REQ-FRQ-009, REQ-FRQ-010, REQ-FRQ-011, REQ-FRQ-012, REQ-FRQ-013, REQ-FRQ-014] {
       oneway compter(1: required Requete requete, 2: required int statut, 3: required long dureeMs) returns void
+      oneway compterUnEvenement(1: required string sorte, 2: required Requete requete) returns void
       oneway remettre() returns void
         :: "Remet les comptes au stockage de l'application, les garde s'il échoue"
       vueReservee(1: required Requete requete) returns Reponse
@@ -123,7 +126,7 @@ architecture AutoWebArchitecture :: "Mécanismes web du socle communs aux sites 
       safe verifier(1: required string service) returns EtatDUnService
     }
 
-    interface GestionDesErreurs satisfies [REQ-ERR-001, REQ-ERR-002, REQ-ERR-003] {
+    interface GestionDesErreurs satisfies [REQ-ERR-001, REQ-ERR-002, REQ-ERR-003, REQ-ERR-004] {
       envelopper(1: required Traitement traitement) returns Traitement
     }
 
@@ -169,16 +172,18 @@ architecture AutoWebArchitecture :: "Mécanismes web du socle communs aux sites 
                      REQ-LIM-022, REQ-LIM-023] {
         provides LimitationDeDebit
       }
-      component EvenementsDeSecurite :: "Journal, comptes et alertes des événements de sécurité (auto-web.ops.security-events)"
-          satisfies [REQ-EVS-001, REQ-EVS-002, REQ-EVS-003, REQ-EVS-004, REQ-EVS-005, REQ-EVS-006, REQ-EVS-007] {
+      component EvenementsDeSecurite :: "Journal, comptes et alertes des événements de sécurité ; violations de la politique de contenu (auto-web.ops.security-events, auto-web.ops.csp-report)"
+          satisfies [REQ-EVS-001, REQ-EVS-002, REQ-EVS-003, REQ-EVS-004, REQ-EVS-005, REQ-EVS-006, REQ-EVS-007,
+                     REQ-EVS-008, REQ-EVS-009, REQ-EVS-010, REQ-EVS-011, REQ-EVS-012] {
         provides SuiviDeSecurite
         requires LimitationDeDebit
+        requires MesureDeFrequentation
         requires ServicesDuSite
         requires JournalEtLangues
       }
       component Frequentation :: "Comptes anonymes et vue réservée (auto-web.ops.stats, auto-web.ops.stats-view)"
           satisfies [REQ-FRQ-001, REQ-FRQ-002, REQ-FRQ-003, REQ-FRQ-004, REQ-FRQ-005, REQ-FRQ-006, REQ-FRQ-007,
-                     REQ-FRQ-008, REQ-FRQ-009, REQ-FRQ-010, REQ-FRQ-011, REQ-FRQ-012, REQ-FRQ-013] {
+                     REQ-FRQ-008, REQ-FRQ-009, REQ-FRQ-010, REQ-FRQ-011, REQ-FRQ-012, REQ-FRQ-013, REQ-FRQ-014] {
         provides MesureDeFrequentation
         requires ServicesDuSite
         requires JournalEtLangues
@@ -201,7 +206,7 @@ architecture AutoWebArchitecture :: "Mécanismes web du socle communs aux sites 
         requires ServicesDuSite
       }
       component Erreurs :: "Filet des exceptions (auto-web.middleware)"
-          satisfies [REQ-ERR-001, REQ-ERR-002, REQ-ERR-003] {
+          satisfies [REQ-ERR-001, REQ-ERR-002, REQ-ERR-003, REQ-ERR-004] {
         provides GestionDesErreurs
         requires JournalEtLangues
       }
@@ -242,6 +247,10 @@ architecture AutoWebArchitecture :: "Mécanismes web du socle communs aux sites 
           satisfies [REQ-OUT-001, REQ-OUT-002, REQ-OUT-003] {
         requires MesureDeFrequentation
       }
+      component RemonteeDesErreurs :: "errors.js : erreurs des scripts de la page envoyées au site"
+          satisfies [REQ-OUT-006] {
+        requires SuiviDesErreursJs
+      }
       component PreuveDeBoutEnBout :: "tools/js-error-e2e.mjs : la chaîne des erreurs JavaScript"
           satisfies [REQ-OUT-004] {
         requires MesureDeFrequentation
@@ -279,11 +288,14 @@ architecture AutoWebArchitecture :: "Mécanismes web du socle communs aux sites 
     connect Langues.JournalEtLangues -> AutoCore.JournalEtLangues over "Appel de fonction" sync :: "Langues d'auto-core"
 
     connect PreuveNavigateur.LimitationDeDebit -> Limites.LimitationDeDebit over "HTTP" sync :: "428 puis X-Proof"
+    connect RemonteeDesErreurs.SuiviDesErreursJs -> ErreursJs.SuiviDesErreursJs over "HTTP" async :: "sendBeacon vers le site, qui compte et appelle erreurRemontee"
+    connect EvenementsDeSecurite.MesureDeFrequentation -> Frequentation.MesureDeFrequentation over "Appel de fonction" sync :: "Par le crochet de l'application"
     connect Audit.MesureDeFrequentation -> Frequentation.MesureDeFrequentation over "HTTP" sync
     connect PreuveDeBoutEnBout.MesureDeFrequentation -> Frequentation.MesureDeFrequentation over "HTTP" sync :: "GET /stats?format=json"
 
     connect Vigie -> SurveillanceDeLaVigie.SuiviDeLaVigie over "HTTP" sync :: "POST avec X-Vigie-Token"
     connect Visiteur -> SiteHephaistox.ServicesDuSite over "HTTP" sync
+    connect Visiteur -> EvenementsDeSecurite.SuiviDeSecurite over "HTTP" async :: "Le navigateur signale une violation de la politique de contenu"
     connect Exploitant -> Frequentation.MesureDeFrequentation over "HTTP" sync :: "Vue réservée /stats"
 
     // =========================================================================
