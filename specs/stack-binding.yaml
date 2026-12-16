@@ -80,3 +80,4 @@ workflows:
   - dependencies.yml
   - dependabot_merge.yml
   - vulnerabilities.yml
+  - docs.yml                    # copié d'auto-build : documentation et wiki publiés à chaque tag (REQ-DOC-010 d'auto-build)
