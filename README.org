@@ -14,16 +14,12 @@
 If every tool, when ordered, or even of its own accord, could do the work that befits it, just as the creations of Daedalus moved of themselves, or the tripods of Hephaestus went of their own accord to their sacred work, if the shuttle would weave and the plectrum touch the lyre without a hand to guide them, master-craftsmen would have no need of assistants and masters no need of slaves ~ Aristotle, Politics 1253b
 #+END_QUOTE
 
-`auto-web` provides features for an Hephaistox react application.
+`auto-web` provides features for an Hephaistox web application.
 
 * Main features
-- UI components (=auto_web_cljc=): basic ones (button, badge, image, link, list, menu, selector, sizes, dark mode,
-  language bar) and assembled ones (=people-card=), to take à la carte. Each one takes its option map or not.
 - Language: the languages are auto-core's, extended by the application; the language of a request (address
   =?lang=, cookie, =Accept-Language=, domain — only a language of the site, kept in a =Secure=, =SameSite=Lax=
   cookie) and of a page (local storage, the page's =lang= meta, else french), translation dictionaries.
-- Page builder: metas for browsers, search engines and social networks, stylesheets and scripts. Nothing auto-web
-  renders holds inline JavaScript, which the sites' content security policy (=script-src 'self'=) blocks.
 - Server middlewares (=auto_web_clj=): exception handling, language of the request, rate limits with slowing
   down and proof of work (=auto-web.middleware.rate-limits=, its browser side in =auto_web/js/proof.js=).
 - Operations (=auto-web.ops.*=, =auto_web_clj=), what a site does to be watched (socle REQ-JRN, REQ-JRW, REQ-EXP,

@@ -18,11 +18,9 @@ conventions:
     SurveillanceDeLaVigie: auto-web.ops.vigie
     Sante: auto-web.ops.health
     Erreurs: auto-web.middleware
-    LangueServeur: auto-web.http-request.lang, auto-web.http-request.url, auto-web.middleware, auto-web.page.be-middleware, auto-web.page.be-structure
-    BibliothequeDeComposants: auto-web.components.*, auto-web.assembled.people-card
-    Page: auto-web.page.builder
+    LangueServeur: auto-web.http-request.lang, auto-web.http-request.url, auto-web.middleware
     Langues: auto-web.lang, auto-web.lang-fe
-    Stockage: auto-web.local-storage, auto-web.styling
+    Stockage: auto-web.local-storage
     PreuveNavigateur: auto_web_clj/resources/auto_web/js/proof.js
     Audit: tools/audit.mjs
     PreuveDeBoutEnBout: tools/js-error-e2e.mjs
@@ -45,7 +43,6 @@ types:
   Requete: "requête ring (map)"
   Reponse: "réponse ring (map)"
   Traitement: "fonction ring requête → réponse"
-  Hiccup: vector
   IdDeLangue: keyword
   interface: fonctions publiques d'un espace de noms
 
@@ -58,9 +55,7 @@ libraries:
   langage:        { lib: org.clojure/clojure, version: "fournie par la CLI" }
   fondations:     { lib: com.github.hephaistox/auto-core, version: "git 4daad858b335bb19b3062bb9e3c3de29722f4e3e" }   # journal, langues, identifiants
   ring:           { lib: ring/ring, version: "1.15.6" }                       # Serveur (cookies, réponses)
-  antiForgery:    { lib: ring/ring-anti-forgery, version: "1.4.0" }           # Page (jeton)
   json:           { lib: metosin/jsonista, version: "1.0.2" }                 # Frequentation, ErreursJs
-  hiccup:         { lib: hiccup/hiccup, version: "2.0.0" }                    # Partage
   # Déclarées mais inutilisées par le code d'auto-web (gardées pour la landing qui les reçoit par auto-web) :
   transmisesAuxSites:
     - { lib: http-kit/http-kit, version: "2.9.0" }
@@ -78,8 +73,6 @@ libraries:
 # Bibliothèques des alias (développement, tests, CI)
 outillage:
   clojurescript:  { lib: thheller/shadow-cljs, version: "3.6.0", portee: "auto_web_cljs ; npm shadow-cljs ^3.6.0" }
-  react:          { lib: react, version: "19.3.1", portee: "npm, avec react-dom 19.3.1" }
-  portfolio:      { lib: no.cjohansen/portfolio, version: "2026.03.1", portee: "alias :cljs-deps, vitrine des composants" }
   lanceurDeTests: { lib: com.cognitect/test-runner, version: "git 3f288f1f16d167723ad87cc35b1dfee3c1681e10", portee: "alias :clj-test-runner" }
   documentation:  { lib: codox/codox, version: "0.10.8", portee: "alias :codox" }
   miseAJourDesDeps: { lib: com.github.liquidz/antq, version: "2.11.1276", portee: "alias :antq" }

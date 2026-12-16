@@ -3,8 +3,6 @@
 // site ou dans le navigateur. Pas de commande, d'événement de domaine ni de dépôt : les comptes vivent en mémoire
 // (atomes) et le stockage durable appartient à l'application, atteinte par des services qu'elle donne.
 // Le nom du code est rappelé entre crochets : [auto-web.middleware.rate-limits/limiter].
-// Hors périmètre : composants d'interface et construction de page (des fonctions pures qui rendent du hiccup, sans
-// concept de domaine), décrits par auto_web.sysreq et auto_web.arch.
 
 organization Hephaistox :: "Sites et applications web d'Hephaistox" {
 

@@ -4,16 +4,7 @@
     "license": "EPL-2.0",
     "version": "1.0.0",
     "author": "Hephaistox <info@hephaistox.fr>",
-    "dependencies": {
-        "create-react-class": "^15.7.0",
-        "highlight.js": "^11.11.1",
-        "marked": "^18.4.1",
-        "react": "19.3.1",
-        "react-dom": "19.3.1",
-        "snabbdom": "3.6.4"
-    },
     "devDependencies": {
-        "shadow-cljs": "^3.6.0",
-        "stylelint-config-standard": "^41.1.0"
+        "shadow-cljs": "^3.6.0"
     }
 }
