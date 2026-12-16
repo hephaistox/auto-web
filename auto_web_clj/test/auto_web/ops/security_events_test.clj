@@ -3,6 +3,16 @@
    [auto-web.ops.security-events :as sut]
    [clojure.test                 :refer [deftest is testing]]))
 
+(defn- eventually
+  "`(pred)` once it holds, or after 5 s: an alert goes on its own thread, whose start may be late on a busy
+  machine."
+  [pred]
+  (loop [waited 0]
+    (cond
+      (pred) true
+      (<= 5000 waited) false
+      :else (do (Thread/sleep 20) (recur (+ waited 20))))))
+
 (def ^:private thresholds
   {:honeypot {:max 20
               :window-ms (* 10 60 1000)}
@@ -62,8 +72,9 @@
                    :uri "/contact"}
                   "contact"))
     (is (= 25 (sut/event-count t :honeypot)))
-    (Thread/sleep 200)
-    (is (= 1 (count @alerts)))
+    (is (eventually #(seq @alerts)))
+    (Thread/sleep 100)
+    (is (= 1 (count @alerts)) "one alert only")
     (is (= "Alerte de sécurité : honeypot" (ffirst @alerts)))))
 
 (deftest oversized-requests-are-events-test

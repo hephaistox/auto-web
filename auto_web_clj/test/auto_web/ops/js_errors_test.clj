@@ -5,6 +5,16 @@
    [clojure.test           :refer [deftest is testing]]))
 
 (def ^:private now 1764936000000)
+
+(defn- eventually
+  "`(pred)` once it holds, or after 5 s: an alert goes on its own thread, whose start may be late on a busy
+  machine."
+  [pred]
+  (loop [waited 0]
+    (cond
+      (pred) true
+      (<= 5000 waited) false
+      :else (do (Thread/sleep 20) (recur (+ waited 20))))))
 (def ^:private hour (* 60 60 1000))
 
 (defn- run
@@ -85,8 +95,9 @@
     (sut/reported! w
                    {:headers {"user-agent" "Mozilla/5.0 (Macintosh) Safari/605.1.15"}}
                    "/a — boom")
-    (Thread/sleep 200)
-    (is (= 1 (count @sent)))
+    (is (eventually #(seq @sent)))
+    (Thread/sleep 100)
+    (is (= 1 (count @sent)) "the visitor's error only")
     (is (str/includes? (second (first @sent)) "/a — boom"))))
 
 (deftest error-name-test
