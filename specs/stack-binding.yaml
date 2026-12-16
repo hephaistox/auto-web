@@ -18,7 +18,7 @@ conventions:
     SurveillanceDeLaVigie: auto-web.ops.vigie
     Sante: auto-web.ops.health
     Erreurs: auto-web.middleware
-    LangueServeur: auto-web.http-request.lang, auto-web.http-request.url, auto-web.middleware
+    LangueServeur: auto-web.http-request.lang, auto-web.middleware
     Langues: auto-web.lang, auto-web.lang-fe
     Stockage: auto-web.local-storage
     PreuveNavigateur: auto_web_clj/resources/auto_web/js/proof.js

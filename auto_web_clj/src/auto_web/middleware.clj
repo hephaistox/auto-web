@@ -2,13 +2,9 @@
   "Webserver middlewares"
   (:require
    [auto-core.log              :as core-log]
-   [auto-web.http-request.lang :refer [default-be-strategy]]
-   [auto-web.lang              :refer [possible-langs]]))
-
-(defn- set-cookie
-  "Sets a cookie on the response; the handler is wrapped in ring's `wrap-cookies`."
-  [resp name value opts]
-  (assoc-in resp [:cookies name] (merge {:value value} opts)))
+   [auto-web.http-request.lang :as http-lang]
+   [auto-web.lang              :as    lang
+                               :refer [possible-langs]]))
 
 (defn wrap-exception-handling
   "Handles exceptions that were thrown along the line, handles both sync and async requests.
@@ -33,24 +29,21 @@
             (core-log/fatal-exception e "Fail in async middleware.")
             (respond (body-fn http-request e)))))))
 
-(defn wrap-add-language
-  "In the request, `:lang` is assigned with the `be-strategy`, among `langs` (default
-  [[auto-web.lang/possible-langs]]).
-  In the response, the `lang` cookie keeps that language on the visitor's side, with `Secure` and
-  `SameSite=Lax` (socle REQ-SWB-004, REQ-LNG-014); it stays readable by scripts, being a display preference.
+(defn wrap-lang-in-path
+  "For the pages of a site: a request whose path names one of `:langs` (default
+  [[auto-web.lang/possible-langs]]) reaches `handler` with that language under `:lang`; any other is redirected
+  to the same page in the visitor's language, `:default-lang` (default [[auto-web.lang/default-lang]]) when
+  nothing tells (socle REQ-LAN-001, REQ-LAN-002), or answered by `:not-found`, a handler, when its address
+  holds a character a redirection must not copy (socle REQ-LAN-005).
 
-  See [[auto-web.http-request.lang/default-be-strategy]] to understand the default strategy applied."
-  ([handler default-language] (wrap-add-language handler default-language default-be-strategy))
-  ([handler default-language be-strategy]
-   (wrap-add-language handler default-language be-strategy possible-langs))
-  ([handler default-language be-strategy langs]
-   (fn [http-request]
-     (let [l (or (be-strategy http-request langs) default-language)]
-       (-> http-request
-           (assoc :lang l)
-           handler
-           (set-cookie :lang
-                       (name l)
-                       {:path "/"
-                        :secure true
-                        :same-site :lax}))))))
+  No cookie is set: the `lang` cookie keeps only a choice the visitor made, see
+  [[auto-web.http-request.lang/lang-cookie]]."
+  [handler
+   {:keys [langs default-lang not-found]
+    :or {langs possible-langs
+         default-lang lang/default-lang
+         not-found (constantly {:status 404})}}]
+  (fn [http-request]
+    (if-let [l (http-lang/request-path-lang http-request langs)]
+      (handler (assoc http-request :lang l))
+      (or (http-lang/lang-redirect http-request langs default-lang) (not-found http-request)))))

@@ -127,19 +127,26 @@ architecture AutoWebArchitecture :: "Mécanismes web du socle communs aux sites 
       envelopper(1: required Traitement traitement) returns Traitement
     }
 
-    interface LangueDeLaRequete satisfies [REQ-LNG-006, REQ-LNG-007, REQ-LNG-008, REQ-LNG-009, REQ-LNG-013, REQ-LNG-014, REQ-LNG-015] {
-      envelopper(1: required Traitement traitement, 2: required IdDeLangue parDefaut) returns Traitement
-      safe langueChoisie(1: required Requete requete, 2: required set<IdDeLangue> langues) returns IdDeLangue
+    interface LangueDeLaRequete satisfies [REQ-LNG-006, REQ-LNG-008, REQ-LNG-009, REQ-LNG-013, REQ-LNG-014, REQ-LNG-017, REQ-LNG-018, REQ-LNG-020] {
+      envelopper(1: required Traitement traitement, 2: optional set<IdDeLangue> langues, 3: optional IdDeLangue parDefaut, 4: optional Traitement introuvable) returns Traitement
+        :: "Langue du chemin, sinon redirection vers la langue du visiteur"
+      safe langueDuVisiteur(1: required Requete requete, 2: required set<IdDeLangue> langues, 3: required IdDeLangue parDefaut) returns IdDeLangue
+      safe redirection(1: required Requete requete, 2: required set<IdDeLangue> langues, 3: required IdDeLangue parDefaut) returns Reponse
+      safe cookieDeChoix(1: required Requete requete, 2: required IdDeLangue langue, 3: required set<IdDeLangue> langues, 4: required IdDeLangue parDefaut) returns map<string, string>
     }
 
     // -------------------------------------------------------------------------
     // Interfaces du Partage et du Navigateur
     // -------------------------------------------------------------------------
-    interface Langue satisfies [REQ-LNG-001, REQ-LNG-002, REQ-LNG-003, REQ-LNG-004, REQ-LNG-005, REQ-LNG-012] {
+    interface Langue satisfies [REQ-LNG-001, REQ-LNG-002, REQ-LNG-003, REQ-LNG-004, REQ-LNG-005, REQ-LNG-012, REQ-LNG-016, REQ-LNG-019, REQ-LNG-021] {
       safe traduire(1: required map<string, string> dictionnaire, 2: required IdDeLangue langue, 3: required string cle) returns string
       safe langueAcceptee(1: required string acceptLanguage, 2: required set<IdDeLangue> langues) returns IdDeLangue
+      safe langueDuChemin(1: required string chemin, 2: required set<IdDeLangue> langues) returns IdDeLangue
+      safe versionsLinguistiques(1: required string chemin, 2: required set<IdDeLangue> langues) returns map<IdDeLangue, string>
       safe langueDeLaPage() returns IdDeLangue
         :: "Navigateur seulement"
+      choisirLaLangue(1: required IdDeLangue langue) returns void
+        :: "Navigateur seulement : cookie si besoin, puis la même page dans cette langue"
     }
 
     interface StockageLocal satisfies [REQ-STO-001, REQ-STO-002, REQ-STO-003] {
@@ -198,8 +205,8 @@ architecture AutoWebArchitecture :: "Mécanismes web du socle communs aux sites 
         provides GestionDesErreurs
         requires JournalEtLangues
       }
-      component LangueServeur :: "Langue d'une requête et cookie (auto-web.http-request.*, auto-web.middleware)"
-          satisfies [REQ-LNG-006, REQ-LNG-007, REQ-LNG-008, REQ-LNG-009, REQ-LNG-013, REQ-LNG-014, REQ-LNG-015] {
+      component LangueServeur :: "Langue du chemin, redirection et cookie de choix (auto-web.http-request.lang, auto-web.middleware)"
+          satisfies [REQ-LNG-006, REQ-LNG-008, REQ-LNG-009, REQ-LNG-013, REQ-LNG-014, REQ-LNG-017, REQ-LNG-018, REQ-LNG-020] {
         provides LangueDeLaRequete
         requires Langue
       }
@@ -209,11 +216,10 @@ architecture AutoWebArchitecture :: "Mécanismes web du socle communs aux sites 
         technology "Clojure et ClojureScript (cljc)"
         satisfies [REQ-NFR-007] {
 
-      component Langues :: "Traduction et langues acceptées (auto-web.lang) ; langue de la page (auto-web.lang-fe)"
-          satisfies [REQ-LNG-001, REQ-LNG-002, REQ-LNG-003, REQ-LNG-004, REQ-LNG-005, REQ-LNG-012] {
+      component Langues :: "Traduction, langues acceptées, langue dans le chemin (auto-web.lang) ; langue de la page et choix de langue (auto-web.lang-fe)"
+          satisfies [REQ-LNG-001, REQ-LNG-002, REQ-LNG-003, REQ-LNG-004, REQ-LNG-005, REQ-LNG-012, REQ-LNG-016, REQ-LNG-019, REQ-LNG-021] {
         provides Langue
         requires JournalEtLangues
-        requires StockageLocal
       }
     }
 
@@ -260,7 +266,6 @@ architecture AutoWebArchitecture :: "Mécanismes web du socle communs aux sites 
     connect SurveillanceDeLaVigie.LimitationDeDebit -> Limites.LimitationDeDebit over "Appel de fonction" sync :: "Limites propres à la vigie"
     connect ErreursJs.MesureDeFrequentation -> Frequentation.MesureDeFrequentation over "Appel de fonction" sync :: "Jour UTC, robots, plafond des noms"
     connect LangueServeur.Langue -> Langues.Langue over "Appel de fonction" sync
-    connect Langues.StockageLocal -> Stockage.StockageLocal over "Appel de fonction" sync
 
     connect EvenementsDeSecurite.ServicesDuSite -> SiteHephaistox.ServicesDuSite over "Appel de fonction" async :: "Alerte sur un fil séparé"
     connect Frequentation.ServicesDuSite -> SiteHephaistox.ServicesDuSite over "Appel de fonction" sync :: "Remise des comptes au stockage"

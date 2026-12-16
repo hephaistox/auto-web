@@ -1,8 +1,7 @@
 (ns auto-web.middleware-test
   (:require
-   [auto-web.http-request.lang :refer [default-be-strategy]]
-   [auto-web.middleware        :as sut]
-   [clojure.test               :refer [deftest is]]))
+   [auto-web.middleware :as sut]
+   [clojure.test        :refer [deftest is]]))
 
 (deftest wrap-exception-handling-test
   (is (= {:ret true} ((sut/wrap-exception-handling (fn [_] {:ret true}) nil) {:lost true}))
@@ -23,17 +22,30 @@
           identity))
       "An async handler with errors returns the error page"))
 
-(deftest wrap-add-language-test
+(deftest wrap-lang-in-path-test
   (let [h (fn [req] {:lang (:lang req)})
-        req {:headers {"accept-language" "pl,en;q=0.5"}}]
-    (is (= :en (:lang ((sut/wrap-add-language h :fr) req)))
-        "by default, auto-core's dictionary languages: polish is not one")
-    (is (= :pl (:lang ((sut/wrap-add-language h :fr default-be-strategy #{:fr :en :pl}) req)))
+        not-found (fn [_]
+                    {:status 404
+                     :body "introuvable"})]
+    (is (= {:lang :en} ((sut/wrap-lang-in-path h {}) {:uri "/en/about"}))
+        "a path naming a language reaches the handler with it")
+    (is (= {:lang :pl} ((sut/wrap-lang-in-path h {:langs #{:fr :pl}}) {:uri "/pl/"}))
         "an application passes its own languages")
-    (let [cookie (get-in ((sut/wrap-add-language h :fr) req) [:cookies :lang])]
-      (is (= {:value "en"
-              :path "/"
-              :secure true
-              :same-site :lax}
-             cookie)
-          "the language is kept in a cookie, Secure and SameSite"))))
+    (is (= "/en/about"
+           (get-in ((sut/wrap-lang-in-path h {})
+                    {:uri "/about"
+                     :headers {"accept-language" "en"}})
+                   [:headers "Location"]))
+        "a path naming no language is redirected to the visitor's")
+    (is (= "/en/"
+           (get-in ((sut/wrap-lang-in-path h {:default-lang :en}) {:uri "/"})
+                   [:headers "Location"]))
+        "the application's default language when nothing tells")
+    (is (= {:status 404
+            :body "introuvable"}
+           ((sut/wrap-lang-in-path h {:not-found not-found}) {:uri "/a\r\nb"}))
+        "an address a redirection must not copy is not found")
+    (is (nil? (:cookies ((sut/wrap-lang-in-path h {})
+                         {:uri "/about"
+                          :headers {"accept-language" "en"}})))
+        "no cookie is set")))

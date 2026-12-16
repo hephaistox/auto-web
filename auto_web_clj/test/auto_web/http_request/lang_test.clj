@@ -3,43 +3,70 @@
    [auto-web.http-request.lang :as sut]
    [clojure.test               :refer [deftest is]]))
 
+(def langs #{:fr :en})
+
 (deftest cookies-lang-test
   (is (nil? (sut/cookies-lang {})) "no lang returns nil")
-  (is (nil? (sut/cookies-lang {})) "null")
-  (is (sut/cookies-lang {:cookies {"lang" {:value ":pl"}}})))
+  (is (nil? (sut/cookies-lang {:cookies {"lang" {:value "null"}}})) "null")
+  (is (= :pl (sut/cookies-lang {:cookies {"lang" {:value ":pl"}}}))))
 
-(deftest tld-lang-test
-  (is (= "fr" (sut/tld-lang {:headers {"host" "hephaistox.fr"}})) "the host's tld")
-  (is (= "com" (sut/tld-lang {:headers {"host" "hephaistox.com:8080"}})) "with a port")
-  (is (nil? (sut/tld-lang {:headers {"host" "localhost:3000"}})) "none"))
-
-(deftest query-lang-test
-  (is (= :en (sut/query-lang {:query-string "a=1&lang=en"})) "from the query string")
-  (is (= :pl (sut/query-lang {:query-params {"lang" "PL"}})) "from ring's params")
-  (is (nil? (sut/query-lang {:query-string "language=en"}))))
+(deftest request-path-lang-test
+  (is (= :en (sut/request-path-lang {:uri "/en/about"} langs)))
+  (is (nil? (sut/request-path-lang {:uri "/about"} langs))))
 
 (deftest an-unknown-language-is-ignored-test
-  (let [langs #{:fr :en}]
-    (is (= :en
-           (sut/default-be-strategy {:query-string "lang=en"
-                                     :cookies {"lang" {:value "fr"}}}
-                                    langs))
-        "the address first")
-    (is (= :fr
-           (sut/default-be-strategy {:cookies {"lang" {:value ":fr"}}
-                                     :headers {"accept-language" "en"}}
-                                    langs))
-        "then the cookie")
-    (is (= :en
-           (sut/default-be-strategy {:cookies {"lang" {:value "xx"}}
-                                     :headers {"accept-language" "en"}}
-                                    langs))
-        "a cookie with a language the site has not is ignored")
-    (is (= :fr (sut/default-be-strategy {:headers {"host" "hephaistox.fr"}} langs))
-        "then the domain")
-    (is (= :en (sut/default-be-strategy {:headers {"accept-language" "fr;q=x,en"}} langs))
-        "a language with an unreadable weight in the browser's list is ignored")
-    (is (nil? (sut/default-be-strategy {:query-string "lang=xx"
-                                        :headers {"host" "hephaistox.com"}}
-                                       langs))
-        "nothing known")))
+  (is (= :fr
+         (sut/visitor-lang {:cookies {"lang" {:value ":fr"}}
+                            :headers {"accept-language" "en"}}
+                           langs
+                           :en))
+      "the cookie first")
+  (is (= :en
+         (sut/visitor-lang {:cookies {"lang" {:value "xx"}}
+                            :headers {"accept-language" "en"}}
+                           langs
+                           :fr))
+      "a cookie with a language the site has not is ignored")
+  (is (= :en (sut/visitor-lang {:headers {"accept-language" "fr;q=x,en"}} langs :fr))
+      "a language with an unreadable weight in the browser's list is ignored")
+  (is (= :fr (sut/visitor-lang {:headers {"accept-language" "de"}} langs :fr))
+      "the default when nothing is known")
+  (is (= :fr (sut/visitor-lang {:headers {"host" "hephaistox.en"}} langs :fr))
+      "the domain is not a source"))
+
+(deftest lang-redirect-test
+  (is (= {:status 302
+          :headers {"Location" "/en/about?a=1&b=%20"
+                    "Vary" "Accept-Language, Cookie"}}
+         (sut/lang-redirect {:uri "/about"
+                             :query-string "a=1&b=%20"
+                             :headers {"accept-language" "en"}}
+                            langs
+                            :fr))
+      "the same page in the visitor's language, query kept")
+  (is (= "/fr/" (get-in (sut/lang-redirect {:uri "/"} langs :fr) [:headers "Location"])) "the root")
+  (is (nil? (sut/lang-redirect {:uri "/about\r\nSet-Cookie: x=1"} langs :fr))
+      "a line break in the path is never copied")
+  (is (nil? (sut/lang-redirect {:uri "/about"
+                                :query-string "a=1\nb"}
+                               langs
+                               :fr))
+      "nor in the query")
+  (is (nil? (sut/lang-redirect {:uri "/a b"} langs :fr)) "nor a space"))
+
+(deftest lang-cookie-test
+  (is (= {:value "en"
+          :max-age 31536000
+          :path "/"
+          :secure true
+          :same-site :lax}
+         (sut/lang-cookie {:headers {"accept-language" "fr"}} :en langs :fr))
+      "a choice that is not the visitor's default is kept a year, Secure and SameSite")
+  (is (= {:value ""
+          :max-age 0
+          :path "/"
+          :secure true
+          :same-site :lax}
+         (sut/lang-cookie {:headers {"accept-language" "en"}} :en langs :fr))
+      "choosing the browser's language removes the cookie")
+  (is (zero? (:max-age (sut/lang-cookie {} :fr langs :fr))) "choosing the default removes it"))

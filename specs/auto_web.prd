@@ -137,7 +137,8 @@ product "auto-web" {
     persona "Développeur d'un site Hephaistox"
     statement "Quand un visiteur arrive,
                je veux afficher le site dans la langue qu'il a choisie, ou à défaut celle de son navigateur,
-               afin qu'il lise dans sa langue sans rien régler."
+               à une adresse propre à chaque langue,
+               afin qu'il lise dans sa langue sans rien régler et que chaque langue soit indexée."
     type functional
     importance important
     satisfaction underserved
@@ -207,9 +208,9 @@ product "auto-web" {
   // ---------------------------------------------------------------------------
 
   feature FEAT-003 "Langue du visiteur" {
-    summary "Choix de la langue d'une requête (choix explicite, cookie, navigateur, domaine) parmi celles du site, gardée dans un cookie ; langue de la page dans le navigateur ; traduction par clé"
+    summary "Langue dans le chemin de l'adresse (/fr/…), adresse sans langue redirigée vers celle du visiteur (cookie, navigateur, langue par défaut), adresses des versions linguistiques ; cookie seulement pour un choix du visiteur ; langue de la page et choix de langue dans le navigateur ; traduction par clé"
     persona "Développeur d'un site Hephaistox"
-    value-proposition "Le visiteur lit dans sa langue, son choix est gardé, et une langue inconnue du site n'est jamais servie"
+    value-proposition "Le visiteur lit dans sa langue, son choix est gardé sans traceur pour la langue par défaut, chaque langue a ses adresses, et une langue inconnue du site n'est jamais servie"
     priority should
     status delivered
     addresses "Présenter le site dans la langue du visiteur"
@@ -218,13 +219,14 @@ product "auto-web" {
       "Fournir les dictionnaires et le traducteur — ils relèvent d'auto-core et de l'application"
     }
     stories {
-      US-003 "En tant que visiteur, je veux que le site s'affiche dans ma langue et la garde,
+      US-003 "En tant que visiteur, je veux que le site s'affiche dans ma langue et garde mon choix,
               afin de ne pas la choisir à chaque visite." {
         acceptance-criteria {
-          AC-003-01 "La langue vient du choix explicite, sinon du cookie, sinon du navigateur, sinon du domaine, sinon de la langue par défaut de l'application"
-          AC-003-02 "Une langue que le site ne propose pas est ignorée, d'où qu'elle vienne"
-          AC-003-03 "La langue est gardée dans un cookie déposé avec Secure et SameSite"
-          AC-003-04 "Le choix d'une langue dans la barre des langues fonctionne sans JavaScript en ligne"
+          AC-003-01 "La langue de la page est celle que nomme le chemin de son adresse"
+          AC-003-02 "Une adresse sans langue mène à la même page dans la langue du cookie, sinon du navigateur, sinon dans la langue par défaut de l'application"
+          AC-003-03 "Une langue que le site ne propose pas est ignorée, d'où qu'elle vienne"
+          AC-003-04 "Le cookie de langue n'est déposé que pour un choix du visiteur différent de sa langue par défaut, avec Secure et SameSite"
+          AC-003-05 "Choisir une langue mène à la même page dans cette langue"
         }
       }
     }
