@@ -44,6 +44,12 @@ no font, image nor icon, no journal configuration (the site has its own), no tes
 | =auto_web_clj/resources/auto_web/js/errors.js= | auto-web, copied into each site by =bb copy=  | EPL-2.0  |
 | =tools/js-error-e2e.mjs=, =tools/audit.mjs=   | auto-web, copied into each site, never served | EPL-2.0  |
 
+* Vulnerabilities
+=bb vulns= looks the Clojure dependencies up in OSV.dev, transitive ones included, and runs =npm audit=: it fails
+on a vulnerability in what the sites receive, and warns on one in a tool. It runs on every push and every
+morning (=.github/workflows/vulnerabilities.yml=); a failure on main starts « Dependencies », which proposes the
+upgrade. An advisory accepted after review goes in =vulns-ignore.edn= with its reason.
+
 * Specifications
 The product sheet, requirements, domain, architecture and stack are in =specs/= (Specy files): =auto_web.prd=,
 =auto_web.sysreq=, =auto_web.domain=, =auto_web.arch=, =stack-binding.yaml=.

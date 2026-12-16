@@ -71,9 +71,11 @@ chaineCI:
   - { etape: lint,   outil: "bb lint",                         bloque: oui }
   - { etape: format, outil: "bb format puis git status propre", bloque: oui }
   - { etape: tests,  outil: "bb clj-test, bb cljs-node-test",   bloque: oui, exigences: "REQ-NFR-007" }
+  - { etape: vulnerabilites, outil: "bb vulns (OSV.dev, npm audit), à chaque push et chaque matin", bloque: oui, exigences: "REQ-NFR-012, REQ-NFR-013" }
 
 workflows:
   - commit_validation.yml
   - deps_check.yml
   - dependencies.yml
   - dependabot_merge.yml
+  - vulnerabilities.yml

@@ -1050,4 +1050,23 @@ requirements "Exigences non fonctionnelles" scoped-to AutoWeb {
     :: "Socle REQ-EXP-002 : le site connaît la provenance et la licence de ce qu'il reçoit d'auto-web"
     "auto-web doit tenir la liste des fichiers qu'il livre aux sites, avec leur provenance et leur licence."
     priority must
+
+  REQ-NFR-012 "Dépendances sans vulnérabilité connue" : event-driven
+    source "Goal: Socle web écrit une fois"
+    source "scripts/vulns.bb ; .github/workflows/vulnerabilities.yml ; vulns-ignore.edn"
+    :: "Socle REQ-SEC-014, REQ-MAJ-004 : une dépendance vulnérable d'auto-web le serait dans chaque site ; une
+        alerte écartée après examen est déclarée avec sa raison"
+    "Quand du code est poussé, et chaque matin, auto-web doit chercher les vulnérabilités publiées de ses dépendances
+     Clojure, transitives comprises, et npm, et échouer si une dépendance que reçoivent les sites en a une qui
+     n'est pas déclarée acceptée, celles des outils étant signalées."
+    priority must
+
+  REQ-NFR-013 "Correctif de sécurité proposé" : event-driven
+    source "Goal: Socle web écrit une fois"
+    depends-on REQ-NFR-012
+    source ".github/workflows/vulnerabilities.yml ; .github/workflows/dependencies.yml ; .github/dependabot.yml"
+    :: "Socle REQ-MAJ-003 : ne pas attendre qu'une personne lise l'alerte"
+    "Quand une vulnérabilité est trouvée sur la branche principale, auto-web doit proposer la montée de ses
+     dépendances Clojure, celles de npm et des actions venant des correctifs de sécurité de Dependabot."
+    priority must
 }

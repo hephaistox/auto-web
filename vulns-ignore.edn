@@ -1,0 +1,3 @@
+;; Advisories accepted after review by `bb vulns` (scripts/vulns.bb): `{"advisory id" "the reason"}`. An
+;; accepted advisory is reported, not failed on; it leaves this file once the dependency is upgraded.
+{}
