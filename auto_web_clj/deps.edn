@@ -1,10 +1,2 @@
-{:deps {amalloy/ring-gzip-middleware {:mvn/version "0.1.4"}
-        clj-http/clj-http {:mvn/version "3.13.1"}
-        http-kit/http-kit {:mvn/version "2.9.0"}
-        metosin/jsonista {:mvn/version "1.0.2"}
-        mount/mount {:mvn/version "0.1.24"}
-        ring-cors/ring-cors {:mvn/version "0.1.13"}
-        ring/ring {:mvn/version "1.15.6"}
-        ring/ring-headers {:mvn/version "0.4.0"}
-        ring/ring-ssl {:mvn/version "0.4.0"}}
+{:deps {metosin/jsonista {:mvn/version "1.0.2"}}
  :paths ["src" "resources"]}

@@ -397,11 +397,10 @@ product "auto-web" {
 
   open-question "Dépendances qu'auto-web n'utilise pas" {
     question "Faut-il retirer les dépendances déclarées qu'aucun code d'auto-web n'utilise ?"
-    context "http-kit, ring, reitit, muuntaja, mount, sente… ne servent à aucun code d'auto-web, mais la landing les reçoit par lui et les utilise. Décision : on les garde tant que chaque site ne les déclare pas lui-même ; on ne retire que ce qui ne sert à personne. Le retrait se fera site par site."
+    context "http-kit, ring, reitit, muuntaja, mount, sente, re-frame… ne servent à aucun code d'auto-web. Décision : auto-web ne déclare que ce que son code utilise à l'exécution, et le compilateur ClojureScript reste un outil de développement ; chaque site déclare lui-même les bibliothèques qu'il utilise."
     owner "Anthony Caumond"
     deadline 2026-12-31
     status resolved
-    blocks "FEAT-006"
   }
 
   open-question "Langue par défaut" {

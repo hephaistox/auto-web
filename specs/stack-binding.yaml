@@ -54,25 +54,11 @@ protocols:
 libraries:
   langage:        { lib: org.clojure/clojure, version: "fournie par la CLI" }
   fondations:     { lib: com.github.hephaistox/auto-core, version: "git 4daad858b335bb19b3062bb9e3c3de29722f4e3e" }   # journal, langues, identifiants
-  ring:           { lib: ring/ring, version: "1.15.6" }                       # Serveur (cookies, réponses)
   json:           { lib: metosin/jsonista, version: "1.0.2" }                 # Frequentation, ErreursJs
-  # Déclarées mais inutilisées par le code d'auto-web (gardées pour la landing qui les reçoit par auto-web) :
-  transmisesAuxSites:
-    - { lib: http-kit/http-kit, version: "2.9.0" }
-    - { lib: clj-http/clj-http, version: "3.13.1" }
-    - { lib: mount/mount, version: "0.1.24" }
-    - { lib: ring-cors/ring-cors, version: "0.1.13" }
-    - { lib: amalloy/ring-gzip-middleware, version: "0.1.4" }
-    - { lib: ring/ring-headers, version: "0.4.0" }
-    - { lib: ring/ring-ssl, version: "0.4.0" }
-    - { lib: com.taoensso/sente, version: "1.23.0" }
-    - { lib: metosin/muuntaja, version: "0.6.12" }
-    - { lib: metosin/reitit, version: "0.11.0" }
-    - { lib: re-frame/re-frame, version: "1.4.7" }
 
 # Bibliothèques des alias (développement, tests, CI)
 outillage:
-  clojurescript:  { lib: thheller/shadow-cljs, version: "3.6.0", portee: "auto_web_cljs ; npm shadow-cljs ^3.6.0" }
+  clojurescript:  { lib: thheller/shadow-cljs, version: "3.6.0", portee: "alias :cljs-deps ; npm shadow-cljs ^3.6.0" }
   lanceurDeTests: { lib: com.cognitect/test-runner, version: "git 3f288f1f16d167723ad87cc35b1dfee3c1681e10", portee: "alias :clj-test-runner" }
   documentation:  { lib: codox/codox, version: "0.10.8", portee: "alias :codox" }
   miseAJourDesDeps: { lib: com.github.liquidz/antq, version: "2.11.1276", portee: "alias :antq" }
