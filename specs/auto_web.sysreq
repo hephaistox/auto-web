@@ -199,6 +199,7 @@ requirements "Stockage local" scoped-to StockageLocal {
   REQ-STO-001 "Enregistrer une valeur" : event-driven
     source "FEAT-004"
     source "auto_web_cljs/src/auto_web/local_storage.cljs:set-ls!"
+    source "test: auto_web_cljs/test/auto_web/local_storage_test.cljs:set-and-get-test"
     :: "Garder des préférences d'une visite à l'autre sans serveur"
     "Quand une application enregistre une valeur sous une clé, auto-web doit la garder dans le stockage local du
      navigateur, sérialisée en JSON."
@@ -208,6 +209,7 @@ requirements "Stockage local" scoped-to StockageLocal {
     source "FEAT-004"
     depends-on REQ-STO-001
     source "auto_web_cljs/src/auto_web/local_storage.cljs:get-ls"
+    source "test: auto_web_cljs/test/auto_web/local_storage_test.cljs:set-and-get-test"
     :: "Retrouver la valeur telle qu'elle a été enregistrée"
     "Quand une application relit une clé, auto-web doit rendre la valeur enregistrée, les clés de ses maps en
      mots-clés, ou rien si la clé est absente."
@@ -216,6 +218,7 @@ requirements "Stockage local" scoped-to StockageLocal {
   REQ-STO-003 "Retirer une valeur" : event-driven
     source "FEAT-004"
     source "auto_web_cljs/src/auto_web/local_storage.cljs:remove-item!"
+    source "test: auto_web_cljs/test/auto_web/local_storage_test.cljs:remove-item-test"
     :: "Oublier une préférence"
     "Quand une application retire une clé, auto-web doit l'effacer du stockage local."
     priority should
