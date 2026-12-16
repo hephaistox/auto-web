@@ -276,7 +276,7 @@ product "auto-web" {
   }
 
   feature FEAT-007 "Événements de sécurité" {
-    summary "Journal structuré de chaque événement, utilisateur connecté compris, comptes en mémoire, alerte au-delà d'un seuil au plus une fois par heure ; refus enregistrés ; réception des violations de la politique de contenu"
+    summary "Journal structuré de chaque événement, sans identifiant de l'utilisateur, comptes en mémoire, alerte au-delà d'un seuil au plus une fois par heure ; refus enregistrés ; réception des violations de la politique de contenu"
     persona "Exploitant d'un site"
     value-proposition "Une alerte par attaque, qui dit la règle visée et la concentration des sources sans les nommer"
     priority must

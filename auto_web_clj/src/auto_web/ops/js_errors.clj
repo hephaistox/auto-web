@@ -40,8 +40,9 @@
 (defn step
   "The new state once `error` (page — message) is reported at `now`, and the alerts it calls for: `[:new
   error]` when it was not seen today, not `counted-today` by the storage, and fewer than `max-new-per-hour`
-  such alerts went this hour; `[:many n]` when the hour holds more than `max` errors and none was sent this
-  hour. The window and the cap of « new error » alerts are `window-ms` and `max-new-per-hour` unless given.
+  such alerts went this hour, and the day's memory of errors (`stats/max-names`) is not full: beyond, no
+  error is told new, the « many errors » alert tells the flood; `[:many n]` when the hour holds more than
+  `max` errors and none was sent this hour. The window and the cap of « new error » alerts are `window-ms` and `max-new-per-hour` unless given.
   Pure."
   ([st error now max counted-today]
    (step st error now max counted-today window-ms max-new-per-hour))
@@ -50,13 +51,14 @@
          recent #(into [] (filter (fn [t] (< (- now t) window-ms))) %)
          times (conj (recent times) now)
          new-times (recent new-times)
-         new? (and (not (contains? seen [today error]))
+         seen (into #{} (filter #(= today (first %))) seen)
+         room? (< (count seen) stats/max-names)
+         new? (and room?
+                   (not (contains? seen [today error]))
                    (not counted-today)
                    (< (count new-times) max-new-per-hour))
          many? (and (< max (count times)) (or (nil? alerted) (<= window-ms (- now alerted))))]
-     [{:seen (if (< (count seen) stats/max-names)
-               (into #{[today error]} (filter #(= today (first %))) seen)
-               seen)
+     [{:seen (if room? (conj seen [today error]) seen)
        :times times
        :new-times (cond-> new-times
                     new? (conj now))

@@ -38,10 +38,24 @@
             [[:invalid-input "csp-report"]]]
            (post "{\"hello\":1}")))
     (is (= 400 (:status (first (post "not json"))))))
+  (testing "a batch of other reports only is no violation and no invalid input"
+    (is (= [{:status 204
+             :headers {}}
+            []]
+           (post "[{\"type\":\"deprecation\",\"body\":{\"id\":\"x\",\"message\":\"m\"}}]")))
+    (is (= 400 (:status (first (post "[{\"type\":\"deprecation\",\"body\":{},\"extra\":1}]"))))
+        "its envelope still follows the closed schema"))
   (testing "a body longer than the maximum is not read"
     (is (= 400
            (:status (first (post "{\"csp-report\":{\"effective-directive\":\"img-src\"}}"
-                                 {:max-chars 10})))))))
+                                 {:max-chars 10})))))
+    (let [in (ByteArrayInputStream. (.getBytes (apply str (repeat 100000 "x")) "UTF-8"))]
+      ((sut/handler {:event! (fn [& _])
+                     :max-chars 10})
+       {:request-method :post
+        :uri "/csp-report"
+        :body in})
+      (is (pos? (.available in)) "what follows the maximum stays in the stream"))))
 
 (deftest a-report-cannot-write-into-the-log-test
   (let [[r] (sut/reports

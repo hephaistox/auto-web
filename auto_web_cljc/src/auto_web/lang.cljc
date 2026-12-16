@@ -81,10 +81,11 @@
       default))
 
 (defn choice-kept?
-  "Whether a visitor choosing `lang` has it kept in the `lang` cookie: only when it is not the language the
-  visitor gets without choosing (socle REQ-TRC-003, REQ-LAN-001)."
+  "Whether a visitor choosing `lang` has it kept in the `lang` cookie: only when it is a language of
+  `possible-langs` and not the one the visitor gets without choosing (socle REQ-TRC-003, REQ-LAN-001)."
   [lang accept-language possible-langs default]
-  (not= lang (preferred-lang nil accept-language possible-langs default)))
+  (and (contains? (set possible-langs) lang)
+       (not= lang (preferred-lang nil accept-language possible-langs default))))
 
 (def lang-cookie-max-age "How long, in seconds, the `lang` cookie keeps a choice: a year." 31536000)
 
@@ -99,13 +100,25 @@
                      keyword)]
       (when (contains? (set possible-langs) l) l))))
 
+(defn path-lang-any-case
+  "The language of `possible-langs` that the first segment of `path` names whatever its case, `:fr` for
+  `/FR/about` as for `/fr/about`; `nil` when it names none."
+  [path possible-langs]
+  (when (string? path)
+    (let [l (some->> path
+                     (re-find #"^/([^/?#]+)(?:[/?#]|$)")
+                     second
+                     str/lower-case
+                     keyword)]
+      (when (contains? (set possible-langs) l) l))))
+
 (defn lang-path
   "`path` in the language `lang`: the language of `possible-langs` it names replaced, or `/<lang>` put before
-  it, `/fr/` for `/`."
+  it, `/fr/` for `/`. A language named in another case is replaced too: `/FR/about` is `/fr/about`."
   [path lang possible-langs]
   (let [path (if (str/blank? path) "/" path)
         path (if (str/starts-with? path "/") path (str "/" path))]
-    (if (path-lang path possible-langs)
+    (if (path-lang-any-case path possible-langs)
       (str/replace-first path #"^/[^/?#]+" (str "/" (name lang)))
       (str "/" (name lang) path))))
 

@@ -1,2 +1,7 @@
-{:deps {metosin/jsonista {:mvn/version "1.0.2"}}
+{:deps {com.github.hephaistox/auto-core {:git/sha "5bfb273fde50f6f5b6ba811926a2bd267d30b65f"
+                                         :git/url "https://github.com/hephaistox/auto-core"
+                                         :hephaistox/dir "../../auto_core"
+                                         :hephaistox/url "https://github.com/hephaistox/auto-core"}
+        com.github.hephaistox/auto-web-cljc {:local/root "../auto_web_cljc"}
+        metosin/jsonista {:mvn/version "1.0.2"}}
  :paths ["src" "resources"]}

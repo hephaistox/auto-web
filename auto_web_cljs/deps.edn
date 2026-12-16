@@ -1,1 +1,2 @@
-{:paths ["src"]}
+{:deps {com.github.hephaistox/auto-web-cljc {:local/root "../auto_web_cljc"}}
+ :paths ["src"]}

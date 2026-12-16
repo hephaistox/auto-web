@@ -104,7 +104,8 @@
 (deftest choice-kept?-test
   (is (sut/choice-kept? :en "fr" #{:fr :en} :fr) "Another language than the browser's is kept")
   (is (not (sut/choice-kept? :fr "fr" #{:fr :en} :fr)) "The browser's language is not")
-  (is (not (sut/choice-kept? :fr nil #{:fr :en} :fr)) "Nor the default"))
+  (is (not (sut/choice-kept? :fr nil #{:fr :en} :fr)) "Nor the default")
+  (is (not (sut/choice-kept? :de "fr" #{:fr :en} :fr)) "Nor a language the site has not"))
 
 (deftest path-lang-test
   (is (= :fr (sut/path-lang "/fr/about" #{:fr :en})))
@@ -113,14 +114,23 @@
   (is (nil? (sut/path-lang "/french/about" #{:fr :en})) "A segment beginning as a language")
   (is (nil? (sut/path-lang "/de/about" #{:fr :en})) "A language the site has not")
   (is (nil? (sut/path-lang "/" #{:fr :en})) "The root")
-  (is (nil? (sut/path-lang nil #{:fr :en})) "No path"))
+  (is (nil? (sut/path-lang nil #{:fr :en})) "No path")
+  (is (nil? (sut/path-lang "/FR/about" #{:fr :en})) "Another case is not the address of the page"))
+
+(deftest path-lang-any-case-test
+  (is (= :fr (sut/path-lang-any-case "/FR/about" #{:fr :en})))
+  (is (= :en (sut/path-lang-any-case "/en" #{:fr :en})))
+  (is (nil? (sut/path-lang-any-case "/French/about" #{:fr :en})))
+  (is (nil? (sut/path-lang-any-case nil #{:fr :en}))))
 
 (deftest lang-path-test
   (is (= "/fr/" (sut/lang-path "/" :fr #{:fr :en})) "The root")
   (is (= "/fr/" (sut/lang-path "" :fr #{:fr :en})) "An empty path")
   (is (= "/en/about" (sut/lang-path "/about" :en #{:fr :en})) "The language put before")
   (is (= "/en/about" (sut/lang-path "/fr/about" :en #{:fr :en})) "The language replaced")
-  (is (= "/en" (sut/lang-path "/fr" :en #{:fr :en})) "The language alone"))
+  (is (= "/en" (sut/lang-path "/fr" :en #{:fr :en})) "The language alone")
+  (is (= "/fr/about" (sut/lang-path "/FR/about" :fr #{:fr :en}))
+      "A language in another case replaced"))
 
 (deftest lang-versions-test
   (is (= {:en "/en/about"

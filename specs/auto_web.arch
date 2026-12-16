@@ -93,7 +93,7 @@ architecture AutoWebArchitecture :: "Mécanismes web du socle communs aux sites 
         :: "Dernière adresse publique vue par le relais ; empreinte avec navigateur et langue"
     }
 
-    interface SuiviDeSecurite satisfies [REQ-EVS-001, REQ-EVS-002, REQ-EVS-003, REQ-EVS-004, REQ-EVS-005, REQ-EVS-006, REQ-EVS-007, REQ-EVS-008, REQ-EVS-009, REQ-EVS-010, REQ-EVS-011, REQ-EVS-012] {
+    interface SuiviDeSecurite satisfies [REQ-EVS-001, REQ-EVS-002, REQ-EVS-003, REQ-EVS-004, REQ-EVS-005, REQ-EVS-006, REQ-EVS-007, REQ-EVS-008, REQ-EVS-009, REQ-EVS-010, REQ-EVS-011, REQ-EVS-012, REQ-EVS-013] {
       oneway evenement(1: required string sorte, 2: required Requete requete, 3: optional string detail) returns void
       envelopper(1: required Traitement traitement, 2: optional map<int, string> refus) returns Traitement
         :: "Enregistre les refus 413 et 431, et 400, 401, 403 si le site le demande"
@@ -109,7 +109,7 @@ architecture AutoWebArchitecture :: "Mécanismes web du socle communs aux sites 
       vueReservee(1: required Requete requete) returns Reponse
     }
 
-    interface SuiviDesErreursJs satisfies [REQ-ERJ-001, REQ-ERJ-002, REQ-ERJ-003, REQ-ERJ-004, REQ-ERJ-005, REQ-ERJ-006, REQ-ERJ-007] {
+    interface SuiviDesErreursJs satisfies [REQ-ERJ-001, REQ-ERJ-002, REQ-ERJ-003, REQ-ERJ-004, REQ-ERJ-005, REQ-ERJ-006, REQ-ERJ-007, REQ-ERJ-008] {
       oneway erreurRemontee(1: required Requete requete, 2: required string erreur) returns void
       safe nomDErreur(1: required map<string, string> erreur) returns string
     }
@@ -130,7 +130,7 @@ architecture AutoWebArchitecture :: "Mécanismes web du socle communs aux sites 
       envelopper(1: required Traitement traitement) returns Traitement
     }
 
-    interface LangueDeLaRequete satisfies [REQ-LNG-006, REQ-LNG-008, REQ-LNG-009, REQ-LNG-013, REQ-LNG-014, REQ-LNG-017, REQ-LNG-018, REQ-LNG-020] {
+    interface LangueDeLaRequete satisfies [REQ-LNG-006, REQ-LNG-008, REQ-LNG-009, REQ-LNG-013, REQ-LNG-014, REQ-LNG-017, REQ-LNG-018, REQ-LNG-020, REQ-LNG-022, REQ-LNG-023] {
       envelopper(1: required Traitement traitement, 2: optional set<IdDeLangue> langues, 3: optional IdDeLangue parDefaut, 4: optional Traitement introuvable) returns Traitement
         :: "Langue du chemin, sinon redirection vers la langue du visiteur"
       safe langueDuVisiteur(1: required Requete requete, 2: required set<IdDeLangue> langues, 3: required IdDeLangue parDefaut) returns IdDeLangue
@@ -141,15 +141,17 @@ architecture AutoWebArchitecture :: "Mécanismes web du socle communs aux sites 
     // -------------------------------------------------------------------------
     // Interfaces du Partage et du Navigateur
     // -------------------------------------------------------------------------
-    interface Langue satisfies [REQ-LNG-001, REQ-LNG-002, REQ-LNG-003, REQ-LNG-004, REQ-LNG-005, REQ-LNG-012, REQ-LNG-016, REQ-LNG-019, REQ-LNG-021] {
+    interface Langue satisfies [REQ-LNG-001, REQ-LNG-002, REQ-LNG-003, REQ-LNG-004, REQ-LNG-005, REQ-LNG-016, REQ-LNG-019] {
       safe traduire(1: required map<string, string> dictionnaire, 2: required IdDeLangue langue, 3: required string cle) returns string
       safe langueAcceptee(1: required string acceptLanguage, 2: required set<IdDeLangue> langues) returns IdDeLangue
       safe langueDuChemin(1: required string chemin, 2: required set<IdDeLangue> langues) returns IdDeLangue
       safe versionsLinguistiques(1: required string chemin, 2: required set<IdDeLangue> langues) returns map<IdDeLangue, string>
+    }
+
+    interface LangueDuNavigateur satisfies [REQ-LNG-012, REQ-LNG-021, REQ-LNG-023] {
       safe langueDeLaPage() returns IdDeLangue
-        :: "Navigateur seulement"
       choisirLaLangue(1: required IdDeLangue langue) returns void
-        :: "Navigateur seulement : cookie si besoin, puis la même page dans cette langue"
+        :: "Cookie si besoin, puis la même page dans cette langue"
     }
 
     interface StockageLocal satisfies [REQ-STO-001, REQ-STO-002, REQ-STO-003] {
@@ -174,7 +176,7 @@ architecture AutoWebArchitecture :: "Mécanismes web du socle communs aux sites 
       }
       component EvenementsDeSecurite :: "Journal, comptes et alertes des événements de sécurité ; violations de la politique de contenu (auto-web.ops.security-events, auto-web.ops.csp-report)"
           satisfies [REQ-EVS-001, REQ-EVS-002, REQ-EVS-003, REQ-EVS-004, REQ-EVS-005, REQ-EVS-006, REQ-EVS-007,
-                     REQ-EVS-008, REQ-EVS-009, REQ-EVS-010, REQ-EVS-011, REQ-EVS-012] {
+                     REQ-EVS-008, REQ-EVS-009, REQ-EVS-010, REQ-EVS-011, REQ-EVS-012, REQ-EVS-013] {
         provides SuiviDeSecurite
         requires LimitationDeDebit
         requires MesureDeFrequentation
@@ -189,7 +191,7 @@ architecture AutoWebArchitecture :: "Mécanismes web du socle communs aux sites 
         requires JournalEtLangues
       }
       component ErreursJs :: "Alertes des erreurs JavaScript (auto-web.ops.js-errors)"
-          satisfies [REQ-ERJ-001, REQ-ERJ-002, REQ-ERJ-003, REQ-ERJ-004, REQ-ERJ-005, REQ-ERJ-006, REQ-ERJ-007] {
+          satisfies [REQ-ERJ-001, REQ-ERJ-002, REQ-ERJ-003, REQ-ERJ-004, REQ-ERJ-005, REQ-ERJ-006, REQ-ERJ-007, REQ-ERJ-008] {
         provides SuiviDesErreursJs
         requires MesureDeFrequentation
         requires ServicesDuSite
@@ -211,7 +213,7 @@ architecture AutoWebArchitecture :: "Mécanismes web du socle communs aux sites 
         requires JournalEtLangues
       }
       component LangueServeur :: "Langue du chemin, redirection et cookie de choix (auto-web.http-request.lang, auto-web.middleware)"
-          satisfies [REQ-LNG-006, REQ-LNG-008, REQ-LNG-009, REQ-LNG-013, REQ-LNG-014, REQ-LNG-017, REQ-LNG-018, REQ-LNG-020] {
+          satisfies [REQ-LNG-006, REQ-LNG-008, REQ-LNG-009, REQ-LNG-013, REQ-LNG-014, REQ-LNG-017, REQ-LNG-018, REQ-LNG-020, REQ-LNG-022, REQ-LNG-023] {
         provides LangueDeLaRequete
         requires Langue
       }
@@ -221,15 +223,20 @@ architecture AutoWebArchitecture :: "Mécanismes web du socle communs aux sites 
         technology "Clojure et ClojureScript (cljc)"
         satisfies [REQ-NFR-007] {
 
-      component Langues :: "Traduction, langues acceptées, langue dans le chemin (auto-web.lang) ; langue de la page et choix de langue (auto-web.lang-fe)"
-          satisfies [REQ-LNG-001, REQ-LNG-002, REQ-LNG-003, REQ-LNG-004, REQ-LNG-005, REQ-LNG-012, REQ-LNG-016, REQ-LNG-019, REQ-LNG-021] {
+      component Langues :: "Traduction, langues acceptées, langue dans le chemin (auto-web.lang)"
+          satisfies [REQ-LNG-001, REQ-LNG-002, REQ-LNG-003, REQ-LNG-004, REQ-LNG-005, REQ-LNG-016, REQ-LNG-019] {
         provides Langue
         requires JournalEtLangues
       }
     }
 
-    container Navigateur :: "Sous-projet auto_web_cljs : stockage local du navigateur"
+    container Navigateur :: "Sous-projet auto_web_cljs : langue de la page et stockage local du navigateur"
         technology "ClojureScript" {
+      component LangueNavigateur :: "Langue de la page et choix de langue (auto-web.lang-fe)"
+          satisfies [REQ-LNG-012, REQ-LNG-021, REQ-LNG-023] {
+        provides LangueDuNavigateur
+        requires Langue
+      }
       component Stockage :: "Stockage local (auto-web.local-storage)"
           satisfies [REQ-STO-001, REQ-STO-002, REQ-STO-003] {
         provides StockageLocal
@@ -270,11 +277,13 @@ architecture AutoWebArchitecture :: "Mécanismes web du socle communs aux sites 
     connect SiteHephaistox -> LangueServeur.LangueDeLaRequete over "Appel de fonction" sync
     connect SiteHephaistox -> Langues.Langue over "Appel de fonction" sync
     connect SiteHephaistox -> Stockage.StockageLocal over "Appel de fonction" sync
+    connect SiteHephaistox -> LangueNavigateur.LangueDuNavigateur over "Appel de fonction" sync
 
     connect EvenementsDeSecurite.LimitationDeDebit -> Limites.LimitationDeDebit over "Appel de fonction" sync :: "Même source que les limites"
     connect SurveillanceDeLaVigie.LimitationDeDebit -> Limites.LimitationDeDebit over "Appel de fonction" sync :: "Limites propres à la vigie"
     connect ErreursJs.MesureDeFrequentation -> Frequentation.MesureDeFrequentation over "Appel de fonction" sync :: "Jour UTC, robots, plafond des noms"
     connect LangueServeur.Langue -> Langues.Langue over "Appel de fonction" sync
+    connect LangueNavigateur.Langue -> Langues.Langue over "Appel de fonction" sync
 
     connect EvenementsDeSecurite.ServicesDuSite -> SiteHephaistox.ServicesDuSite over "Appel de fonction" async :: "Alerte sur un fil séparé"
     connect Frequentation.ServicesDuSite -> SiteHephaistox.ServicesDuSite over "Appel de fonction" sync :: "Remise des comptes au stockage"

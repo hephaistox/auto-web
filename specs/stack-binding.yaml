@@ -19,7 +19,8 @@ conventions:
     Sante: auto-web.ops.health
     Erreurs: auto-web.middleware
     LangueServeur: auto-web.http-request.lang, auto-web.middleware
-    Langues: auto-web.lang, auto-web.lang-fe
+    Langues: auto-web.lang
+    LangueNavigateur: auto-web.lang-fe
     Stockage: auto-web.local-storage
     PreuveNavigateur: auto_web_clj/resources/auto_web/js/proof.js
     Audit: tools/audit.mjs
@@ -54,7 +55,7 @@ protocols:
 # Composant → bibliothèque (deps.edn des sous-projets, :deps)
 libraries:
   langage:        { lib: org.clojure/clojure, version: "fournie par la CLI" }
-  fondations:     { lib: com.github.hephaistox/auto-core, version: "git 4daad858b335bb19b3062bb9e3c3de29722f4e3e" }   # journal, langues, identifiants
+  fondations:     { lib: com.github.hephaistox/auto-core, version: "git 5bfb273fde50f6f5b6ba811926a2bd267d30b65f" }   # journal, langues, identifiants
   json:           { lib: metosin/jsonista, version: "1.0.2" }                 # Frequentation, ErreursJs
 
 # Bibliothèques des alias (développement, tests, CI)

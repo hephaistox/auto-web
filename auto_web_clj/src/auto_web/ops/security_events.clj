@@ -8,9 +8,9 @@
   meaningless outside this run of the server.
 
   The application makes one `tracker`, with its thresholds (`{kind {:max n :window-ms m}}`), its clock, what
-  an alert does (`:alert!`, given a subject and a text: an e-mail to the operator, say), the internal
-  identifier of the signed-in user of a request (`:user-fn`), and what else an event does (`:on-event!`:
-  count it by page and entry point, say)."
+  an alert does (`:alert!`, given a subject and a text: an e-mail to the operator, say), and what else an
+  event does (`:on-event!`: count it by page and entry point, say). No identifier of a user is logged, signed
+  in or not."
   (:require
    [auto-core.log                   :as core-log]
    [auto-web.middleware.rate-limits :as rl]
@@ -28,13 +28,11 @@
 (defn tracker
   "A tracker of security events. `:thresholds` `{kind {:max n :window-ms m}}`; `:alert!` `(fn [subject text])`,
   called on its own thread; `:clock` the time in ms (`System/currentTimeMillis` by default); `:alert-every-ms`;
-  `:source-fn` the source of a request, `rate-limits/client-ip` by default; `:user-fn` the internal identifier
-  of the user signed in on a request, `nil` when none (socle REQ-SEC-013); `:on-event!` `(fn [kind req])`,
+  `:source-fn` the source of a request, `rate-limits/client-ip` by default; `:on-event!` `(fn [kind req])`,
   called on each event."
-  [{:keys [thresholds alert! clock alert-every-ms source-fn user-fn on-event!]}]
+  [{:keys [thresholds alert! clock alert-every-ms source-fn on-event!]}]
   {:thresholds (or thresholds {})
    :source-fn (or source-fn rl/client-ip)
-   :user-fn (or user-fn (constantly nil))
    :on-event! (or on-event! (fn [_ _]))
    :alert! (or alert! (fn [_ _]))
    :clock (or clock #(System/currentTimeMillis))
@@ -133,10 +131,10 @@
 
 (defn event!
   "Log a security event of `kind` caused by `req`, with the date, the hashed source, the entry point, the
-  reason (`detail`, optional, cut to one short line) and the internal identifier of the signed-in user if any
-  (socle REQ-SEC-013); count it, and alert if the count passes the threshold of its kind."
+  reason (`detail`, optional, cut to one short line), never who the user is (socle REQ-SEC-013, without its
+  identifier of the user); count it, and alert if the count passes the threshold of its kind."
   ([tracker kind req] (event! tracker kind req nil))
-  ([{:keys [thresholds alert! clock alert-every-ms state source-fn user-fn on-event!]
+  ([{:keys [thresholds alert! clock alert-every-ms state source-fn on-event!]
      :as tracker}
     kind
     req
@@ -166,10 +164,7 @@
                                  name)
                          " uri="
                          (one-line (:uri req))
-                         (when detail (str " detail=" (one-line detail)))
-                         (some->> (user-fn req)
-                                  one-line
-                                  (str " user="))))
+                         (when detail (str " detail=" (one-line detail)))))
      (try (on-event! kind req)
           (catch Exception e
             (core-log/warn (str "security-event: on-event! failed: " (.getName (class e))))))
