@@ -131,6 +131,15 @@ requirements "Langue" scoped-to Langue {
     :: "Changer de langue sans JavaScript en ligne, par un simple lien"
     "Quand l'adresse d'une requête porte le paramètre lang, auto-web doit en tirer la langue demandée."
     priority must
+
+  REQ-LNG-016 "En-tête Accept-Language mal formé" : unwanted
+    source "FEAT-003"
+    source "auto_web_cljc/src/auto_web/lang.cljc:into-languages"
+    source "test: auto_web_cljc/test/auto_web/lang_test.cljc:into-languages-malformed-test"
+    :: "Socle REQ-SEC-004 : une requête mal formée ne fait jamais échouer le serveur"
+    "Si une langue acceptée par le navigateur porte un poids qui n'est pas un nombre, auto-web doit écarter cette
+     langue et servir la requête."
+    priority must
 }
 
 // -----------------------------------------------------------------------------
