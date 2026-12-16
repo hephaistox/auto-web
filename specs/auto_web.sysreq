@@ -947,4 +947,21 @@ requirements "Exigences non fonctionnelles" scoped-to AutoWeb {
     "auto-web ne doit déclarer dans ses sous-projets que les bibliothèques que leur code utilise à l'exécution ;
      les outils de compilation et de test restent dans les alias de développement."
     priority must
+
+  REQ-NFR-010 "Livraison minimale" : ubiquitous
+    source "Constraint: Trois sous-projets"
+    source "auto_web_clj/resources"
+    source "test: auto_web_clj/test/auto_web/delivery_test.clj:delivered-resources-test"
+    :: "Socle REQ-LIV-001, REQ-LIV-002 : ce qu'auto-web met dans ses ressources finit dans le jar de chaque site ;
+        la configuration du journal appartient au site"
+    "auto-web ne doit livrer dans ses ressources que les fichiers qu'un site utilise à l'exécution : ni
+     configuration de journal, ni fichier de test, ni ressource inutilisée."
+    priority must
+
+  REQ-NFR-011 "Liste des ressources livrées" : ubiquitous
+    source "Constraint: Licence EPL-2.0"
+    source "README.org"
+    :: "Socle REQ-EXP-002 : le site connaît la provenance et la licence de ce qu'il reçoit d'auto-web"
+    "auto-web doit tenir la liste des fichiers qu'il livre aux sites, avec leur provenance et leur licence."
+    priority must
 }

@@ -31,6 +31,16 @@ If every tool, when ordered, or even of its own accord, could do the work that b
   =tools/js-error-e2e.mjs= proves the JavaScript error chain end to end, copied by the application's =ext_src.edn=.
 - Local storage (=auto_web_cljs=).
 
+* Delivered resources
+What a site receives from auto-web and delivers with its own code (socle REQ-LIV-001, REQ-LIV-002, REQ-EXP-002):
+no font, image nor icon, no journal configuration (the site has its own), no test file. A resource added to
+=auto_web_clj/resources= is added to this list, one that no longer serves leaves it.
+
+| File                                         | Provenance                                    | Licence  |
+|----------------------------------------------+-----------------------------------------------+----------|
+| =auto_web_clj/resources/auto_web/js/proof.js= | auto-web, copied into each site by =bb copy=   | EPL-2.0  |
+| =tools/js-error-e2e.mjs=, =tools/audit.mjs=   | auto-web, copied into each site, never served | EPL-2.0  |
+
 * Specifications
 The product sheet, requirements, domain, architecture and stack are in =specs/= (Specy files): =auto_web.prd=,
 =auto_web.sysreq=, =auto_web.domain=, =auto_web.arch=, =stack-binding.yaml=.
