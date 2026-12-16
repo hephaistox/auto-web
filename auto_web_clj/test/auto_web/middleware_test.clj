@@ -36,4 +36,4 @@
               :secure true
               :same-site :lax}
              cookie)
-          "the language is kept in a cookie, Secure and SameSite (E-11)"))))
+          "the language is kept in a cookie, Secure and SameSite"))))

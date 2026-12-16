@@ -17,7 +17,26 @@
           {:weight 0.7
            :base-lang :zh
            :subtag nil}]
-         (sut/into-languages "en-US,en;q=0.9,zh-CN;q=0.8,zh;q=0.7"))))
+         (sut/into-languages "en-US,en;q=0.9,zh-CN;q=0.8,zh;q=0.7")))
+  (is (= [{:weight 100
+           :base-lang :fr
+           :subtag nil}
+          {:weight 0.5
+           :base-lang :en
+           :subtag nil}]
+         (sut/into-languages "fr, en ; q=0.5"))
+      "Spaces around the parts are ignored"))
+
+(deftest into-languages-malformed-test
+  (is (= [{:weight 100
+           :base-lang :en
+           :subtag nil}]
+         (sut/into-languages "fr;q=x,en"))
+      "A language with an unreadable weight is left out")
+  (is (empty? (sut/into-languages "fr;q=")) "An empty weight is not a number")
+  (is (empty? (sut/into-languages ";;")) "No language")
+  (is (empty? (sut/into-languages "")) "Empty header")
+  (is (empty? (sut/into-languages ",;q=0.5")) "A weight without language"))
 
 (deftest accepted-lang-test
   (is (= :zh

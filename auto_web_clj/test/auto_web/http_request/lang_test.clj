@@ -34,9 +34,11 @@
            (sut/default-be-strategy {:cookies {"lang" {:value "xx"}}
                                      :headers {"accept-language" "en"}}
                                     langs))
-        "E-07: a cookie with a language the site has not is ignored")
+        "a cookie with a language the site has not is ignored")
     (is (= :fr (sut/default-be-strategy {:headers {"host" "hephaistox.fr"}} langs))
-        "E-08: then the domain")
+        "then the domain")
+    (is (= :en (sut/default-be-strategy {:headers {"accept-language" "fr;q=x,en"}} langs))
+        "a language with an unreadable weight in the browser's list is ignored")
     (is (nil? (sut/default-be-strategy {:query-string "lang=xx"
                                         :headers {"host" "hephaistox.com"}}
                                        langs))

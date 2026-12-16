@@ -35,22 +35,24 @@
    {:weight 0.9
     :base-lang \"en\"
     :subtag nil}]
-  ```"
+  ```
+  A language whose weight is not a number is left out, so a malformed header never fails the request."
   [accept-language-str]
   (when (string? accept-language-str)
     (->> (str/split accept-language-str #",")
-         (map (fn [language-definition-str]
-                (let [[lang params] (str/split language-definition-str #";")
-                      [_q value] (when-not (str/blank? params) (str/split params #"="))
-                      [base-lang subtag] (when-not (str/blank? lang) (str/split lang #"-"))
-                      base-lang (keyword base-lang)
-                      weight (if (str/blank? value)
-                               100
-                               #?(:clj (Double/parseDouble value)
-                                  :cljs (parse-double value)))]
-                  {:weight weight
-                   :base-lang base-lang
-                   :subtag subtag}))))))
+         (keep (fn [language-definition-str]
+                 (let [[lang params] (map str/trim (str/split language-definition-str #";"))
+                       [_q value] (when-not (str/blank? params)
+                                    (map str/trim (str/split params #"=")))
+                       [base-lang subtag] (when-not (str/blank? lang) (str/split lang #"-"))
+                       weight (if (str/blank? params)
+                                100
+                                (some-> value
+                                        parse-double))]
+                   (when (and weight (not (str/blank? base-lang)))
+                     {:weight weight
+                      :base-lang (keyword base-lang)
+                      :subtag subtag})))))))
 
 (defn accepted-lang
   "The higher weight language from the `query-langs` matchin one of the `possible-langs`"
