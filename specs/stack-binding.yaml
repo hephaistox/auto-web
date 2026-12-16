@@ -55,7 +55,7 @@ protocols:
 # Composant → bibliothèque (deps.edn des sous-projets, :deps)
 libraries:
   langage:        { lib: org.clojure/clojure, version: "fournie par la CLI" }
-  fondations:     { lib: com.github.hephaistox/auto-core, version: "git 5bfb273fde50f6f5b6ba811926a2bd267d30b65f" }   # journal, langues, identifiants
+  fondations:     { lib: com.github.hephaistox/auto-core, version: "git fa091087612207cfc8e637750b34ac5962af4be6" }   # journal, langues, identifiants
   json:           { lib: metosin/jsonista, version: "1.0.2" }                 # Frequentation, ErreursJs
 
 # Bibliothèques des alias (développement, tests, CI)
