@@ -276,7 +276,7 @@ product "auto-web" {
   }
 
   feature FEAT-007 "Événements de sécurité" {
-    summary "Journal structuré de chaque événement, comptes en mémoire, alerte au-delà d'un seuil au plus une fois par heure"
+    summary "Journal structuré de chaque événement, utilisateur connecté compris, comptes en mémoire, alerte au-delà d'un seuil au plus une fois par heure ; refus enregistrés ; réception des violations de la politique de contenu"
     persona "Exploitant d'un site"
     value-proposition "Une alerte par attaque, qui dit la règle visée et la concentration des sources sans les nommer"
     priority must
@@ -286,7 +286,7 @@ product "auto-web" {
   }
 
   feature FEAT-008 "Fréquentation anonyme" {
-    summary "Comptes par jour des requêtes, temps, codes, consultations, provenances, robots et vigie, remis au stockage de l'application ; vue réservée par mot de passe"
+    summary "Comptes par jour des requêtes, temps, codes, consultations, provenances par page, robots, vigie et événements de sécurité par page ou point d'entrée, remis au stockage de l'application ; vue réservée par mot de passe"
     persona "Exploitant d'un site"
     value-proposition "La fréquentation sans traceur ni bandeau de consentement"
     priority must
@@ -335,7 +335,7 @@ product "auto-web" {
   }
 
   feature FEAT-012 "Outils copiés dans les sites" {
-    summary "Calcul de la preuve dans le navigateur (proof.js), audit d'accessibilité et de sobriété, preuve de bout en bout des erreurs JavaScript"
+    summary "Calcul de la preuve dans le navigateur (proof.js), remontée des erreurs JavaScript (errors.js), audit d'accessibilité et de sobriété, preuve de bout en bout des erreurs JavaScript"
     persona "Développeur d'un site Hephaistox"
     value-proposition "Les mesures du socle prises de la même façon partout, corrigées une fois"
     priority must

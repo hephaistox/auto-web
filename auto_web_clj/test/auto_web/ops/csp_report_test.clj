@@ -1,0 +1,93 @@
+(ns auto-web.ops.csp-report-test
+  (:require
+   [auto-web.ops.csp-report :as sut]
+   [clojure.test            :refer [deftest is testing]])
+  (:import (java.io ByteArrayInputStream)))
+
+(defn- post
+  "The handler's response to `body`, and the security events it recorded."
+  ([body] (post body {}))
+  ([body opts]
+   (let [events (atom [])
+         resp ((sut/handler
+                (assoc opts :event! (fn [kind _req detail] (swap! events conj [kind detail]))))
+               {:request-method :post
+                :uri "/csp-report"
+                :body (ByteArrayInputStream. (.getBytes ^String body "UTF-8"))})]
+     [resp @events])))
+
+(deftest violations-are-security-events-test
+  (testing "the report-uri format"
+    (is
+     (=
+      [{:status 204
+        :headers {}}
+       [[:csp-violation "script-src-elem inline /fr/index.html"]]]
+      (post
+       "{\"csp-report\":{\"document-uri\":\"https://hephaistox.fr/fr/index.html\",\"effective-directive\":\"script-src-elem\",\"blocked-uri\":\"inline\"}}"))))
+  (testing "the Reporting API format"
+    (is
+     (=
+      [[:csp-violation "img-src https://x.example /"]]
+      (second
+       (post
+        "[{\"type\":\"csp-violation\",\"body\":{\"effectiveDirective\":\"img-src\",\"blockedURL\":\"https://x.example/a.png\",\"documentURL\":\"https://hephaistox.fr/\"}}]")))))
+  (testing "anything else is refused, as an invalid input"
+    (is (= [{:status 400
+             :headers {}}
+            [[:invalid-input "csp-report"]]]
+           (post "{\"hello\":1}")))
+    (is (= 400 (:status (first (post "not json"))))))
+  (testing "a body longer than the maximum is not read"
+    (is (= 400
+           (:status (first (post "{\"csp-report\":{\"effective-directive\":\"img-src\"}}"
+                                 {:max-chars 10})))))))
+
+(deftest a-report-cannot-write-into-the-log-test
+  (let [[r] (sut/reports
+             (str "{\"csp-report\":{\"effective-directive\":\"img-src https://x.example\","
+                  "\"blocked-uri\":\"https://Evil.example/path?token=secret\\nFAKE LOG LINE\","
+                  "\"document-uri\":\"https://hephaistox.fr/fr/index.html?token=secret#x\"}}"))]
+    (is (= {:directive "img-src"
+            :blocked "https://evil.example"
+            :page "/fr/index.html"}
+           r)
+        "the directive's name, the site blocked, the page's path: no parameter, no free text"))
+  (is (= "inline" (sut/blocked-site "inline")))
+  (is (= "data" (sut/blocked-site "data:image/png;base64,AAAA")))
+  (is (nil? (sut/page-path (apply str "/" (repeat 500 "a")))))
+  (is (nil? (sut/page-path "/fr/<script>"))))
+
+(deftest reports-follow-a-closed-schema-test
+  (testing "a field the formats do not have refuses the report"
+    (is (nil? (sut/reports "{\"csp-report\":{\"effective-directive\":\"img-src\",\"extra\":1}}")))
+    (is (nil? (sut/reports "{\"csp-report\":{\"effective-directive\":\"img-src\"},\"extra\":1}")))
+    (is
+     (nil?
+      (sut/reports
+       "[{\"type\":\"csp-violation\",\"extra\":1,\"body\":{\"effectiveDirective\":\"img-src\"}}]"))))
+  (testing "a field of another type too"
+    (is (nil? (sut/reports "{\"csp-report\":\"x\"}")))
+    (is (nil? (sut/reports "{\"csp-report\":{\"effective-directive\":1}}")))
+    (is (nil? (sut/reports "{\"csp-report\":{\"line-number\":\"12\"}}")))
+    (is (nil? (sut/reports
+               (str "{\"csp-report\":{\"effective-directive\":\"img-src\",\"script-sample\":\""
+                    (apply str (repeat 5000 "a"))
+                    "\"}}")))
+        "a text too long"))
+  (testing "a report that names no directive is not one"
+    (is (nil? (sut/reports "{\"csp-report\":{}}"))))
+  (testing "what a browser really sends is read"
+    (is
+     (=
+      [{:directive "script-src-elem"
+        :blocked "inline"
+        :page "/fr/index.html"}]
+      (sut/reports
+       (str
+        "{\"csp-report\":{\"document-uri\":\"https://hephaistox.fr/fr/index.html\",\"referrer\":\"\","
+        "\"violated-directive\":\"script-src-elem\",\"effective-directive\":\"script-src-elem\","
+        "\"original-policy\":\"default-src 'self'\",\"disposition\":\"enforce\","
+        "\"blocked-uri\":\"inline\",\"line-number\":12,\"column-number\":3,"
+        "\"source-file\":\"https://hephaistox.fr/fr/index.html\",\"status-code\":200,"
+        "\"script-sample\":\"\"}}"))))))

@@ -15,5 +15,5 @@
          set)))
 
 (deftest delivered-resources-test
-  (is (= #{"auto_web/js/proof.js"} (resource-files))
-      "Only the proof of work script: no journal configuration, no test file, no unused asset"))
+  (is (= #{"auto_web/js/proof.js" "auto_web/js/errors.js"} (resource-files))
+      "Only the scripts the sites copy: no journal configuration, no test file, no unused asset"))

@@ -81,6 +81,9 @@
      (table "Pages consultées par jour" ["Jour" "Consultations"] by-day)
      (table "Pages consultées" ["Page" "Consultations"] (take 50 (totals counts "view")))
      (table "Sites d'origine" ["Domaine" "Consultations"] (take 50 (totals counts "referrer")))
+     (table "Sites d'origine par page"
+            ["Page ← domaine" "Consultations"]
+            (take 80 (totals counts "referrer-page")))
      (table "Robots" ["Page ou point d'entrée" "Requêtes"] (take 50 (totals counts "bot")))
      (table "Vigie (surveillance de l'exploitant)"
             ["Page ou point d'entrée" "Requêtes"]
@@ -93,6 +96,9 @@
             (take 80 (totals counts "status")))
      (table "Erreurs JavaScript" ["Page — message" "Fois"] (take 50 (totals counts "js-error")))
      (table "Événements de sécurité" ["Sorte" "Événements"] (take 50 (totals counts "security")))
+     (table "Événements de sécurité par page ou point d'entrée"
+            ["Page ou point d'entrée — sorte" "Événements"]
+            (take 80 (totals counts "security-entry")))
      "</body></html>")))
 
 (defn counts-json
@@ -105,27 +111,36 @@
                                                 "name" n
                                                 "count" c}))}))
 
+(def default-days
+  "The period of the view: `:default` when `?days=` is not given, at most `:max` days."
+  {:default 30
+   :max 366})
+
 (defn days-asked
-  "The period `?days=` asks for, 1 to 366, 30 by default."
-  [query-string]
-  (-> (or (some->> query-string
-                   (re-find #"(?:^|&)days=(\d{1,3})(?:&|$)")
-                   second
-                   parse-long)
-          30)
-      (max 1)
-      (min 366)))
+  "The period `?days=` asks for, 1 to `:max`, `:default` when not given ([[default-days]] unless given)."
+  ([query-string] (days-asked query-string default-days))
+  ([query-string days]
+   (let [{:keys [default max]} (merge default-days days)]
+     (-> (or (some->> query-string
+                      (re-find #"(?:^|&)days=(\d{1,4})(?:&|$)")
+                      second
+                      parse-long)
+             default)
+         (clojure.core/max 1)
+         (min max)))))
 
 (defn handler
-  "The view. `:password` `(fn [])` the expected password, nil: no view; `:counts` `(fn [days])` the counts of
-  the last `days` days; `:on-bad-password` `(fn [req])`; `:realm`, the name the browser's prompt shows."
-  [{:keys [password counts on-bad-password realm]}]
+  "The view. `:password` `(fn [])` the expected password, nil: no view, the site's `:not-found` `(fn [req])`
+  answers, in the visitor's language (socle REQ-LAN-006), a bare 404 by default; `:counts` `(fn [days])` the
+  counts of the last `days` days; `:days` the period, see [[default-days]]; `:on-bad-password` `(fn [req])`;
+  `:realm`, the name the browser's prompt shows."
+  [{:keys [password counts on-bad-password realm not-found days]
+    :or {not-found (constantly {:status 404
+                                :headers {}})}}]
   (fn [req]
     (let [expected (password)]
       (cond
-        (str/blank? expected) {:status 404
-                               :headers {"Content-Type" "text/plain; charset=utf-8"}
-                               :body "Not found"}
+        (str/blank? expected) (not-found req)
         (not (authorized? req expected))
         (do (when (and on-bad-password (get-in req [:headers "authorization"]))
               (on-bad-password req))
@@ -135,7 +150,7 @@
                        "Content-Type" "text/plain; charset=utf-8"
                        "Cache-Control" "no-store"}
              :body "Authentication required"})
-        :else (let [days (days-asked (:query-string req))
+        :else (let [days (days-asked (:query-string req) days)
                     json? (re-find #"(?:^|&)format=json(?:&|$)" (str (:query-string req)))]
                 {:status 200
                  :headers {"Content-Type"

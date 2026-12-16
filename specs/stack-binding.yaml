@@ -12,7 +12,7 @@ conventions:
     outils: "auto_web_clj/resources/auto_web/js, tools"   # conteneur OutilsCopies
   namespaces:                        # composant de l'architecture → espaces de noms
     Limites: auto-web.middleware.rate-limits
-    EvenementsDeSecurite: auto-web.ops.security-events
+    EvenementsDeSecurite: auto-web.ops.security-events, auto-web.ops.csp-report
     Frequentation: auto-web.ops.stats, auto-web.ops.stats-view
     ErreursJs: auto-web.ops.js-errors
     SurveillanceDeLaVigie: auto-web.ops.vigie
@@ -23,6 +23,7 @@ conventions:
     Stockage: auto-web.local-storage
     PreuveNavigateur: auto_web_clj/resources/auto_web/js/proof.js
     Audit: tools/audit.mjs
+    RemonteeDesErreurs: auto_web_clj/resources/auto_web/js/errors.js
     PreuveDeBoutEnBout: tools/js-error-e2e.mjs
   distribution:
     consommation: "git :git/sha et :deps/root (auto_web_clj, auto_web_cljc, auto_web_cljs) dans le deps.edn de chaque site (com.github.hephaistox/auto-web-…)"

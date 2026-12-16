@@ -104,3 +104,45 @@
         text (sut/message thresholds :honeypot (get-in st [:events :honeypot]))]
     (is (re-find #"POST /contact : 2" text))
     (is (not (re-find #"sans précision" text)))))
+
+(deftest the-signed-in-user-and-the-event-hook-test
+  (let [seen (atom [])
+        t (sut/tracker {:thresholds thresholds
+                        :user-fn :user-id
+                        :on-event! (fn [kind req] (swap! seen conj [kind (:uri req)]))})]
+    (sut/event! t
+                :honeypot
+                {:remote-addr "10.0.0.1"
+                 :uri "/contact"
+                 :user-id "u-42"})
+    (is (= [[:honeypot "/contact"]] @seen) "the hook is called with the kind and the request")
+    (is (= 1 (sut/event-count t :honeypot))))
+  (let [t (sut/tracker {:thresholds thresholds
+                        :on-event! (fn [_ _] (throw (ex-info "storage down" {})))})]
+    (sut/event! t :honeypot {:uri "/"})
+    (is (= 1 (sut/event-count t :honeypot)) "a failing hook never loses the event")))
+
+(deftest a-kind-without-threshold-is-counted-never-alerted-test
+  (let [alerts (atom 0)
+        t (sut/tracker {:thresholds thresholds
+                        :clock (constantly 1000)
+                        :alert! (fn [_ _] (swap! alerts inc))})]
+    (dotimes [_ 50] (sut/event! t :rejected-request {:uri "/"}))
+    (Thread/sleep 100)
+    (is (= 50 (sut/event-count t :rejected-request)))
+    (is (zero? @alerts))))
+
+(deftest generic-refusals-are-events-test
+  (let [t (sut/tracker {:thresholds {}})
+        respond (fn [status]
+                  ((sut/wrap-security-events (fn [_] {:status status})
+                                             t
+                                             (merge sut/default-refusals sut/generic-refusals))
+                   {:uri "/"}))]
+    (run! respond [400 401 403 404 200])
+    (is (= [1 1 1]
+           (map #(sut/event-count t %) [:rejected-request :authentication-failure :access-refused]))
+        "400, 401 and 403 when the site asks; a 404 or a 200 is no event"))
+  (let [t (sut/tracker {:thresholds {}})]
+    ((sut/wrap-security-events (fn [_] {:status 403}) t) {:uri "/"})
+    (is (zero? (sut/event-count t :access-refused)) "by default, only the oversized requests")))
