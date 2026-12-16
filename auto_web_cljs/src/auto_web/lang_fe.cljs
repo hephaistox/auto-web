@@ -6,8 +6,7 @@
 (def default-lang "The language when nothing tells which one to show: french, as auto-core." :fr)
 
 (defn server-lang
-  "The language the server wrote in the page's `lang` meta ([[auto-web.page.builder/all-pages-metas]]), `nil`
-  if none."
+  "The language the server wrote in the page's `lang` meta, `nil` if none."
   []
   (some-> (.querySelector js/document "meta[name=lang]")
           (.getAttribute "content")

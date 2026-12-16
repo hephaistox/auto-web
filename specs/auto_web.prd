@@ -5,9 +5,9 @@
 product "auto-web" {
 
   vision "auto-web rassemble ce dont un site ou une application web Hephaistox a besoin et qui ne dépend pas de son
-          métier : se protéger des abus, se faire surveiller par son exploitant sans suivre ses visiteurs, parler la
-          langue du visiteur, et construire ses pages avec des composants communs. Écrit une fois, il épargne à chaque
-          site de réécrire, différemment et moins bien, les exigences du socle."
+          métier : se protéger des abus, se faire surveiller par son exploitant sans suivre ses visiteurs, et parler la
+          langue du visiteur. Écrit une fois, il épargne à chaque site de réécrire, différemment et moins bien, les
+          exigences du socle."
 
   problem {
     situation "Hephaistox publie un site vitrine (landing), des démonstrateurs (auto-sim) et des applications clientes.
@@ -17,15 +17,15 @@ product "auto-web" {
     complication "Ces mécanismes sont délicats (adresse réelle derrière un relais, preuve de calcul, comparaison en temps
                   constant, aucune donnée personnelle) et identiques d'un site à l'autre. Réécrits dans chaque site, ils
                   divergent, et une faille corrigée dans l'un reste ouverte dans les autres."
-    question "Comment donner à chaque site Hephaistox, une seule fois et testés, les mécanismes web du socle et les
-              briques de page communes, en laissant au site son stockage, ses e-mails et ses réglages ?"
+    question "Comment donner à chaque site Hephaistox, une seule fois et testés, les mécanismes web du socle, en
+              laissant au site son stockage, ses e-mails et ses réglages ?"
   }
 
   non-goals {
     "Tenir une base de données ou un serveur d'e-mail — l'application garde ses services (stockage, e-mail, horloge) et les donne à auto-web"
     "Fournir les fonctions de base indépendantes du web (journal, validation, traduction, environnement) — elles relèvent d'auto-core"
     "Imposer un cadre d'application (routage, rendu, état) — auto-web offre des briques que le site assemble"
-    "Fournir un système de design complet — les composants sont des briques simples sur W3.CSS, à prendre à la carte"
+    "Fournir des composants d'interface ou construire les pages — chaque site a les siens, conformes au socle"
     "Suivre les visiteurs — aucune mesure ne garde d'identifiant, d'adresse ou de cookie de suivi"
     "S'engager à soutenir les projets extérieurs — tolérés, sans garantie de support ni de stabilité d'API"
   }
@@ -67,12 +67,10 @@ product "auto-web" {
   persona "Développeur d'une application dans le navigateur" {
     role "Développeur d'un démonstrateur ou d'une application ClojureScript (auto-sim, futures applications React)"
     goals {
-      "Construire une interface avec des composants communs"
       "Garder les préférences du visiteur dans son navigateur"
       "Afficher l'application dans la langue du visiteur"
     }
     frustrations {
-      "Un composant qui plante quand on omet une option"
       "Une langue choisie qui n'est pas gardée"
     }
     context "ClojureScript, shadow-cljs, React ; build étanche chez son projet"
@@ -151,18 +149,18 @@ product "auto-web" {
     }
   }
 
-  job "Construire des pages avec des briques communes" {
+  job "Garder les préférences du visiteur dans son navigateur" {
     persona "Développeur d'une application dans le navigateur"
-    statement "Quand je construis une page ou une interface,
-               je veux des composants et des métadonnées prêts à l'emploi, rendus côté serveur ou navigateur,
-               afin de ne pas réécrire images, listes, menus et balises de référencement."
+    statement "Quand je construis une application dans le navigateur,
+               je veux garder les préférences du visiteur d'une visite à l'autre,
+               afin de ne pas les lui redemander."
     type functional
     importance nice-to-have
-    satisfaction underserved
+    satisfaction adequately-served
     desired-outcomes {
-      "Minimiser le nombre de composants qui échouent quand une option est omise" {
+      "Minimiser les préférences perdues entre deux visites" {
         importance medium
-        current-satisfaction low
+        current-satisfaction high
       }
     }
   }
@@ -208,53 +206,6 @@ product "auto-web" {
   // Fonctionnalités
   // ---------------------------------------------------------------------------
 
-  feature FEAT-001 "Composants d'interface" {
-    summary "Composants hiccup simples sur W3.CSS (lien, bouton, badge, image, icône, liste, barre, menu, sélecteur, mode sombre, barre des langues, carte de personne), rendus côté serveur ou navigateur"
-    persona "Développeur d'une application dans le navigateur"
-    value-proposition "Des briques communes, à la carte, qui ne demandent aucune bibliothèque de rendu"
-    priority could
-    status delivered
-    addresses "Construire des pages avec des briques communes"
-    advances "Socle web écrit une fois"
-    non-goals {
-      "Gérer l'état d'une application — les composants sont des fonctions pures qui rendent du hiccup"
-    }
-    stories {
-      US-001 "En tant que développeur, je veux afficher images, listes, menus et boutons par un appel,
-              afin de construire une page sans réécrire ces éléments." {
-        acceptance-criteria {
-          AC-001-01 "Chaque composant rend du hiccup identique en Clojure et en ClojureScript"
-          AC-001-02 "Chaque composant s'appelle avec ou sans map d'options"
-          AC-001-03 "Les options de l'appelant s'ajoutent à celles du composant sans les effacer"
-          AC-001-04 "Une image sans adresse affiche l'image « non définie »"
-        }
-      }
-    }
-  }
-
-  feature FEAT-002 "Construction de page" {
-    summary "Métadonnées de toute page, de référencement et de partage, liens de feuilles de style et de scripts, jeton anti-falsification"
-    persona "Développeur d'un site Hephaistox"
-    value-proposition "Des balises correctes pour les navigateurs, les moteurs et les réseaux sociaux, sans les connaître par cœur"
-    priority should
-    status delivered
-    addresses "Construire des pages avec des briques communes"
-    advances "Socle web écrit une fois"
-    non-goals {
-      "Produire du JavaScript en ligne — la politique de sécurité du contenu du socle l'interdit"
-    }
-    stories {
-      US-002 "En tant que développeur, je veux produire les métadonnées d'une page publique,
-              afin qu'elle soit bien référencée et bien partagée." {
-        acceptance-criteria {
-          AC-002-01 "Toute page a un titre, une langue, un type et une icône"
-          AC-002-02 "Une page publique a un auteur, une description, une image et son adresse en Open Graph"
-          AC-002-03 "Aucune balise produite ne contient de JavaScript en ligne"
-        }
-      }
-    }
-  }
-
   feature FEAT-003 "Langue du visiteur" {
     summary "Choix de la langue d'une requête (choix explicite, cookie, navigateur, domaine) parmi celles du site, gardée dans un cookie ; langue de la page dans le navigateur ; traduction par clé"
     persona "Développeur d'un site Hephaistox"
@@ -285,7 +236,7 @@ product "auto-web" {
     value-proposition "Garder des préférences d'une visite à l'autre sans serveur"
     priority should
     status delivered
-    addresses "Construire des pages avec des briques communes"
+    addresses "Garder les préférences du visiteur dans son navigateur"
     advances "Socle web écrit une fois"
   }
 
@@ -415,7 +366,7 @@ product "auto-web" {
   constraint "Socle commun et socle web" {
     statement "auto-web réalise pour les sites les exigences du socle qu'il couvre (landing/socle/socle_commun.sysreq, socle_web.sysreq) ; il ne produit rien qui les contredise, comme du JavaScript en ligne ou un cookie sans Secure ni SameSite"
     source organizational
-    constrains "FEAT-001", "FEAT-002", "FEAT-003", "FEAT-006", "FEAT-007", "FEAT-008", "FEAT-009", "FEAT-010", "FEAT-011", "FEAT-012"
+    constrains "FEAT-003", "FEAT-006", "FEAT-007", "FEAT-008", "FEAT-009", "FEAT-010", "FEAT-011", "FEAT-012"
   }
 
   constraint "Services donnés par l'application" {
@@ -427,22 +378,21 @@ product "auto-web" {
   constraint "Trois sous-projets" {
     statement "auto-web se consomme en trois sous-projets : serveur (auto_web_clj), partagé (auto_web_cljc), navigateur (auto_web_cljs)"
     source technical
-    constrains "FEAT-001", "FEAT-002", "FEAT-003", "FEAT-004", "FEAT-005", "FEAT-006"
+    constrains "FEAT-003", "FEAT-004", "FEAT-005", "FEAT-006"
   }
 
   constraint "Licence EPL-2.0" {
     statement "auto-web est distribué sous licence Eclipse Public License 2.0 (LICENSE.md)"
     source contractual
-    constrains "FEAT-001", "FEAT-002", "FEAT-003", "FEAT-004", "FEAT-005", "FEAT-006", "FEAT-007", "FEAT-008", "FEAT-009", "FEAT-010", "FEAT-011", "FEAT-012"
+    constrains "FEAT-003", "FEAT-004", "FEAT-005", "FEAT-006", "FEAT-007", "FEAT-008", "FEAT-009", "FEAT-010", "FEAT-011", "FEAT-012"
   }
 
   open-question "Composants que personne n'utilise" {
-    question "Faut-il garder les composants, la langue et la construction de page, qu'aucun projet du monorepo n'utilise ?"
-    context "Seule la landing utilise auto-web (exploitation, limites de débit) ; auto-sim utilise merge-opts et le stockage local. Décision : on les garde et on les répare — ils serviront aux démonstrateurs et aux futures applications React ; on retire seulement ce qui contredit le socle (JavaScript en ligne)."
+    question "Faut-il garder les composants d'interface et la construction de page, qu'aucun site n'utilise ?"
+    context "La landing utilise l'exploitation et les limites de débit d'auto-web, et a ses propres pages et composants, conformes au socle ; auto-sim utilise le stockage local. Décision : auto-web ne fournit ni composants ni construction de page ; un site qui en a besoin les écrit, conformes au socle (accessibilité, aucun style ni script en ligne)."
     owner "Anthony Caumond"
     deadline 2026-12-31
     status resolved
-    blocks "FEAT-001", "FEAT-002", "FEAT-003"
   }
 
   open-question "Dépendances qu'auto-web n'utilise pas" {
@@ -472,8 +422,6 @@ product "auto-web" {
     theme "Ce que fait le code de main au commit b0cf9c9"
     status shipped
     includes {
-      "FEAT-001"
-      "FEAT-002"
       "FEAT-003"
       "FEAT-004"
       "FEAT-005"

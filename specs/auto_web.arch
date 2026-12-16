@@ -5,10 +5,9 @@
 // directement.
 // Trois conteneurs de code, un par sous-projet : Serveur (auto_web_clj), Partage (auto_web_cljc), Navigateur
 // (auto_web_cljs), et les outils que les sites copient (proof.js, audit, preuve de bout en bout).
-// Aucun composant du Partage n'appelle le Serveur, à une exception près : la barre des langues rendue côté serveur
-// fabrique des liens, sans appel au Serveur.
+// Aucun composant du Partage n'appelle le Serveur.
 
-architecture AutoWebArchitecture :: "Mécanismes web du socle et briques de page communes aux sites Hephaistox" {
+architecture AutoWebArchitecture :: "Mécanismes web du socle communs aux sites Hephaistox" {
   requirements-source "auto_web.sysreq"
 
   // ===========================================================================
@@ -27,8 +26,6 @@ architecture AutoWebArchitecture :: "Mécanismes web du socle et briques de page
     consumes EtatDeSante
     consumes GestionDesErreurs
     consumes LangueDeLaRequete
-    consumes Composants
-    consumes ConstructionDePage
     consumes Langue
     consumes StockageLocal
   }
@@ -48,7 +45,6 @@ architecture AutoWebArchitecture :: "Mécanismes web du socle et briques de page
     typedef Requete = string              // requête ring (map)
     typedef Reponse = string              // réponse ring (map)
     typedef Traitement = string           // fonction ring requête → réponse
-    typedef Hiccup = string               // vecteur hiccup
     typedef IdDeLangue = string           // mot-clé : :fr, :en…
 
     enum EtatDUnService {
@@ -139,17 +135,6 @@ architecture AutoWebArchitecture :: "Mécanismes web du socle et briques de page
     // -------------------------------------------------------------------------
     // Interfaces du Partage et du Navigateur
     // -------------------------------------------------------------------------
-    interface Composants satisfies [REQ-CMP-001, REQ-CMP-002, REQ-CMP-003, REQ-CMP-004, REQ-CMP-005, REQ-CMP-006, REQ-CMP-007, REQ-CMP-008, REQ-CMP-009, REQ-CMP-010, REQ-CMP-011, REQ-CMP-012, REQ-CMP-013, REQ-CMP-014, REQ-CMP-015, REQ-CMP-016, REQ-CMP-017, REQ-CMP-018, REQ-CMP-019, REQ-CMP-020, REQ-CMP-021, REQ-CMP-022, REQ-CMP-023, REQ-CMP-025, REQ-LNG-010, REQ-LNG-011, REQ-NFR-008] {
-      safe composant(1: optional map<string, string> options, 2: required list<string> arguments) returns Hiccup
-        :: "Une fonction par composant ; la map d'options est facultative"
-    }
-
-    interface ConstructionDePage satisfies [REQ-PAG-001, REQ-PAG-002, REQ-PAG-003, REQ-PAG-004, REQ-PAG-005, REQ-PAG-006, REQ-PAG-008, REQ-NFR-008] {
-      safe metadonnees(1: required string titre, 2: optional string icone, 3: required IdDeLangue langue) returns list<Hiccup>
-      safe lienDeFeuilleDeStyle(1: required string adresse) returns Hiccup
-      safe lienDeScript(1: required string adresse) returns Hiccup
-    }
-
     interface Langue satisfies [REQ-LNG-001, REQ-LNG-002, REQ-LNG-003, REQ-LNG-004, REQ-LNG-005, REQ-LNG-012] {
       safe traduire(1: required map<string, string> dictionnaire, 2: required IdDeLangue langue, 3: required string cle) returns string
       safe langueAcceptee(1: required string acceptLanguage, 2: required set<IdDeLangue> langues) returns IdDeLangue
@@ -157,7 +142,7 @@ architecture AutoWebArchitecture :: "Mécanismes web du socle et briques de page
         :: "Navigateur seulement"
     }
 
-    interface StockageLocal satisfies [REQ-STO-001, REQ-STO-002, REQ-STO-003, REQ-CMP-024] {
+    interface StockageLocal satisfies [REQ-STO-001, REQ-STO-002, REQ-STO-003] {
       oneway enregistrer(1: required string cle, 2: required string valeur) returns void
       safe relire(1: required string cle) returns string
       oneway retirer(1: required string cle) returns void
@@ -168,7 +153,7 @@ architecture AutoWebArchitecture :: "Mécanismes web du socle et briques de page
     // -------------------------------------------------------------------------
     container Serveur :: "Sous-projet auto_web_clj : middlewares et exploitation, dans le serveur du site"
         technology "Clojure (JVM), ring, jsonista"
-        satisfies [REQ-NFR-003, REQ-NFR-004, REQ-NFR-005] {
+        satisfies [REQ-NFR-003, REQ-NFR-004, REQ-NFR-005, REQ-NFR-008] {
 
       component Limites :: "Règles, comptes, ralentissement, défis et preuves (auto-web.middleware.rate-limits)"
           satisfies [REQ-LIM-001, REQ-LIM-002, REQ-LIM-003, REQ-LIM-004, REQ-LIM-005, REQ-LIM-006, REQ-LIM-007,
@@ -220,23 +205,10 @@ architecture AutoWebArchitecture :: "Mécanismes web du socle et briques de page
       }
     }
 
-    container Partage :: "Sous-projet auto_web_cljc : composants, page et langue, identiques côté serveur et navigateur"
-        technology "Clojure et ClojureScript (cljc), hiccup, W3.CSS, Font Awesome"
-        satisfies [REQ-NFR-007, REQ-NFR-008] {
+    container Partage :: "Sous-projet auto_web_cljc : langue, identique côté serveur et navigateur"
+        technology "Clojure et ClojureScript (cljc)"
+        satisfies [REQ-NFR-007] {
 
-      component BibliothequeDeComposants :: "Composants et carte de personne (auto-web.components.*, auto-web.assembled.*)"
-          satisfies [REQ-CMP-001, REQ-CMP-002, REQ-CMP-003, REQ-CMP-004, REQ-CMP-005, REQ-CMP-006, REQ-CMP-007,
-                     REQ-CMP-008, REQ-CMP-009, REQ-CMP-010, REQ-CMP-011, REQ-CMP-012, REQ-CMP-013, REQ-CMP-014,
-                     REQ-CMP-015, REQ-CMP-016, REQ-CMP-017, REQ-CMP-018, REQ-CMP-019, REQ-CMP-020, REQ-CMP-021,
-                     REQ-CMP-022, REQ-CMP-023, REQ-CMP-025, REQ-LNG-010, REQ-LNG-011] {
-        provides Composants
-        requires StockageLocal
-        requires JournalEtLangues
-      }
-      component Page :: "Métadonnées, feuilles de style, scripts, jeton (auto-web.page.*)"
-          satisfies [REQ-PAG-001, REQ-PAG-002, REQ-PAG-003, REQ-PAG-004, REQ-PAG-005, REQ-PAG-006, REQ-PAG-008] {
-        provides ConstructionDePage
-      }
       component Langues :: "Traduction et langues acceptées (auto-web.lang) ; langue de la page (auto-web.lang-fe)"
           satisfies [REQ-LNG-001, REQ-LNG-002, REQ-LNG-003, REQ-LNG-004, REQ-LNG-005, REQ-LNG-012] {
         provides Langue
@@ -245,10 +217,10 @@ architecture AutoWebArchitecture :: "Mécanismes web du socle et briques de page
       }
     }
 
-    container Navigateur :: "Sous-projet auto_web_cljs : stockage local et manipulations du DOM"
+    container Navigateur :: "Sous-projet auto_web_cljs : stockage local du navigateur"
         technology "ClojureScript" {
-      component Stockage :: "Stockage local et visibilité (auto-web.local-storage, auto-web.styling)"
-          satisfies [REQ-STO-001, REQ-STO-002, REQ-STO-003, REQ-CMP-024] {
+      component Stockage :: "Stockage local (auto-web.local-storage)"
+          satisfies [REQ-STO-001, REQ-STO-002, REQ-STO-003] {
         provides StockageLocal
       }
     }
@@ -281,8 +253,6 @@ architecture AutoWebArchitecture :: "Mécanismes web du socle et briques de page
     connect SiteHephaistox -> Sante.EtatDeSante over "Appel de fonction" sync
     connect SiteHephaistox -> Erreurs.GestionDesErreurs over "Appel de fonction" sync
     connect SiteHephaistox -> LangueServeur.LangueDeLaRequete over "Appel de fonction" sync
-    connect SiteHephaistox -> BibliothequeDeComposants.Composants over "Appel de fonction" sync
-    connect SiteHephaistox -> Page.ConstructionDePage over "Appel de fonction" sync
     connect SiteHephaistox -> Langues.Langue over "Appel de fonction" sync
     connect SiteHephaistox -> Stockage.StockageLocal over "Appel de fonction" sync
 
@@ -290,7 +260,6 @@ architecture AutoWebArchitecture :: "Mécanismes web du socle et briques de page
     connect SurveillanceDeLaVigie.LimitationDeDebit -> Limites.LimitationDeDebit over "Appel de fonction" sync :: "Limites propres à la vigie"
     connect ErreursJs.MesureDeFrequentation -> Frequentation.MesureDeFrequentation over "Appel de fonction" sync :: "Jour UTC, robots, plafond des noms"
     connect LangueServeur.Langue -> Langues.Langue over "Appel de fonction" sync
-    connect BibliothequeDeComposants.StockageLocal -> Stockage.StockageLocal over "Appel de fonction" sync :: "Barre des langues dans le navigateur"
     connect Langues.StockageLocal -> Stockage.StockageLocal over "Appel de fonction" sync
 
     connect EvenementsDeSecurite.ServicesDuSite -> SiteHephaistox.ServicesDuSite over "Appel de fonction" async :: "Alerte sur un fil séparé"
@@ -302,7 +271,6 @@ architecture AutoWebArchitecture :: "Mécanismes web du socle et briques de page
     connect EvenementsDeSecurite.JournalEtLangues -> AutoCore.JournalEtLangues over "Appel de fonction" sync
     connect Frequentation.JournalEtLangues -> AutoCore.JournalEtLangues over "Appel de fonction" sync
     connect Erreurs.JournalEtLangues -> AutoCore.JournalEtLangues over "Appel de fonction" sync
-    connect BibliothequeDeComposants.JournalEtLangues -> AutoCore.JournalEtLangues over "Appel de fonction" sync :: "Identifiants des clés React"
     connect Langues.JournalEtLangues -> AutoCore.JournalEtLangues over "Appel de fonction" sync :: "Langues d'auto-core"
 
     connect PreuveNavigateur.LimitationDeDebit -> Limites.LimitationDeDebit over "HTTP" sync :: "428 puis X-Proof"

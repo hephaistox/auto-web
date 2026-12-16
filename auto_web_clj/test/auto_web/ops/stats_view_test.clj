@@ -39,3 +39,11 @@
   (is (= 30 (sut/days-asked nil)))
   (is (= 1 (sut/days-asked "days=0")))
   (is (= 366 (sut/days-asked "days=999"))))
+
+(deftest no-inline-script-nor-style-test
+  (let [html (sut/page {["2026-12-08" "view" "/a"] 3
+                        ["2026-12-08" "js-error" "/a — <script>alert(1)</script>"] 1}
+                       2)]
+    (is (not (re-find #"(?i)<script" html)) "no script element, even from a counted message")
+    (is (not (re-find #"(?i)\son[a-z]+\s*=" html)) "no event handler attribute")
+    (is (not (re-find #"(?i)\sstyle\s*=" html)) "no style attribute")))
