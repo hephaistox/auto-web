@@ -72,7 +72,7 @@
          :base-lang)))
 
 (defn preferred-lang
-  "The language served to a visitor arriving at an address that names none (socle REQ-LAN-001): `chosen`,
+  "The language served to a visitor arriving at an address that names none (socle:REQ-LAN-001): `chosen`,
   the language the visitor chose before, when it is one of `possible-langs`; else the first of them the browser
   accepts (`accept-language`, the header's string); else `default`."
   [chosen accept-language possible-langs default]
@@ -82,7 +82,7 @@
 
 (defn choice-kept?
   "Whether a visitor choosing `lang` has it kept in the `lang` cookie: only when it is a language of
-  `possible-langs` and not the one the visitor gets without choosing (socle REQ-TRC-003, REQ-LAN-001)."
+  `possible-langs` and not the one the visitor gets without choosing (socle:REQ-TRC-003, socle:REQ-LAN-001)."
   [lang accept-language possible-langs default]
   (and (contains? (set possible-langs) lang)
        (not= lang (preferred-lang nil accept-language possible-langs default))))
@@ -124,6 +124,6 @@
 
 (defn lang-versions
   "The path of each language version of the page at `path`, `{:en \"/en/about\" :fr \"/fr/about\"}`, for the
-  links between them (`hreflang`) and the reference address of each (socle REQ-REF-001, REQ-REF-006)."
+  links between them (`hreflang`) and the reference address of each (socle:REQ-REF-001, socle:REQ-REF-006)."
   [path possible-langs]
   (into (sorted-map) (map (fn [l] [l (lang-path path l possible-langs)])) possible-langs))

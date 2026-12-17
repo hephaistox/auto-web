@@ -1,5 +1,5 @@
 (ns auto-web.ops.js-errors
-  "The operator is told of the JavaScript errors the visitors' browsers report (socle REQ-JRW-005):
+  "The operator is told of the JavaScript errors the visitors' browsers report (socle:REQ-JRW-005):
 
   - a **new error** — a page + message not yet seen today (UTC) — is told once, so at most once per error
     and per day; one already counted today by the application's storage (before a restart) is not new;

@@ -1,12 +1,12 @@
 #!/usr/bin/env bb
-;; `bb vulns`: fail when a dependency has a known vulnerability (socle REQ-SEC-014, REQ-MAJ-004).
+;; `bb vulns`: fail when a dependency has a known vulnerability (socle:REQ-SEC-014, socle:REQ-MAJ-004).
 ;;
 ;; - Clojure: every Maven dependency, transitive, that auto-web hands to the sites (its sub-projects, the
 ;;   `:deps` of deps.edn), of every alias (ClojureScript, tests, tools) and of the bb tooling of bb.edn, is
 ;;   looked up in OSV.dev, which gathers the GitHub, NVD and ecosystem advisories; public, no token needed. A
 ;;   vulnerability in what the sites receive fails; one in a tool, never delivered, is reported as a warning, to
 ;;   be fixed by the next upgrade. A refused or failed request is tried again, 5 times in all, 5 s more apart
-;;   each time (socle REQ-CHD-011).
+;;   each time (socle:REQ-CHD-011).
 ;; - npm: `npm audit`, over every package of package-lock.json.
 ;;
 ;; An advisory accepted after review goes in vulns-ignore.edn, with its reason: it is then reported, not

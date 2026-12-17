@@ -1,6 +1,5 @@
 // auto-web — Fiche produit
-// La landing utilise les modules d'exploitation et les limites de débit, auto-sim utilise merge-opts et le stockage
-// local.
+// La landing utilise les modules d'exploitation et les limites de débit, auto-sim utilise le stockage local.
 
 product "auto-web" {
 
@@ -391,27 +390,30 @@ product "auto-web" {
 
   open-question "Composants que personne n'utilise" {
     question "Faut-il garder les composants d'interface et la construction de page, qu'aucun site n'utilise ?"
-    context "La landing utilise l'exploitation et les limites de débit d'auto-web, et a ses propres pages et composants, conformes au socle ; auto-sim utilise le stockage local. Décision : auto-web ne fournit ni composants ni construction de page ; un site qui en a besoin les écrit, conformes au socle (accessibilité, aucun style ni script en ligne)."
+    context "La landing utilise l'exploitation et les limites de débit d'auto-web, et a ses propres pages et composants, conformes au socle ; auto-sim utilise le stockage local."
     owner "Anthony Caumond"
     deadline 2026-12-31
     status resolved
+    resolution "auto-web ne fournit ni composants ni construction de page ; un site qui en a besoin les écrit, conformes au socle (accessibilité, aucun style ni script en ligne)."
   }
 
   open-question "Dépendances qu'auto-web n'utilise pas" {
     question "Faut-il retirer les dépendances déclarées qu'aucun code d'auto-web n'utilise ?"
-    context "http-kit, ring, reitit, muuntaja, mount, sente, re-frame… ne servent à aucun code d'auto-web. Décision : auto-web ne déclare que ce que son code utilise à l'exécution, et le compilateur ClojureScript reste un outil de développement ; chaque site déclare lui-même les bibliothèques qu'il utilise."
+    context "http-kit, ring, reitit, muuntaja, mount, sente, re-frame… ne servent à aucun code d'auto-web."
     owner "Anthony Caumond"
     deadline 2026-12-31
     status resolved
+    resolution "auto-web ne déclare que ce que son code utilise à l'exécution, et le compilateur ClojureScript reste un outil de développement ; chaque site déclare lui-même les bibliothèques qu'il utilise."
   }
 
   open-question "Langue par défaut" {
     question "Quelle langue afficher quand rien ne dit laquelle ?"
-    context "Le traducteur d'auto-core prend le français. Décision : le français partout, comme auto-core ; le serveur reste libre de donner la sienne."
+    context "Le traducteur d'auto-core prend le français."
     owner "Anthony Caumond"
     deadline 2026-12-31
     status resolved
     blocks "FEAT-003"
+    resolution "Le français partout, comme auto-core ; le serveur reste libre de donner la sienne."
   }
 
   // ---------------------------------------------------------------------------
@@ -420,7 +422,7 @@ product "auto-web" {
 
   release "R0 — Existant" {
     target-date "2026-12-15"
-    theme "Ce que fait le code de main au commit b0cf9c9"
+    theme "Ce que fait le code de main à cette date"
     status shipped
     includes {
       "FEAT-003"

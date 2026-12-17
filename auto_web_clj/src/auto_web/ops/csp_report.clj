@@ -1,13 +1,13 @@
 (ns auto-web.ops.csp-report
-  "Where browsers send the violations of the Content-Security-Policy (socle REQ-JRW-002).
+  "Where browsers send the violations of the Content-Security-Policy (socle:REQ-JRW-002).
 
-  A report is written by the browser but anyone can forge one. It is read against a closed schema (socle
-  REQ-SEC-004): a field the formats do not have, or of another type, refuses the whole report. What is kept of
-  it for the log is not its content (socle REQ-JRN-004): the name of the directive, the site of what was
+  A report is written by the browser but anyone can forge one. It is read against a closed schema (
+  socle:REQ-SEC-004): a field the formats do not have, or of another type, refuses the whole report. What is kept of
+  it for the log is not its content (socle:REQ-JRN-004): the name of the directive, the site of what was
   blocked and the path of the page, each cut to a closed list of characters.
 
   The site routes `POST` on its report address (the `report-uri` and `report-to` of its policy) to
-  [[handler]], behind its rate limits (socle REQ-SEC-007)."
+  [[handler]], behind its rate limits (socle:REQ-SEC-007)."
   (:require
    [clojure.java.io :as io]
    [clojure.string  :as str]

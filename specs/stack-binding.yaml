@@ -55,16 +55,16 @@ protocols:
 # Composant → bibliothèque (deps.edn des sous-projets, :deps)
 libraries:
   langage:        { lib: org.clojure/clojure, version: "fournie par la CLI" }
-  fondations:     { lib: com.github.hephaistox/auto-core, version: "git fa091087612207cfc8e637750b34ac5962af4be6" }   # journal, langues, identifiants
+  autoCore:       { lib: com.github.hephaistox/auto-core, version: "git, épinglé sur main (auto-build:REQ-MNT-001)" }   # journal, langues, identifiants
   json:           { lib: metosin/jsonista, version: "1.0.2" }                 # Frequentation, ErreursJs
 
 # Bibliothèques des alias (développement, tests, CI)
 outillage:
   clojurescript:  { lib: thheller/shadow-cljs, version: "3.6.0", portee: "alias :cljs-deps ; npm shadow-cljs ^3.6.0" }
-  lanceurDeTests: { lib: com.cognitect/test-runner, version: "git 3f288f1f16d167723ad87cc35b1dfee3c1681e10", portee: "alias :clj-test-runner" }
+  lanceurDeTests: { lib: com.cognitect/test-runner, version: "git, commit fixé dans deps.edn", portee: "alias :clj-test-runner" }
   documentation:  { lib: codox/codox, version: "0.10.8", portee: "alias :codox" }
   miseAJourDesDeps: { lib: com.github.liquidz/antq, version: "2.11.1276", portee: "alias :antq" }
-  outilsBb:       { lib: com.github.hephaistox/auto-build, version: "git, épinglé dans bb.edn" }
+  outilsBb:       { lib: com.github.hephaistox/auto-build, version: "git, épinglé sur main dans bb.edn (auto-build:REQ-MNT-001)" }
   audit:          { lib: "axe-core, Chrome sans interface", portee: "tools/audit.mjs, Node.js 22" }
 
 # Chaîne de validation (« Commit validation », à chaque push)
@@ -80,4 +80,4 @@ workflows:
   - dependencies.yml
   - dependabot_merge.yml
   - vulnerabilities.yml
-  - docs.yml                    # copié d'auto-build : documentation et wiki publiés à chaque tag (REQ-DOC-010 d'auto-build)
+  - docs.yml                    # copié d'auto-build : documentation et wiki publiés à chaque tag (auto-build:REQ-DOC-010)

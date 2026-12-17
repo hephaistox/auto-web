@@ -1,5 +1,5 @@
 (ns auto-web.ops.health
-  "A site's real health (socle REQ-TST-007): `/health` says whether the services the site needs answer. Each
+  "A site's real health (socle:REQ-TST-007): `/health` says whether the services the site needs answer. Each
   service is `ok`, `failed`, or `not configured` (a test environment without a mail server); only `failed`
   makes the answer 503. Nothing else is told: no host, no error text.
 

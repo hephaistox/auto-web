@@ -1,5 +1,5 @@
 (ns auto-web.ops.stats
-  "Anonymous counts of what a site serves (socle REQ-JRN-002, REQ-JRW-001, REQ-JRW-003, REQ-JRW-004).
+  "Anonymous counts of what a site serves (socle:REQ-JRN-002, socle:REQ-JRW-001, socle:REQ-JRW-003, socle:REQ-JRW-004).
 
   Each response adds to a few counters of the day, `{[day kind name] n}`, kept in memory (an atom the
   application owns) and handed every minute to the application's storage (`flush!`): no visitor identifier,
@@ -76,7 +76,7 @@
   "Count one response to `req`, of `status`, that took `ms`, in `counts` at `now`. `opts`: `:counted-name`
   `(fn [uri])`, `:page?` `(fn [uri])` (a page a person consults), `:monitor?` `(fn [req])` (the operator's
   own monitor, counted apart), `:max-names`. The site of origin of a page consulted is counted for the whole
-  site and for the page (socle REQ-JRW-001)."
+  site and for the page (socle:REQ-JRW-001)."
   [counts
    now
    {:keys [counted-name page? monitor? max-names]
@@ -101,7 +101,7 @@
 
 (defn record-security!
   "Count a security event of `kind` caused by `req`, in `counts` at `now`: by kind, and by page or entry point
-  (socle REQ-JRN-012), named by `:counted-name` as the responses are. `opts` are those of [[record!]]; a
+  (socle:REQ-JRN-012), named by `:counted-name` as the responses are. `opts` are those of [[record!]]; a
   tracker of `auto-web.ops.security-events` calls it from its `:on-event!`."
   [counts
    now

@@ -1,6 +1,6 @@
 (ns auto-web.middleware.rate-limits
   "Rate limits by source, over several windows, with global capacities, slowing down then a proof of work
-  before refusing (socle REQ-SEC-007, REQ-SEC-016 to REQ-SEC-019). The socle's values are `address-rules` and
+  before refusing (socle:REQ-SEC-007, socle:REQ-SEC-016 to socle:REQ-SEC-019). The socle's values are `address-rules` and
   `fingerprint-rules`; `tune-rules` adjusts them to an environment.
 
   A rule is data:
@@ -118,7 +118,7 @@
 (def ^:private hour-ms (* 60 minute-ms))
 
 (def address-rules
-  "The socle's limits for an address (REQ-SEC-016): generous, an address may be shared by many people.
+  "The socle's limits for an address (socle:REQ-SEC-016): generous, an address may be shared by many people.
   An application adds its own rules for each entry point."
   [{:name :second
     :window-ms second-ms
@@ -134,7 +134,7 @@
     :max 100000}])
 
 (def fingerprint-rules
-  "The socle's limits for a fingerprint (REQ-SEC-016), see `fingerprint`: stricter than an address's, it
+  "The socle's limits for a fingerprint (socle:REQ-SEC-016), see `fingerprint`: stricter than an address's, it
   tells apart the people behind one address."
   [{:name :fp-second
     :window-ms second-ms

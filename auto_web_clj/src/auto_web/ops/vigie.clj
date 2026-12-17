@@ -1,6 +1,6 @@
 (ns auto-web.ops.vigie
-  "Watching the vigie, the operator's own monitor that probes the site from outside (socle REQ-EXP-010,
-  REQ-EXP-011).
+  "Watching the vigie, the operator's own monitor that probes the site from outside (socle:REQ-EXP-010,
+  socle:REQ-EXP-011).
 
   The vigie sends its heartbeat each minute: a `POST` carrying its token (`X-Vigie-Token`), with the state of
   its last round in the body. The site keeps the time and the body of the last one, and every minute
@@ -36,7 +36,7 @@
 (defn heartbeat-handler
   "The vigie's heartbeat: `{:at :body}` kept in the atom `last-beat`, 204. Without the token, `on-invalid`
   `(fn [req])` (a security event) and the site's answer to an unknown address, `not-found` `(fn [req])`, in
-  the visitor's language (socle REQ-LAN-006); a bare 404 by default. `token` `(fn [])`, `clock` `(fn [])`."
+  the visitor's language (socle:REQ-LAN-006); a bare 404 by default. `token` `(fn [])`, `clock` `(fn [])`."
   [{:keys [token clock last-beat on-invalid not-found]
     :or {not-found (constantly {:status 404
                                 :headers {}})}}]

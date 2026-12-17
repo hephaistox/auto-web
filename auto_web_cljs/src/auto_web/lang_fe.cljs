@@ -35,7 +35,7 @@
 (defn choose-lang!
   "The visitor chooses `lang` among `langs` (default [[auto-web.lang/possible-langs]]): the `lang` cookie keeps it
   for a year when it is not the language the visitor gets without choosing (`default-lang` when the browser
-  accepts none of `langs`), else it is removed (socle REQ-TRC-003), and the browser goes to the same page in
+  accepts none of `langs`), else it is removed (socle:REQ-TRC-003), and the browser goes to the same page in
   that language. A language not among `langs` changes nothing."
   ([lang] (choose-lang! lang lang/possible-langs lang/default-lang))
   ([lang langs default-lang]

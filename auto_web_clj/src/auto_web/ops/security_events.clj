@@ -1,10 +1,10 @@
 (ns auto-web.ops.security-events
-  "Security events: logged as one structured line each (socle REQ-SEC-013), counted, and alerted on past a
-  threshold (REQ-JRN-011, REQ-JRN-013).
+  "Security events: logged as one structured line each (socle:REQ-SEC-013), counted, and alerted on past a
+  threshold (socle:REQ-JRN-011, socle:REQ-JRN-013).
 
   The source of an event is the address the rate limits count (`rate-limits/client-ip`: the last public
   address the host's proxy saw, never one the client wrote itself). It is logged hashed, never in clear
-  (REQ-SEC-019): enough to tell one source from many, not to name it. The salt is drawn when the tracker is made and kept in memory only, so a hash is
+  (socle:REQ-SEC-019): enough to tell one source from many, not to name it. The salt is drawn when the tracker is made and kept in memory only, so a hash is
   meaningless outside this run of the server.
 
   The application makes one `tracker`, with its thresholds (`{kind {:max n :window-ms m}}`), its clock, what
@@ -89,7 +89,7 @@
 (defn message
   "The alert's text for `events` of `kind`: the rule of the alert and the count measured, the events by rule
   or entry point, and how concentrated their sources are — counted from the hashes, never naming a source
-  (REQ-JRN-013, REQ-SEC-019)."
+  (socle:REQ-JRN-013, socle:REQ-SEC-019)."
   [thresholds kind events]
   (let [{:keys [max window-ms]} (thresholds kind)
         n (count events)
@@ -131,7 +131,7 @@
 
 (defn event!
   "Log a security event of `kind` caused by `req`, with the date, the hashed source, the entry point, the
-  reason (`detail`, optional, cut to one short line), never who the user is (socle REQ-SEC-013, without its
+  reason (`detail`, optional, cut to one short line), never who the user is (socle:REQ-SEC-013, without its
   identifier of the user); count it, and alert if the count passes the threshold of its kind."
   ([tracker kind req] (event! tracker kind req nil))
   ([{:keys [thresholds alert! clock alert-every-ms state source-fn on-event!]
@@ -181,8 +181,8 @@
    431 :oversized-request})
 
 (def generic-refusals
-  "The generic refusals a site records too, with [[default-refusals]], when nothing else does (socle
-  REQ-SEC-013): a request rejected, an authentication failed, an access refused."
+  "The generic refusals a site records too, with [[default-refusals]], when nothing else does (
+  socle:REQ-SEC-013): a request rejected, an authentication failed, an access refused."
   {400 :rejected-request
    401 :authentication-failure
    403 :access-refused})

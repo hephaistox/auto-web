@@ -9,7 +9,7 @@
 
 (defn exception-trace
   "What a log may tell of the exception `e`: its class and its stack, those of its causes too, never their
-  messages, which may carry data of the request (socle REQ-JRN-004)."
+  messages, which may carry data of the request (socle:REQ-JRN-004)."
   [^Throwable e]
   (->> (iterate #(.getCause ^Throwable %) e)
        (take-while some?)
@@ -22,7 +22,7 @@
 (defn wrap-exception-handling
   "Handles exceptions that were thrown along the line, handles both sync and async requests.
 
-  If the exception happen, it is logged by its class and its stack, never its message (socle REQ-JRN-004),
+  If the exception happen, it is logged by its class and its stack, never its message (socle:REQ-JRN-004),
   and `body-fn` is called with `http-request` and `e`."
   [handler body-fn]
   (fn
@@ -47,8 +47,8 @@
   "For the pages of a site: a request whose path names one of `:langs` (default
   [[auto-web.lang/possible-langs]]) reaches `handler` with that language under `:lang`; any other is redirected
   to the same page in the visitor's language, `:default-lang` (default [[auto-web.lang/default-lang]]) when
-  nothing tells (socle REQ-LAN-001, REQ-LAN-002), or answered by `:not-found`, a handler, when its address
-  holds a character a redirection must not copy (socle REQ-LAN-005).
+  nothing tells (socle:REQ-LAN-001, socle:REQ-LAN-002), or answered by `:not-found`, a handler, when its address
+  holds a character a redirection must not copy (socle:REQ-LAN-005).
 
   No cookie is set: the `lang` cookie keeps only a choice the visitor made, see
   [[auto-web.http-request.lang/lang-cookie]]."

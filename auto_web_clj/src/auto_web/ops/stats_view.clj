@@ -1,5 +1,5 @@
 (ns auto-web.ops.stats-view
-  "The reserved view of the counts (socle REQ-JRN-012), of `auto-web.ops.stats`.
+  "The reserved view of the counts (socle:REQ-JRN-012), of `auto-web.ops.stats`.
 
   The view asks for a password, the browser's own prompt (HTTP Basic): a password manager remembers it, and
   there is nothing else to sign in to. The name typed with it does not matter. Without a password set, the
@@ -131,7 +131,7 @@
 
 (defn handler
   "The view. `:password` `(fn [])` the expected password, nil: no view, the site's `:not-found` `(fn [req])`
-  answers, in the visitor's language (socle REQ-LAN-006), a bare 404 by default; `:counts` `(fn [days])` the
+  answers, in the visitor's language (socle:REQ-LAN-006), a bare 404 by default; `:counts` `(fn [days])` the
   counts of the last `days` days; `:days` the period, see [[default-days]]; `:on-bad-password` `(fn [req])`;
   `:realm`, the name the browser's prompt shows."
   [{:keys [password counts on-bad-password realm not-found days]
