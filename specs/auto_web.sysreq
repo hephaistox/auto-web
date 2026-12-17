@@ -1052,8 +1052,9 @@ requirements "Exigences non fonctionnelles" scoped-to AutoWeb {
   REQ-NFR-006 "Licence" : ubiquitous
     source "Constraint: Licence EPL-2.0"
     source "LICENSE.md"
-    :: "EPL-2.0, déclarée dans LICENSE.md et package.json"
-    "auto-web doit être distribué sous la licence Eclipse Public License 2.0, décrite dans LICENSE.md."
+    :: "EPL-2.0, déclarée dans LICENSE.md et package.json ; la notice de licence secondaire est dans le README"
+    "auto-web doit être distribué sous la licence Eclipse Public License 2.0, décrite dans LICENSE.md, avec la
+     GPL 2.0 ou ultérieure pour licence secondaire."
     priority must
 
   REQ-NFR-007 "Tests en Clojure et en ClojureScript" : ubiquitous

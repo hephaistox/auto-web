@@ -383,7 +383,8 @@ product "auto-web" {
   }
 
   constraint "Licence EPL-2.0" {
-    statement "auto-web est distribué sous licence Eclipse Public License 2.0 (LICENSE.md)"
+    statement "auto-web est distribué sous licence Eclipse Public License 2.0 (LICENSE.md), avec la licence secondaire GPL 2.0 ou ultérieure (notice du
+               README), qui permet de le combiner aux composants d'optimisation en AGPL-3.0"
     source contractual
     constrains "FEAT-003", "FEAT-004", "FEAT-005", "FEAT-006", "FEAT-007", "FEAT-008", "FEAT-009", "FEAT-010", "FEAT-011", "FEAT-012"
   }
