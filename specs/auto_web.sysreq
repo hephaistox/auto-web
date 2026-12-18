@@ -977,6 +977,19 @@ requirements "Outils copiés dans les sites" scoped-to Outils {
      demandé."
     priority must
 
+  REQ-OUT-007 "Audit sans attente fixe, en parallèle" : ubiquitous
+    depends-on REQ-OUT-001, REQ-OUT-002
+    source "décision d'Anthony Caumond du 2026-12-18"
+    source "tools/audit.mjs"
+    :: "L'audit tournait près de quatre minutes sur landing, presque toutes en attentes fixes. Une page est lue une fois
+        chargée et sans activité réseau depuis un moment, ses animations qui finissent finies ; un Chrome par page
+        mesurée en même temps, car un onglet en arrière-plan a ses minuteries ralenties ; chaque Chrome ouvre d'abord
+        une page du site, pour que son icône, chargée à la première visite, ne compte sur aucune page. Vérifiée hors
+        test : sur landing, mêmes mesures que l'audit précédent, en 32 s au lieu de 215 s"
+    "L'audit doit lire chaque page dès qu'elle est chargée, sans activité réseau depuis 300 ms et ses animations qui
+     ont une fin terminées, et mesurer plusieurs pages à la fois, 4 par défaut, sans que cela change les mesures."
+    priority should
+
   REQ-OUT-004 "Preuve de bout en bout des erreurs JavaScript" : event-driven
     source "FEAT-012"
     source "tools/js-error-e2e.mjs"
