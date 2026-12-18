@@ -1,4 +1,4 @@
-{:deps {com.github.hephaistox/auto-core {:git/sha "5b26cc1933501e14a70f62ff46648921fd0c77d0"
+{:deps {com.github.hephaistox/auto-core {:git/sha "a267b65172745099b600be82f5834dea7fc3a503"
                                          :git/url "https://github.com/hephaistox/auto-core"
                                          :hephaistox/dir "../../auto_core"
                                          :hephaistox/url "https://github.com/hephaistox/auto-core"}}
