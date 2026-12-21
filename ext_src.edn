@@ -6,4 +6,5 @@
                                            ".github/workflows/dependencies.yml"
                                            ".github/workflows/dependabot_merge.yml"
                                            ".github/workflows/deps_check.yml"
+                                           ".github/tool-versions.env"
                                            ".github/workflows/docs.yml"]}}
