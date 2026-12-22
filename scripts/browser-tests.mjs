@@ -107,8 +107,8 @@ async function language(tab) {
 async function preferences(tab) {
   const choose = (list, value) => tab.eval(`(() => { const s = document.querySelector("select[name=${list}]");
     s.value = "${value}"; s.dispatchEvent(new Event("change", { bubbles: true })); })()`);
-  // Nothing can be read while the page changes: the callers wait.
-  const state = async () => (await tab.eval(`location.pathname + " " + (document.documentElement.dataset.theme || "auto") + " " +
+  // Nothing while the page loads, its script not yet listening to the lists: the callers wait.
+  const state = async () => (await tab.eval(`document.readyState !== "complete" ? "" : location.pathname + " " + (document.documentElement.dataset.theme || "auto") + " " +
     getComputedStyle(document.documentElement).colorScheme`)) || "";
   const cookies = async () => (await tab.send("Network.getCookies")).cookies.map(c => `${c.name}=${c.value}`).sort().join(" ");
   await tab.open("/fr/preferences");
