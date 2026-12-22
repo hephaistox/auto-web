@@ -318,4 +318,4 @@
     :le "2026-12-22"
     :raison
     "L'essai manuel avec les liseurs d'écran est fait dans les applications, sur leurs pages complètes. auto-web ne rend que la vue réservée des comptes, dont l'accessibilité est contrôlée par axe-core à chaque changement"
-    :lu "342f676d98fb"}}}}
+    :lu "c82252b5e1a1"}}}}
