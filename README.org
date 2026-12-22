@@ -69,9 +69,9 @@ the content security policy of a site, no site needed. =bb browser-test= runs th
 uses each feature of the catalogue and audits its pages (accessibility, sobriety); the validation runs it on each push.
 
 * Versions
-A version is published by the « Release » workflow only: a candidate =<version>-rc.<n>= first, once the
-repository is clean on GitHub (no stray branch, issue nor pull request, the workflows green), then the version on that
-same commit, once auto-sim and landing pin it on their validated branch.
+A version is published by the « Release » workflow only: a candidate =<version>-rc.<n>= first, once
+nothing blocks it on GitHub (no stray branch, open issue labelled « bloquant » nor pull request, the workflows green),
+then the version on that same commit, once auto-sim and landing pin it on their validated branch.
 
 * Specifications
 The product sheet, requirements, domain, architecture and stack are in =specs/= (Specy files): =auto_web.prd=,
