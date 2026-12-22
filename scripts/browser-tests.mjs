@@ -107,8 +107,9 @@ async function language(tab) {
 async function preferences(tab) {
   const choose = (list, value) => tab.eval(`(() => { const s = document.querySelector("select[name=${list}]");
     s.value = "${value}"; s.dispatchEvent(new Event("change", { bubbles: true })); })()`);
-  const state = () => tab.eval(`location.pathname + " " + (document.documentElement.dataset.theme || "auto") + " " +
-    getComputedStyle(document.documentElement).colorScheme`);
+  // Nothing can be read while the page changes: the callers wait.
+  const state = async () => (await tab.eval(`location.pathname + " " + (document.documentElement.dataset.theme || "auto") + " " +
+    getComputedStyle(document.documentElement).colorScheme`)) || "";
   const cookies = async () => (await tab.send("Network.getCookies")).cookies.map(c => `${c.name}=${c.value}`).sort().join(" ");
   await tab.open("/fr/preferences");
   check("without a choice, the device's mode", (await state()) === "/fr/preferences auto light dark", await state());
