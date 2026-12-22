@@ -1227,4 +1227,14 @@ requirements "Adoption du socle" scoped-to AutoWeb {
     "auto-web doit appliquer le socle avec pour plateformes la JVM, pour son code serveur, et le navigateur, pour son code
      web, les deux pour son code partagé, et la licence EPL-2.0."
     priority must
+
+  REQ-SOC-002 "Liseurs d'écran éprouvés par les applications" : ubiquitous
+    source "Constraint: Socle"
+    source "tools/audit.mjs ; scripts/browser-tests.mjs"
+    :: "Écarte socle:REQ-WAC-005 pour auto-web : l'essai manuel avec les liseurs d'écran est fait dans les applications,
+        sur leurs pages complètes. auto-web ne rend que la vue réservée des comptes, un titre, des liens et des tableaux,
+        lue par le seul exploitant. Vérifiée hors test : relecture du registre"
+    "auto-web doit laisser aux applications qui le montent l'essai de leurs pages avec les liseurs d'écran, et contrôler
+     par axe-core, à chaque changement, l'accessibilité des pages de son catalogue."
+    priority must
 }

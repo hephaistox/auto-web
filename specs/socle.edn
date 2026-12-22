@@ -276,34 +276,37 @@
                                            :statut :tenue
                                            :le "2026-12-22"
                                            :lu "0acd815ca047"}}
-  "socle_web.sysreq" {"REQ-SOB-004" {:titre "Code chargé utile"
-                                     :statut :ecart
-                                     :issue 64
-                                     :le "2026-12-22"
-                                     :lu "a9409072ff01"}
-                      "REQ-SWB-006" {:titre "Données affichées comme du texte"
-                                     :statut :tenue
-                                     :le "2026-12-22"
-                                     :lu "54bb455fe97e"}
-                      "REQ-SWB-008" {:titre "Scripts et styles servis par l'application"
-                                     :statut :tenue
-                                     :le "2026-12-22"
-                                     :lu "139fe1792425"}
-                      "REQ-SWB-009"
-                      {:titre "Pas de jeton dans les adresses ni dans le stockage du navigateur"
-                       :statut :tenue
-                       :le "2026-12-22"
-                       :lu "3e36f61fbfaa"}
-                      "REQ-WAC-003" {:titre "Finalité des champs personnels"
-                                     :statut :tenue
-                                     :le "2026-12-22"
-                                     :lu "95d8816cb2bb"}
-                      "REQ-WAC-004" {:titre "Couleurs imposées par l'utilisateur"
-                                     :statut :tenue
-                                     :le "2026-12-22"
-                                     :lu "ca9851e20a95"}
-                      "REQ-WAC-005" {:titre "Liseurs d'écran sur le web"
-                                     :statut :ecart
-                                     :issue 64
-                                     :le "2026-12-22"
-                                     :lu "342f676d98fb"}}}}
+  "socle_web.sysreq"
+  {"REQ-SOB-004" {:titre "Code chargé utile"
+                  :statut :ecart
+                  :issue 64
+                  :le "2026-12-22"
+                  :lu "a9409072ff01"}
+   "REQ-SWB-006" {:titre "Données affichées comme du texte"
+                  :statut :tenue
+                  :le "2026-12-22"
+                  :lu "54bb455fe97e"}
+   "REQ-SWB-008" {:titre "Scripts et styles servis par l'application"
+                  :statut :tenue
+                  :le "2026-12-22"
+                  :lu "139fe1792425"}
+   "REQ-SWB-009" {:titre "Pas de jeton dans les adresses ni dans le stockage du navigateur"
+                  :statut :tenue
+                  :le "2026-12-22"
+                  :lu "3e36f61fbfaa"}
+   "REQ-WAC-003" {:titre "Finalité des champs personnels"
+                  :statut :tenue
+                  :le "2026-12-22"
+                  :lu "95d8816cb2bb"}
+   "REQ-WAC-004" {:titre "Couleurs imposées par l'utilisateur"
+                  :statut :tenue
+                  :le "2026-12-22"
+                  :lu "ca9851e20a95"}
+   "REQ-WAC-005"
+   {:titre "Liseurs d'écran sur le web"
+    :statut :derogation
+    :par "REQ-SOC-002"
+    :le "2026-12-22"
+    :raison
+    "L'essai manuel avec les liseurs d'écran est fait dans les applications, sur leurs pages complètes. auto-web ne rend que la vue réservée des comptes, dont l'accessibilité est contrôlée par axe-core à chaque changement"
+    :lu "342f676d98fb"}}}}
