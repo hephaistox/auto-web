@@ -1221,7 +1221,9 @@ requirements "Adoption du socle" scoped-to AutoWeb {
         toute interface et de tout code web ; son registre specs/socle.edn classe chacune. Son interface est la vue
         réservée de la fréquentation, seule page qu'il rend ; son code web, cette page, proof.js, proof-solver.js, errors.js et ses espaces
         de noms cljs. Une exigence qui vise ce qu'il n'a pas (image, police, vidéo, champ de saisie, animation) est tenue
-        tant qu'il ne l'ajoute pas. Ses consommateurs internes, qui éprouvent une version candidate avant sa
+        tant qu'il ne l'ajoute pas. Son code cljs est livré en sources : la part utile du
+        code chargé (socle:REQ-SOB-004) se mesure sur les scripts et la page qu'il livre, celle du cljs dans
+        l'application qui le compile. Ses consommateurs internes, qui éprouvent une version candidate avant sa
         publication (socle:REQ-BIB-008), sont auto-sim et landing, sur sa branche la. Le reste est réalisé par les
         workflows et tâches d'auto-build. Vérifiée hors test : contrôle du registre par bb deps-check"
     "auto-web doit appliquer le socle avec pour plateformes la JVM, pour son code serveur, et le navigateur, pour son code
