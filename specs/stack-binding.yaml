@@ -1,15 +1,14 @@
 # Liaison technique de auto_web.arch : bibliothèques et outils effectivement utilisés, avec les versions du dépôt
-# (deps.edn des trois sous-projets, package.json, bb.edn, .github/workflows).
+# (deps.edn, package.json, bb.edn, .github/workflows).
 stack: clojure
 
 conventions:
   rootNamespace: auto-web
   build: deps-edn
   sources:
-    serveur: auto_web_clj/src        # conteneur Serveur
-    partage: auto_web_cljc/src       # conteneur Partage
-    navigateur: auto_web_cljs/src    # conteneur Navigateur
-    outils: "auto_web_clj/resources/auto_web/js, tools"   # conteneur OutilsCopies
+    bibliotheque: src             # une seule racine : .clj (Serveur), .cljc (Partage) et .cljs (Navigateur) côte à côte, rangés par espace de noms
+    tests: test                   # tests clj, cljc et cljs côte à côte
+    outils: "resources/auto_web/js, tools"   # conteneur OutilsCopies
   namespaces:                        # composant de l'architecture → espaces de noms
     Limites: auto-web.middleware.rate-limits
     EvenementsDeSecurite: auto-web.ops.security-events, auto-web.ops.csp-report
@@ -22,12 +21,12 @@ conventions:
     Langues: auto-web.lang
     LangueNavigateur: auto-web.lang-fe
     Stockage: auto-web.local-storage
-    PreuveNavigateur: auto_web_clj/resources/auto_web/js/proof.js
+    PreuveNavigateur: resources/auto_web/js/proof.js
     Audit: tools/audit.mjs
-    RemonteeDesErreurs: auto_web_clj/resources/auto_web/js/errors.js
+    RemonteeDesErreurs: resources/auto_web/js/errors.js
     PreuveDeBoutEnBout: tools/js-error-e2e.mjs
   distribution:
-    consommation: "git :git/sha et :deps/root (auto_web_clj, auto_web_cljc, auto_web_cljs) dans le deps.edn de chaque site (com.github.hephaistox/auto-web-…)"
+    consommation: "git :git/sha dans le deps.edn de chaque site (com.github.hephaistox/auto-web), épinglé sur main"
     copie: "fichiers des OutilsCopies copiés par bb copy d'après le ext_src.edn du site"
     licence: "EPL-2.0 (LICENSE.md)"
 
@@ -52,7 +51,7 @@ protocols:
   "Appel de fonction": { client: fonction-clojure, endpoint: fonction-clojure, codec: aucun }
   "HTTP":              { client: "navigateur, Node.js 22 ou vigie", endpoint: "traitement ring du site", codec: "JSON ou formulaire" }
 
-# Composant → bibliothèque (deps.edn des sous-projets, :deps)
+# Composant → bibliothèque (deps.edn, :deps)
 libraries:
   langage:        { lib: org.clojure/clojure, version: "fournie par la CLI" }
   autoCore:       { lib: com.github.hephaistox/auto-core, version: "git, épinglé sur main (auto-build:REQ-MNT-001)" }   # journal, langues, identifiants
@@ -67,11 +66,18 @@ outillage:
   outilsBb:       { lib: com.github.hephaistox/auto-build, version: "git, épinglé sur main dans bb.edn (auto-build:REQ-MNT-001)" }
   audit:          { lib: "axe-core, Chrome sans interface", portee: "tools/audit.mjs, Node.js 22" }
 
+# Outils (versions fixées dans .github/tool-versions.env, lu par les workflows et tenu à jour par bb deps, socle:REQ-CHD-012,
+# socle:REQ-MAJ-008) ; Node.js, qui n'y est pas, dans commit_validation.yml
+outils:
+  versions: { fichier: .github/tool-versions.env, outils: "Java, Clojure CLI, babashka, clj-kondo, zprint, fd" }
+  nodejs:   { version: "26.15.0" }
+  copies:   { fichier: scripts/ci-tools.sh, outils: "Chrome, ImageMagick, Inter, contrôlés par leur SHA-256 ; installés par les sites" }
+
 # Chaîne de validation (« Commit validation », à chaque push)
 chaineCI:
   - { etape: lint,   outil: "bb lint",                         bloque: oui }
   - { etape: format, outil: "bb format puis git status propre", bloque: oui }
-  - { etape: tests,  outil: "bb clj-test, bb cljs-node-test",   bloque: oui, exigences: "REQ-NFR-007" }
+  - { etape: tests,  outil: "bb gha (bb clj-test, bb cljs-node-test, bb deps-used), repris après 30 puis 60 s sur un refus de téléchargement", bloque: oui, exigences: "REQ-NFR-007, REQ-NFR-009, REQ-NFR-014" }
   - { etape: vulnerabilites, outil: "bb vulns (OSV.dev, npm audit), à chaque push et chaque matin", bloque: oui, exigences: "REQ-NFR-012, REQ-NFR-013" }
 
 workflows:
@@ -79,5 +85,6 @@ workflows:
   - deps_check.yml
   - dependencies.yml
   - dependabot_merge.yml
-  - vulnerabilities.yml
+  - vulnerabilities.yml         # copié d'auto-build
+  - release.yml                 # copié d'auto-build : seule voie de publication, version candidate puis version (REQ-SOC-001)
   - docs.yml                    # copié d'auto-build : documentation et wiki publiés à chaque tag (auto-build:REQ-DOC-010)

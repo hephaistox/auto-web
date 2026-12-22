@@ -1,3 +1,3 @@
-;; Advisories accepted after review by `bb vulns` (scripts/vulns.bb): `{"advisory id" "the reason"}`. An
-;; accepted advisory is reported, not failed on; it leaves this file once the dependency is upgraded.
+;; Advisories accepted after review, with their reason: `bb vulns` (auto-build) reports them without failing (REQ-NFR-012).
+;; {"GHSA-xxxx-xxxx-xxxx" "Reason: why the advisory does not apply to auto-web, and until when"}
 {}

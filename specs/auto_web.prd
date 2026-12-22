@@ -364,8 +364,12 @@ product "auto-web" {
     threatens "Socle web écrit une fois"
   }
 
-  constraint "Socle commun et socle web" {
-    statement "auto-web réalise pour les sites les exigences du socle qu'il couvre (landing/socle/socle_commun.sysreq, socle_web.sysreq) ; il ne produit rien qui les contredise, comme du JavaScript en ligne ou un cookie sans Secure ni SameSite"
+  constraint "Socle" {
+    statement "auto-web est une bibliothèque Hephaistox qui livre du code web : il adopte socle_bibliotheque_web.sysreq du socle
+               (dépôt public hephaistox/auto-socle) et les fichiers qu'il inclut, et son registre specs/socle.edn classe chacune
+               de leurs exigences. Les exigences du socle qui visent les applications s'appliquent aux sites, pas à lui : il
+               réalise pour eux celles qu'il couvre, et ne produit rien qui les contredise, comme du JavaScript en ligne ou un
+               cookie sans Secure ni SameSite"
     source organizational
     constrains "FEAT-003", "FEAT-006", "FEAT-007", "FEAT-008", "FEAT-009", "FEAT-010", "FEAT-011", "FEAT-012"
   }
@@ -376,8 +380,8 @@ product "auto-web" {
     constrains "FEAT-006", "FEAT-007", "FEAT-008", "FEAT-009", "FEAT-010", "FEAT-011"
   }
 
-  constraint "Trois sous-projets" {
-    statement "auto-web se consomme en trois sous-projets : serveur (auto_web_clj), partagé (auto_web_cljc), navigateur (auto_web_cljs)"
+  constraint "Un seul projet" {
+    statement "auto-web se consomme par une seule dépendance, serveur et navigateur compris : Clojure ne charge que les .clj et .cljc, ClojureScript ne compile que les .cljs et .cljc"
     source technical
     constrains "FEAT-003", "FEAT-004", "FEAT-005", "FEAT-006"
   }

@@ -1,5 +1,0 @@
-{:deps {com.github.hephaistox/auto-core {:git/sha "0d125b09c0925f6629896178b339bb173619abf3"
-                                         :git/url "https://github.com/hephaistox/auto-core"
-                                         :hephaistox/dir "../../auto_core"
-                                         :hephaistox/url "https://github.com/hephaistox/auto-core"}}
- :paths ["src"]}

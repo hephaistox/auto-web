@@ -7,7 +7,7 @@
 (defn- resource-files
   "The files of the server's resources, relative to their directory, Finder files left out."
   []
-  (let [root (io/file "auto_web_clj/resources")]
+  (let [root (io/file "resources")]
     (->> (file-seq root)
          (filter #(.isFile ^java.io.File %))
          (remove #(= ".DS_Store" (.getName ^java.io.File %)))

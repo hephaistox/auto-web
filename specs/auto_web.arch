@@ -3,8 +3,8 @@
 // serveur Clojure du site (JVM) et ses pages dans le navigateur. Ses composants s'appellent par fonction ; les
 // services du site (stockage, e-mail, horloge, réglages) lui sont donnés par l'application, jamais atteints
 // directement.
-// Trois conteneurs de code, un par sous-projet : Serveur (auto_web_clj), Partage (auto_web_cljc), Navigateur
-// (auto_web_cljs), et les outils que les sites copient (proof.js, audit, preuve de bout en bout).
+// Un seul projet, dont les sources sont côte à côte dans src/. Trois conteneurs de code, distingués par l'extension
+// des fichiers : Serveur (.clj), Partage (.cljc), Navigateur (.cljs), et les outils que les sites copient (proof.js, audit, preuve de bout en bout).
 // Aucun composant du Partage n'appelle le Serveur.
 
 architecture AutoWebArchitecture :: "Mécanismes web du socle communs aux sites Hephaistox" {
@@ -37,7 +37,7 @@ architecture AutoWebArchitecture :: "Mécanismes web du socle communs aux sites 
   }
 
   system AutoWeb :: "Bibliothèque web clj/cljs/cljc des sites Hephaistox"
-      satisfies [REQ-NFR-001, REQ-NFR-002, REQ-NFR-006, REQ-NFR-009, REQ-NFR-010, REQ-NFR-011, REQ-NFR-012, REQ-NFR-013] {
+      satisfies [REQ-NFR-001, REQ-NFR-002, REQ-NFR-006, REQ-NFR-009, REQ-NFR-010, REQ-NFR-011, REQ-NFR-012, REQ-NFR-013, REQ-NFR-014, REQ-SOC-001] {
 
     // -------------------------------------------------------------------------
     // Types
@@ -163,7 +163,7 @@ architecture AutoWebArchitecture :: "Mécanismes web du socle communs aux sites 
     // -------------------------------------------------------------------------
     // Conteneurs
     // -------------------------------------------------------------------------
-    container Serveur :: "Sous-projet auto_web_clj : middlewares et exploitation, dans le serveur du site"
+    container Serveur :: "Fichiers .clj : middlewares et exploitation, dans le serveur du site"
         technology "Clojure (JVM), jsonista"
         satisfies [REQ-NFR-003, REQ-NFR-004, REQ-NFR-005, REQ-NFR-008] {
 
@@ -219,7 +219,7 @@ architecture AutoWebArchitecture :: "Mécanismes web du socle communs aux sites 
       }
     }
 
-    container Partage :: "Sous-projet auto_web_cljc : langue, identique côté serveur et navigateur"
+    container Partage :: "Fichiers .cljc : langue, identique côté serveur et navigateur"
         technology "Clojure et ClojureScript (cljc)"
         satisfies [REQ-NFR-007] {
 
@@ -230,7 +230,7 @@ architecture AutoWebArchitecture :: "Mécanismes web du socle communs aux sites 
       }
     }
 
-    container Navigateur :: "Sous-projet auto_web_cljs : langue de la page et stockage local du navigateur"
+    container Navigateur :: "Fichiers .cljs : langue de la page et stockage local du navigateur"
         technology "ClojureScript" {
       component LangueNavigateur :: "Langue de la page et choix de langue (auto-web.lang-fe)"
           satisfies [REQ-LNG-012, REQ-LNG-021, REQ-LNG-023] {

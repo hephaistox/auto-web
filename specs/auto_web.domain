@@ -10,7 +10,7 @@ organization Hephaistox :: "Sites et applications web d'Hephaistox" {
   subdomain ExploitationSansSuivi core :: "Savoir ce qui arrive au site — sécurité, fréquentation, erreurs, vigie, santé — sans garder de donnée personnelle"
   subdomain LangueDuVisiteur supporting :: "Servir le site dans la langue du visiteur, parmi celles du site"
 
-  context AutoWeb (web) :: "La bibliothèque auto-web : trois sous-projets, un espace de noms auto-web" {
+  context AutoWeb (web) :: "La bibliothèque auto-web : un seul projet, un espace de noms auto-web" {
     models ProtectionDesSites, ExploitationSansSuivi, LangueDuVisiteur
 
     // #########################################################################

@@ -1,0 +1,319 @@
+{:adopte ["socle_bibliotheque_web.sysreq"]
+ :exigences
+ {"socle_bibliotheque.sysreq"
+  {"REQ-BIB-001" {:titre "Code indépendant de la technologie"
+                  :statut :ecart
+                  :issue 64
+                  :le "2026-12-22"
+                  :lu "88da171b8213"}
+   "REQ-BIB-002" {:titre "Même comportement sur chaque plateforme"
+                  :statut :ecart
+                  :issue 64
+                  :le "2026-12-22"
+                  :lu "8d7e85805ea6"}
+   "REQ-BIB-003" {:titre "Appelée, jamais appelante"
+                  :statut :tenue
+                  :le "2026-12-22"
+                  :lu "7e9d75793da5"}
+   "REQ-BIB-004" {:titre "Sans état propre"
+                  :statut :ecart
+                  :issue 64
+                  :le "2026-12-22"
+                  :lu "a3fe9197038d"}
+   "REQ-BIB-005" {:titre "Validation à la construction"
+                  :statut :ecart
+                  :issue 64
+                  :le "2026-12-22"
+                  :lu "c33b9d568e8e"}
+   "REQ-BIB-006" {:titre "Changement éprouvé par les consommateurs internes"
+                  :statut :tenue
+                  :le "2026-12-22"
+                  :lu "237d2a408c06"}
+   "REQ-BIB-008" {:titre "Version candidate après les consommateurs internes"
+                  :statut :tenue
+                  :le "2026-12-22"
+                  :lu "07d3fb292a00"}
+   "REQ-BIB-009" {:titre "Version issue d'une version candidate"
+                  :statut :tenue
+                  :le "2026-12-22"
+                  :lu "975bb667807b"}
+   "REQ-BIB-010" {:titre "Version égale à un commit validé"
+                  :statut :tenue
+                  :le "2026-12-22"
+                  :lu "3571237e6251"}
+   "REQ-BIB-011" {:titre "Version publiée immuable"
+                  :statut :tenue
+                  :le "2026-12-22"
+                  :lu "c335f43cf504"}
+   "REQ-BIB-012" {:titre "Documentation de l'API de chaque version"
+                  :statut :tenue
+                  :le "2026-12-22"
+                  :lu "bfb98216f1b8"}}
+  "socle_bibliotheque_web.sysreq" {"REQ-BWB-001" {:titre
+                                                  "Chaque fonctionnalité visible dans un catalogue"
+                                                  :statut :ecart
+                                                  :issue 64
+                                                  :le "2026-12-22"
+                                                  :lu "825b87d00ae6"}
+                                   "REQ-SWB-021" {:titre "Composant livré à d'autres projets"
+                                                  :statut :ecart
+                                                  :issue 64
+                                                  :le "2026-12-22"
+                                                  :lu "6e6c462dedd6"}}
+  "socle_depot.sysreq"
+  {"REQ-CHD-001" {:titre "Livraison par la chaîne seulement"
+                  :statut :tenue
+                  :le "2026-12-22"
+                  :lu "f7e5948b63a2"}
+   "REQ-CHD-002" {:titre "Tests réussis avant de livrer"
+                  :statut :tenue
+                  :le "2026-12-22"
+                  :lu "1bbdf77db2cd"}
+   "REQ-CHD-003" {:titre "Contenu livré contrôlé"
+                  :statut :tenue
+                  :le "2026-12-22"
+                  :lu "ddb1bac47a56"}
+   "REQ-CHD-011" {:titre "Téléchargements qui résistent aux refus passagers"
+                  :statut :tenue
+                  :le "2026-12-22"
+                  :lu "36779601f262"}
+   "REQ-CHD-012" {:titre "Outils de la chaîne à version fixée"
+                  :statut :tenue
+                  :le "2026-12-22"
+                  :lu "4bcefec472f7"}
+   "REQ-CHD-015" {:titre "Essai avant la livraison"
+                  :statut :tenue
+                  :le "2026-12-22"
+                  :lu "126e4912c93e"}
+   "REQ-COD-001" {:titre "Code sans historique des modifications"
+                  :statut :tenue
+                  :le "2026-12-22"
+                  :lu "bc96822f00fb"}
+   "REQ-DPT-001" {:titre "Chaque changement vérifié"
+                  :statut :tenue
+                  :le "2026-12-22"
+                  :lu "c420d42bb2b5"}
+   "REQ-DPT-002" {:titre "Licence déclarée"
+                  :statut :tenue
+                  :le "2026-12-22"
+                  :lu "167d8b21514b"}
+   "REQ-DPT-003" {:titre "Dépendances utilisées seulement"
+                  :statut :tenue
+                  :le "2026-12-22"
+                  :lu "6e1ec0036c51"}
+   "REQ-DPT-004" {:titre "Conformité au socle tenue à jour"
+                  :statut :tenue
+                  :le "2026-12-22"
+                  :lu "82e27bcdaa89"}
+   "REQ-DPT-005" {:titre "Dépôt propre en fin de travail"
+                  :statut :tenue
+                  :le "2026-12-22"
+                  :lu "8a79c29ac284"}
+   "REQ-EXP-002" {:titre "Licence des ressources livrées"
+                  :statut :tenue
+                  :le "2026-12-22"
+                  :lu "e42007c3754d"}
+   "REQ-LIV-003" {:titre "Pas de dépendance inutile livrée"
+                  :statut :tenue
+                  :le "2026-12-22"
+                  :lu "f33eb56854c2"}
+   "REQ-LIV-005" {:titre "Spécifications publiées à chaque livraison"
+                  :statut :tenue
+                  :le "2026-12-22"
+                  :lu "77b793a6800b"}
+   "REQ-MAJ-001" {:titre "Mise à jour des dépendances"
+                  :statut :ecart
+                  :issue 64
+                  :le "2026-12-22"
+                  :lu "5a3e419f741d"}
+   "REQ-MAJ-002" {:titre "Mises à jour proposées chaque semaine"
+                  :statut :ecart
+                  :issue 64
+                  :le "2026-12-22"
+                  :lu "746f01d1a768"}
+   "REQ-MAJ-003" {:titre "Correctifs de sécurité proposés automatiquement"
+                  :statut :tenue
+                  :le "2026-12-22"
+                  :lu "5451af40da0b"}
+   "REQ-MAJ-004" {:titre "Failles cherchées à chaque changement"
+                  :statut :tenue
+                  :le "2026-12-22"
+                  :lu "1be0c7f1ac61"}
+   "REQ-MAJ-005" {:titre "Mise à jour vérifiée avant d'être fusionnée"
+                  :statut :tenue
+                  :le "2026-12-22"
+                  :lu "15cd4f1c5c85"}
+   "REQ-MAJ-006" {:titre "Mise à jour validée fusionnée sur la branche d'intégration"
+                  :statut :ecart
+                  :issue 64
+                  :le "2026-12-22"
+                  :lu "6eabe56602bf"}
+   "REQ-MAJ-007" {:titre "Délai avant d'adopter une version externe"
+                  :statut :tenue
+                  :le "2026-12-22"
+                  :lu "727f6356942e"}
+   "REQ-MAJ-008" {:titre "Chaîne d'intégration hors de portée des mises à jour automatiques"
+                  :statut :tenue
+                  :le "2026-12-22"
+                  :lu "85793f7bbfaa"}
+   "REQ-MAJ-009" {:titre "Dépendances internes à jour exigées sur la branche d'intégration"
+                  :statut :tenue
+                  :le "2026-12-22"
+                  :lu "61054d0cd02c"}
+   "REQ-SEC-012" {:titre "Aucun secret exposé"
+                  :statut :tenue
+                  :le "2026-12-22"
+                  :lu "a5bc6c4b751c"}
+   "REQ-SEC-014" {:titre "Pas de dépendance vulnérable livrée"
+                  :statut :tenue
+                  :le "2026-12-22"
+                  :lu "fd38f6369120"}
+   "REQ-STR-001" {:titre "Tests par propriété pour ce qui vaut pour toute entrée"
+                  :statut :ecart
+                  :issue 64
+                  :le "2026-12-22"
+                  :lu "daa74c1d8720"}}
+  "socle_interface.sysreq" {"REQ-ACC-001" {:titre "Niveau d'accessibilité"
+                                           :statut :tenue
+                                           :le "2026-12-22"
+                                           :lu "ea65bd8161ac"}
+                            "REQ-ACC-002" {:titre "Contraste des éléments non textuels"
+                                           :statut :tenue
+                                           :le "2026-12-22"
+                                           :lu "d7dd0f48c2f9"}
+                            "REQ-ACC-003" {:titre "Pas d'information par la couleur seule"
+                                           :statut :tenue
+                                           :le "2026-12-22"
+                                           :lu "77197544616e"}
+                            "REQ-ACC-004" {:titre "Alternative textuelle"
+                                           :statut :tenue
+                                           :le "2026-12-22"
+                                           :lu "e85176f829d1"}
+                            "REQ-ACC-005" {:titre "Nom, rôle et état des éléments"
+                                           :statut :tenue
+                                           :le "2026-12-22"
+                                           :lu "b4a694b965fd"}
+                            "REQ-ACC-006" {:titre "Annonce des changements"
+                                           :statut :tenue
+                                           :le "2026-12-22"
+                                           :lu "2c90336feb73"}
+                            "REQ-ACC-007" {:titre "Ordre de lecture et de parcours"
+                                           :statut :tenue
+                                           :le "2026-12-22"
+                                           :lu "99ba7e0e0494"}
+                            "REQ-ACC-008" {:titre "Structure exposée"
+                                           :statut :tenue
+                                           :le "2026-12-22"
+                                           :lu "19d16dba0216"}
+                            "REQ-ACC-009" {:titre "Étiquette des champs"
+                                           :statut :tenue
+                                           :le "2026-12-22"
+                                           :lu "a870753aef40"}
+                            "REQ-ACC-010" {:titre "Erreurs de saisie"
+                                           :statut :tenue
+                                           :le "2026-12-22"
+                                           :lu "105d525dd891"}
+                            "REQ-ACC-011" {:titre "Langue déclarée"
+                                           :statut :tenue
+                                           :le "2026-12-22"
+                                           :lu "ae4f3a3e16ff"}
+                            "REQ-ACC-012" {:titre "Pas de clignotement dangereux"
+                                           :statut :tenue
+                                           :le "2026-12-22"
+                                           :lu "5559655ebc20"}
+                            "REQ-ACC-013" {:titre "Espacement du texte"
+                                           :statut :tenue
+                                           :le "2026-12-22"
+                                           :lu "7dd1490ea5a4"}
+                            "REQ-ACC-014" {:titre "Gestes simples"
+                                           :statut :tenue
+                                           :le "2026-12-22"
+                                           :lu "e273a832a7d0"}
+                            "REQ-ACC-015" {:titre "Authentification accessible"
+                                           :statut :tenue
+                                           :le "2026-12-22"
+                                           :lu "080a0a3d572f"}
+                            "REQ-ACC-016" {:titre "Temps limité"
+                                           :statut :tenue
+                                           :le "2026-12-22"
+                                           :lu "c49a76b5d2d6"}
+                            "REQ-ACC-017" {:titre "Médias"
+                                           :statut :tenue
+                                           :le "2026-12-22"
+                                           :lu "824e32b9a197"}
+                            "REQ-ACC-018" {:titre "Animations réduites"
+                                           :statut :tenue
+                                           :le "2026-12-22"
+                                           :lu "48269238f22a"}
+                            "REQ-ACC-019" {:titre "Mise en forme lisible"
+                                           :statut :tenue
+                                           :le "2026-12-22"
+                                           :lu "30b4c60f035d"}
+                            "REQ-AFF-003" {:titre "Lisibilité des modes clair et sombre"
+                                           :statut :tenue
+                                           :le "2026-12-22"
+                                           :lu "0d7c8dbe050f"}
+                            "REQ-AFF-007" {:titre "Toutes largeurs d'écran"
+                                           :statut :tenue
+                                           :le "2026-12-22"
+                                           :lu "ea2ffefe3a78"}
+                            "REQ-AFF-008" {:titre "Portrait et paysage"
+                                           :statut :tenue
+                                           :le "2026-12-22"
+                                           :lu "c4cb1792687f"}
+                            "REQ-AFF-009" {:titre "Utilisation sans pointeur"
+                                           :statut :tenue
+                                           :le "2026-12-22"
+                                           :lu "b16e3a4c2f0e"}
+                            "REQ-AFF-010" {:titre "Pas de fonction réservée au survol"
+                                           :statut :tenue
+                                           :le "2026-12-22"
+                                           :lu "db7ad1fb99a5"}
+                            "REQ-AFF-011" {:titre "Taille des cibles"
+                                           :statut :ecart
+                                           :issue 64
+                                           :le "2026-12-22"
+                                           :lu "af39a91c9601"}
+                            "REQ-AFF-012" {:titre "Agrandissement du texte"
+                                           :statut :tenue
+                                           :le "2026-12-22"
+                                           :lu "55d6ccdd02c9"}
+                            "REQ-AFF-013" {:titre "Mise en page stable au chargement"
+                                           :statut :tenue
+                                           :le "2026-12-22"
+                                           :lu "8d4a2bc39c21"}
+                            "REQ-AFF-014" {:titre "Police stable à l'affichage"
+                                           :statut :tenue
+                                           :le "2026-12-22"
+                                           :lu "0acd815ca047"}}
+  "socle_web.sysreq" {"REQ-SOB-004" {:titre "Code chargé utile"
+                                     :statut :ecart
+                                     :issue 64
+                                     :le "2026-12-22"
+                                     :lu "a9409072ff01"}
+                      "REQ-SWB-006" {:titre "Données affichées comme du texte"
+                                     :statut :tenue
+                                     :le "2026-12-22"
+                                     :lu "54bb455fe97e"}
+                      "REQ-SWB-008" {:titre "Scripts et styles servis par l'application"
+                                     :statut :tenue
+                                     :le "2026-12-22"
+                                     :lu "139fe1792425"}
+                      "REQ-SWB-009"
+                      {:titre "Pas de jeton dans les adresses ni dans le stockage du navigateur"
+                       :statut :tenue
+                       :le "2026-12-22"
+                       :lu "3e36f61fbfaa"}
+                      "REQ-WAC-003" {:titre "Finalité des champs personnels"
+                                     :statut :tenue
+                                     :le "2026-12-22"
+                                     :lu "95d8816cb2bb"}
+                      "REQ-WAC-004" {:titre "Couleurs imposées par l'utilisateur"
+                                     :statut :tenue
+                                     :le "2026-12-22"
+                                     :lu "ca9851e20a95"}
+                      "REQ-WAC-005" {:titre "Liseurs d'écran sur le web"
+                                     :statut :ecart
+                                     :issue 64
+                                     :le "2026-12-22"
+                                     :lu "342f676d98fb"}}}}

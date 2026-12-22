@@ -22,37 +22,48 @@ If every tool, when ordered, or even of its own accord, could do the work that b
   else the default), the paths of a page's language versions; the =lang= cookie (=Secure=, =SameSite=Lax=)
   only keeps a choice that is not the visitor's default; in the browser, the page's language and the choice of
   a language; translation dictionaries.
-- Server middlewares (=auto_web_clj=): exception handling, language of the request, rate limits with slowing
+- Server middlewares: exception handling, language of the request, rate limits with slowing
   down and proof of work (=auto-web.middleware.rate-limits=, its browser side in =auto_web/js/proof.js=).
-- Operations (=auto-web.ops.*=, =auto_web_clj=), what a site does to be watched (socle:REQ-JRN, socle:REQ-JRW, socle:REQ-EXP,
+- Operations (=auto-web.ops.*=), what a site does to be watched (socle:REQ-JRN, socle:REQ-JRW, socle:REQ-EXP,
   socle:REQ-TST): security events alerted past a threshold, anonymous counts and their reserved view, JavaScript errors
   alerted, the vigie's heartbeat, =/health=. Settings from the environment are in auto-core (=auto-core.env-var=). The application keeps its values
   and its services — storage, mail, clock — and hands them in: auto-web holds no database nor mail server.
   =auto_web/js/errors.js= reports the browser's JavaScript errors, =auto-web.ops.csp-report= receives the
   violations of the content security policy, =tools/js-error-e2e.mjs= proves the JavaScript error chain end to
   end; the scripts and the tool are copied by the application's =ext_src.edn=.
-- Local storage (=auto_web_cljs=).
+- Local storage of the browser (=auto-web.local-storage=).
 
 * Delivered resources
 What a site receives from auto-web and delivers with its own code (socle:REQ-LIV-001, socle:REQ-LIV-002, socle:REQ-EXP-002):
 no font, image nor icon, no journal configuration (the site has its own), no test file. A resource added to
-=auto_web_clj/resources= is added to this list, one that no longer serves leaves it.
+=resources= is added to this list, one that no longer serves leaves it.
 
-| File                                         | Provenance                                    | Licence  |
-|----------------------------------------------+-----------------------------------------------+----------|
-| =auto_web_clj/resources/auto_web/js/proof.js= | auto-web, copied into each site by =bb copy=   | EPL-2.0  |
-| =auto_web_clj/resources/auto_web/js/errors.js= | auto-web, copied into each site by =bb copy=  | EPL-2.0  |
-| =tools/js-error-e2e.mjs=, =tools/audit.mjs=   | auto-web, copied into each site, never served | EPL-2.0  |
+| File                                        | Provenance                                    | Licence |
+|---------------------------------------------+-----------------------------------------------+---------|
+| =resources/auto_web/js/proof.js=            | auto-web, copied into each site by =bb copy=  | EPL-2.0 |
+| =resources/auto_web/js/errors.js=           | auto-web, copied into each site by =bb copy=  | EPL-2.0 |
+| =tools/js-error-e2e.mjs=, =tools/audit.mjs= | auto-web, copied into each site, never served | EPL-2.0 |
 
 * Vulnerabilities
-=bb vulns= looks the Clojure dependencies up in OSV.dev, transitive ones included, and runs =npm audit=: it fails
-on a vulnerability in what the sites receive, and warns on one in a tool. It runs on every push and every
+=bb vulns= looks the Clojure dependencies up in OSV.dev, transitive ones included, and runs =npm audit=
+on the packages delivered (none today): it fails
+on a critical or high vulnerability in what the sites receive, and warns on the others. It runs on every push and every
 morning (=.github/workflows/vulnerabilities.yml=); a failure on main starts « Dependencies », which proposes the
 upgrade. An advisory accepted after review goes in =vulns-ignore.edn= with its reason.
 
+* Use it
+One dependency for the server and the browser, =com.github.hephaistox/auto-web=, pinned by =:git/sha= in =deps.edn=:
+Clojure loads its =.clj= and =.cljc= files, ClojureScript compiles its =.cljs= and =.cljc= ones. They are side by side in
+=src/=, by namespace.
+
+* Versions
+A version is published by the « Release » workflow only: a candidate =<version>-rc.<n>= first, once auto-sim and landing
+pin its commit on their validated branch, then the version on that same commit.
+
 * Specifications
 The product sheet, requirements, domain, architecture and stack are in =specs/= (Specy files): =auto_web.prd=,
-=auto_web.sysreq=, =auto_web.domain=, =auto_web.arch=, =stack-binding.yaml=.
+=auto_web.sysreq=, =auto_web.domain=, =auto_web.arch=, =stack-binding.yaml=. =socle.edn= is the
+conformity registry to the [[https://github.com/hephaistox/auto-socle][socle]]: =bb deps-check= checks it, =bb socle= lists the requirements to classify.
 
 * LICENCE
 Eclipse Public License 2.0, see [[LICENSE.md]].

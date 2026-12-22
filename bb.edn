@@ -48,23 +48,38 @@
   copy {:doc "Copy files from source projects (as defined in ext_src.edn)"
         :requires [[auto-build.tasks.copy :as tc] [auto-build.echo :refer [level1-header]]]
         :task (tc/run level1-header "ext_src.edn")}
-  deploy {:doc "Deploy"
-          :requires [[auto-build.tasks.deploy :as task-deploy]
-                     [auto-build.echo :refer [level1-header]]]
-          :task (-> (task-deploy/deploy level1-header "." "main" (current-task))
-                    exit)}
+  deploy
+  {:doc
+   "Publish a version, by the Release workflow: candidate <v>-rc.<n> first, then <v> on its commit"
+   :requires [[auto-build.tasks.deploy :as task-deploy] [auto-build.echo :refer [level1-header]]]
+   :task (-> (task-deploy/deploy level1-header
+                                 "."
+                                 "main"
+                                 (current-task)
+                                 {:coordinate "com.github.hephaistox/auto-web"
+                                  :consumers ["hephaistox/auto-sim" "hephaistox/landing@la"]})
+             exit)}
   deps
   {:doc
-   "Upgrade dependencies: hephaistox pins on their main, clojure ones, shadow-cljs npm on its jar"
+   "Upgrade dependencies: hephaistox pins on their main, clojure ones and tools published since 7 days (at once with --security), shadow-cljs npm on its jar"
    :requires [[auto-build.tasks.maintenance :as maintenance]
               [auto-build.echo :refer [level1-header]]]
-   :task (-> (maintenance/upgrade level1-header ".")
+   :task (-> (maintenance/upgrade level1-header
+                                  "."
+                                  (boolean (some #{"--security" "-s"} *command-line-args*)))
              exit)}
-  deps-check {:doc "Dependencies up to date for main: hephaistox pins, no local one, shadow-cljs"
-              :requires [[auto-build.tasks.maintenance :as maintenance]
-                         [auto-build.echo :refer [level1-header]]]
-              :task (-> (or (maintenance/check level1-header ".") 0)
-                        exit)}
+  deps-check
+  {:doc
+   "Dependencies up to date for main: hephaistox pins, no local one, shadow-cljs, socle references and registry"
+   :requires [[auto-build.tasks.maintenance :as maintenance]
+              [auto-build.echo :refer [level1-header]]]
+   :task (-> (or (maintenance/check level1-header ".") 0)
+             exit)}
+  deps-used {:doc "Fail when a delivered dependency is not used by the code"
+             :requires [[auto-build.tasks.deps-used :as build-deps-used]
+                        [auto-build.echo :refer [level1-header]]]
+             :task (-> (build-deps-used/deps-used level1-header "." ["src"])
+                       exit)}
   docs {:doc "Docs"
         :requires [[auto-build.tasks.docs :as build-docs] [auto-build.echo :refer [level1-header]]]
         :task (-> (build-docs/docs level1-header "." (current-task) "gh-pages" :codox)
@@ -75,7 +90,8 @@
           :task (-> (task-format/format level1-header "." (current-task))
                     exit)}
   gha {:doc "To be run by github action"
-       :task (do (shell "bb clj-test -v") (shell "bb cljs-node-test all -v"))}
+       :task
+       (do (shell "bb clj-test -v") (shell "bb cljs-node-test all -v") (shell "bb deps-used"))}
   heph-info {:doc "Hephaistox project info"
              :extra-paths []
              :requires [[auto-build.tasks.heph-info :as heph-info]
@@ -84,25 +100,28 @@
                        exit)}
   lint {:doc "Lint source code"
         :requires [[auto-build.tasks.lint :as task-lint] [auto-build.echo :refer [level1-header]]]
-        :task (-> (task-lint/lint level1-header
-                                  ["auto_web_clj/src"
-                                   "auto_web_cljs/src"
-                                   "auto_web_cljc/src"
-                                   "auto_web_clj/test"
-                                   "auto_web_cljc/test"]
-                                  "."
-                                  (current-task))
+        :task (-> (task-lint/lint level1-header ["src" "test"] "." (current-task))
                   exit)}
   repl {:doc "Clojure repl based on cider"
         :override-builtin true
         :requires [[auto-build.tasks.repl :as build-repl] [auto-build.echo :refer [level1-header]]]
         :task (-> (build-repl/repl level1-header "." (current-task) [:clj-test] 7006)
                   exit)}
+  socle
+  {:doc
+   "Requirements of the socle to classify in specs/socle.edn, with their text and the entry to write"
+   :requires [[auto-build.tasks.socle-registry :as socle-registry]
+              [auto-build.echo :refer [level1-header]]]
+   :task (-> (socle-registry/pending level1-header "." (current-task))
+             exit)}
   tidy
   {:doc
    "Check the work is over: nothing uncommitted, unpushed, no stray branch, issue or PR, the chain green"
    :requires [[auto-build.tasks.tidy :as build-tidy] [auto-build.echo :refer [level1-header]]]
    :task (-> (build-tidy/tidy level1-header "." "main" ["gh-pages"])
              exit)}
-  vulns {:doc "Fail when a Clojure or npm dependency has a known vulnerability (scripts/vulns.bb)"
-         :task (load-file "scripts/vulns.bb")}}}
+  vulns {:doc "Fail when a dependency has a published vulnerability of critical or high severity"
+         :requires [[auto-build.tasks.vulns :as build-vulns]
+                    [auto-build.echo :refer [level1-header]]]
+         :task (-> (build-vulns/vulns level1-header ".")
+                   exit)}}}

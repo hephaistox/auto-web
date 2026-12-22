@@ -1,37 +1,28 @@
-{:aliases
- {:antq {:deps {com.github.liquidz/antq {:mvn/version "2.11.1276"}
-                org.slf4j/slf4j-nop {:mvn/version "2.0.20"}}
-         :main-opts ["-m" "antq.core"]}
-  :clj-test {:main-opts ["-m"
-                         "cognitect.test-runner"
-                         "-r"
-                         ".*-test.*"
-                         "-d"
-                         "auto_web_clj/test"
-                         "-d"
-                         "auto_web_cljc/test"]}
-  :clj-test-runner {:exec-fn cognitect.test-runner.api/test
-                    :extra-deps {com.cognitect/test-runner
-                                 {:git/url "https://github.com/cognitect-labs/test-runner"
-                                  :sha "3f288f1f16d167723ad87cc35b1dfee3c1681e10"}}
-                    :extra-paths ["auto_web_cljc/test" "auto_web_clj/test"]}
-  :cljs-deps
-  {:extra-deps {com.github.hephaistox/auto-web-cljc {:local/root "auto_web_cljc"}
-                com.github.hephaistox/auto-web-cljs {:local/root "auto_web_cljs"}
-                thheller/shadow-cljs {:mvn/version "3.6.0"}}
-   :extra-paths
-   ["auto_web_cljc/test" "auto_web_cljs/test" "auto_web_clj/test" "auto_web_clj/resources"]}
-  :codox {:exec-args {:description "`auto-web` provide web feature to ease Hephaistox web apps"
-                      :doc-paths ["docs/codox"]
-                      :metadata {:doc/format :markdown}
-                      :name "auto-web"
-                      :source-uri
-                      "https://github.com/hephaistox/auto-web/blob/{version}/{filepath}#L{line}"}
-          :exec-fn codox.main/generate-docs
-          :extra-deps {codox/codox {:mvn/version "0.10.8"}}}}
- :deps {com.github.hephaistox/auto-web-clj {:local/root "auto_web_clj"}
-        com.github.hephaistox/auto-web-cljc {:local/root "auto_web_cljc"}}
- ;; Maven Central through Google's mirror, which limits robots far less (Central answers 429 to the CI), and
- ;; Central itself as a fallback when the mirror misses an artifact (socle:REQ-CHD-011)
+{:aliases {:antq {:deps {com.github.liquidz/antq {:mvn/version "2.11.1276"}
+                         org.slf4j/slf4j-nop {:mvn/version "2.0.20"}}
+                  :main-opts ["-m" "antq.core"]}
+           :clj-test {:extra-paths ["test"]
+                      :main-opts ["-m" "cognitect.test-runner" "-r" ".*-test.*" "-d" "test"]}
+           :clj-test-runner {:exec-fn cognitect.test-runner.api/test
+                             :extra-deps {com.cognitect/test-runner
+                                          {:git/url "https://github.com/cognitect-labs/test-runner"
+                                           :sha "3f288f1f16d167723ad87cc35b1dfee3c1681e10"}}}
+           :cljs-deps {:extra-deps {thheller/shadow-cljs {:mvn/version "3.6.0"}}
+                       :extra-paths ["test"]}
+           :codox {:exec-args
+                   {:description "`auto-web` provide web feature to ease Hephaistox web apps"
+                    :doc-paths ["docs/codox"]
+                    :metadata {:doc/format :markdown}
+                    :name "auto-web"
+                    :source-uri
+                    "https://github.com/hephaistox/auto-web/blob/{version}/{filepath}#L{line}"}
+                   :exec-fn codox.main/generate-docs
+                   :extra-deps {codox/codox {:mvn/version "0.10.8"}}}}
+ :deps {com.github.hephaistox/auto-core {:git/sha "16d84d5e9e86c70fb94657540c523c2b5af16110"
+                                         :git/url "https://github.com/hephaistox/auto-core"
+                                         :hephaistox/dir "../auto_core"
+                                         :hephaistox/url "https://github.com/hephaistox/auto-core"}
+        metosin/jsonista {:mvn/version "1.0.2"}}
  :mvn/repos {"central" {:url "https://maven-central.storage-download.googleapis.com/maven2/"}
-             "maven-central" {:url "https://repo1.maven.org/maven2/"}}}
+             "maven-central" {:url "https://repo1.maven.org/maven2/"}}
+ :paths ["src" "resources"]}

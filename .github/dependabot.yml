@@ -1,6 +1,7 @@
 # GitHub actions and npm packages are kept up to date by Dependabot: security fixes as soon as an advisory
-# is published, other versions once a week, merged on main once validated (dependabot_merge.yml). Clojure
-# dependencies are upgraded by « Dependencies » (bb deps).
+# is published, other versions once a week and published since 7 days, merged on main once validated
+# (dependabot_merge.yml). Clojure dependencies are upgraded by « Dependencies » (bb deps), at once for a security fix
+# when « Vulnerabilities » finds one.
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -8,6 +9,9 @@ updates:
     schedule:
       interval: weekly
       day: monday
+    # A version is proposed once published since 7 days; a security fix does not wait (socle:REQ-MAJ-007)
+    cooldown:
+      default-days: 7
     groups:
       github-actions:
         patterns: ['*']
@@ -16,6 +20,9 @@ updates:
     schedule:
       interval: weekly
       day: monday
+    # A version is proposed once published since 7 days; a security fix does not wait (socle:REQ-MAJ-007)
+    cooldown:
+      default-days: 7
     ignore:
       # Aligned on the thheller/shadow-cljs jar by `bb deps` (auto-build:REQ-MNT-010), never upgraded alone
       - dependency-name: shadow-cljs
