@@ -22,7 +22,7 @@
                     "https://github.com/hephaistox/auto-web/blob/{version}/{filepath}#L{line}"}
                    :exec-fn codox.main/generate-docs
                    :extra-deps {codox/codox {:mvn/version "0.10.8"}}}}
- :deps {com.github.hephaistox/auto-core {:git/sha "eaf7c131e50078033d1ad8c4baacb12481d7a3d1"
+ :deps {com.github.hephaistox/auto-core {:git/sha "f37ca14561ac84104bf9ee83a7ee90f68c28c49b"
                                          :git/url "https://github.com/hephaistox/auto-core"
                                          :hephaistox/dir "../auto_core"
                                          :hephaistox/url "https://github.com/hephaistox/auto-core"}
