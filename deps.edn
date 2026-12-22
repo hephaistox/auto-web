@@ -21,7 +21,9 @@
                     :source-uri
                     "https://github.com/hephaistox/auto-web/blob/{version}/{filepath}#L{line}"}
                    :exec-fn codox.main/generate-docs
-                   :extra-deps {codox/codox {:mvn/version "0.10.8"}}}}
+                   :extra-deps {codox/codox {:mvn/version "0.10.8"}}}
+           :codox-cljs {:exec-args {:language :clojurescript}
+                        :extra-deps {org.clojure/clojurescript {:mvn/version "1.12.145"}}}}
  :deps {com.github.hephaistox/auto-core {:git/sha "13f3e923fd276faaf0d3903c6221ab23e7ad1c78"
                                          :git/url "https://github.com/hephaistox/auto-core"
                                          :hephaistox/dir "../auto_core"

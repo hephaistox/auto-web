@@ -65,7 +65,7 @@ outillage:
   clojurescript:  { lib: thheller/shadow-cljs, version: "3.6.0", portee: "alias :cljs-deps ; npm shadow-cljs ^3.6.0" }
   lanceurDeTests: { lib: com.cognitect/test-runner, version: "git, commit fixé dans deps.edn", portee: "alias :clj-test-runner" }
   testsParPropriete: { lib: org.clojure/test.check, version: "1.1.3", portee: "alias :clj-test et :cljs-deps" }
-  documentation:  { lib: codox/codox, version: "0.10.8", portee: "alias :codox" }
+  documentation:  { lib: codox/codox, version: "0.10.8", portee: "alias :codox, :codox-cljs pour l'API ClojureScript" }
   miseAJourDesDeps: { lib: com.github.liquidz/antq, version: "2.11.1276", portee: "alias :antq" }
   outilsBb:       { lib: com.github.hephaistox/auto-build, version: "git, épinglé sur main dans bb.edn (auto-build:REQ-MNT-001)" }
   audit:          { lib: "axe-core ^4.14.1 (npm), Chrome sans interface", portee: "tools/audit.mjs, scripts/browser-tests.mjs, Node.js 22" }
@@ -91,4 +91,4 @@ workflows:
   - dependabot_merge.yml
   - vulnerabilities.yml         # copié d'auto-build
   - release.yml                 # copié d'auto-build : seule voie de publication, version candidate puis version (REQ-SOC-001)
-  - docs.yml                    # copié d'auto-build : documentation et wiki publiés à chaque tag (auto-build:REQ-DOC-010)
+  - docs.yml                    # copié d'auto-build : documentation (codox pour Clojure et ClojureScript, specy) publiée à chaque tag (auto-build:REQ-DOC-010, REQ-DOC-011)
