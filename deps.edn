@@ -24,7 +24,7 @@
                    :extra-deps {codox/codox {:mvn/version "0.10.8"}}}
            :codox-cljs {:exec-args {:language :clojurescript}
                         :extra-deps {org.clojure/clojurescript {:mvn/version "1.12.145"}}}}
- :deps {com.github.hephaistox/auto-core {:git/sha "f51aacaa469114c5d2734d1569a5c5f25f92bc97"
+ :deps {com.github.hephaistox/auto-core {:git/sha "dd08654fbc95e45aa1335c2fc6a7c1bb20ec521a"
                                          :git/url "https://github.com/hephaistox/auto-core"
                                          :hephaistox/dir "../auto_core"
                                          :hephaistox/url "https://github.com/hephaistox/auto-core"}
