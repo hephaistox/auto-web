@@ -6,6 +6,6 @@
     "author": "Hephaistox <info@hephaistox.fr>",
     "devDependencies": {
         "axe-core": "^4.14.1",
-        "shadow-cljs": "^3.6.0"
+        "shadow-cljs": "^3.7.1"
     }
 }
