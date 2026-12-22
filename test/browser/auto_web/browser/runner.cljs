@@ -1,5 +1,5 @@
 (ns auto-web.browser.runner
-  "Runs the tests in the page that loads them, and gives their result to `scripts/browser-tests.mjs` as
+  "Runs the tests in the page that loads them, and gives their result to `test/browser/browser-tests.mjs` as
   `window.testResult`, once over."
   {:dev/always true}
   (:require

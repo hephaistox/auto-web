@@ -7,7 +7,8 @@ conventions:
   build: deps-edn
   sources:
     bibliotheque: src             # une seule racine : .clj (Serveur), .cljc (Partage) et .cljs (Navigateur) côte à côte, rangés par espace de noms
-    tests: test                   # tests clj, cljc et cljs côte à côte ; auto-web.browser.* : dans Chrome seulement
+    tests: test/unit              # tests clj, cljc et cljs côte à côte
+    navigateur: test/browser      # tests cljs et essai du catalogue, dans Chrome seulement (bb browser-test)
     catalogue: env/catalogue      # catalogue de démonstration, non livré (REQ-NFR-019)
     outils: "resources/auto_web/js, tools"   # conteneur OutilsCopies
   namespaces:                        # composant de l'architecture → espaces de noms
@@ -68,13 +69,13 @@ outillage:
   documentation:  { lib: codox/codox, version: "0.10.8", portee: "alias :codox, :codox-cljs pour l'API ClojureScript" }
   miseAJourDesDeps: { lib: com.github.liquidz/antq, version: "2.11.1276", portee: "alias :antq" }
   outilsBb:       { lib: com.github.hephaistox/auto-build, version: "git, épinglé sur main dans bb.edn (auto-build:REQ-MNT-001)" }
-  audit:          { lib: "axe-core ^4.14.1 (npm), Chrome sans interface", portee: "tools/audit.mjs, scripts/browser-tests.mjs, Node.js 22" }
+  audit:          { lib: "axe-core ^4.14.1 (npm), Chrome sans interface", portee: "tools/audit.mjs, test/browser/browser-tests.mjs, Node.js 22" }
 
 # Outils (versions fixées dans .github/tool-versions.env, lu par les workflows et tenu à jour par bb deps, socle:REQ-CHD-012,
 # socle:REQ-MAJ-008)
 outils:
   versions: { fichier: .github/tool-versions.env, outils: "Java, Node.js, Clojure CLI, babashka, clj-kondo, zprint, fd" }
-  copies:   { fichier: scripts/ci-tools.sh, outils: "Chrome, ImageMagick, Inter, contrôlés par leur SHA-256, tenus à jour par bb deps ; ImageMagick et Inter installés par les sites seulement" }
+  copies:   { fichier: tools/ci-tools.sh, outils: "Chrome, ImageMagick, Inter, contrôlés par leur SHA-256, tenus à jour par bb deps ; ImageMagick et Inter installés par les sites seulement" }
 
 # Chaîne de validation (« Commit validation », à chaque push)
 chaineCI:

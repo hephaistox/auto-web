@@ -18,7 +18,7 @@
   browser-test
   {:doc "Tests in a real Chrome: the cljs ones, then the features of the catalogue, then its audit"
    :task (do (shell "npx shadow-cljs release catalogue cljs-browser-test")
-             (shell "node scripts/browser-tests.mjs --audit"))}
+             (shell "node test/browser/browser-tests.mjs --audit"))}
   catalogue {:doc "Demonstration catalogue of the web features, on http://localhost:9606"
              :task (do (shell "npx shadow-cljs release catalogue") (shell "clojure -M:catalogue"))}
   clean {:doc "Clean temporary files"

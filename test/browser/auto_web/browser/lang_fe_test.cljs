@@ -1,6 +1,6 @@
 (ns auto-web.browser.lang-fe-test
   "In a real browser, on the address and the page's own head. Where choosing a language leads is checked on the
-  catalogue by `scripts/browser-tests.mjs`, as it leaves the page."
+  catalogue by `test/browser/browser-tests.mjs`, as it leaves the page."
   (:require
    [auto-web.lang-fe :as sut]
    [cljs.test        :refer [deftest is use-fixtures]]

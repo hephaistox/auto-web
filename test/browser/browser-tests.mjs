@@ -3,7 +3,7 @@
 //   - runs the ClojureScript tests in the browser;
 //   - uses each feature as a visitor would, and checks what happens, no violation of the policy being allowed.
 //
-//   node scripts/browser-tests.mjs [--audit]
+//   node test/browser/browser-tests.mjs [--audit]
 //
 // Run it by `bb browser-test`, which builds the pages first. With --audit, tools/audit.mjs then measures the pages of
 // env/catalogue/audit.json, and a threshold not met is a failure. Needs Node 22+ and Chrome ($CHROME, or the usual places).
