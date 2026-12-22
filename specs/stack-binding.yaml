@@ -20,6 +20,7 @@ conventions:
     Sante: auto-web.ops.health
     Erreurs: auto-web.middleware
     LangueServeur: auto-web.http-request.lang, auto-web.middleware
+    PreferencesDAffichage: auto-web.http-request.preferences, resources/auto_web/js/preferences.js
     Langues: auto-web.lang
     LangueNavigateur: auto-web.lang-fe
     Stockage: auto-web.local-storage

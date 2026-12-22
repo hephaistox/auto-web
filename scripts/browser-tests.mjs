@@ -104,6 +104,35 @@ async function language(tab) {
   check("the browser's own language keeps no cookie", (await tab.eval("document.cookie")) === "");
 }
 
+async function preferences(tab) {
+  const choose = (list, value) => tab.eval(`(() => { const s = document.querySelector("select[name=${list}]");
+    s.value = "${value}"; s.dispatchEvent(new Event("change", { bubbles: true })); })()`);
+  const state = () => tab.eval(`location.pathname + " " + (document.documentElement.dataset.theme || "auto") + " " +
+    getComputedStyle(document.documentElement).colorScheme`);
+  const cookies = async () => (await tab.send("Network.getCookies")).cookies.map(c => `${c.name}=${c.value}`).sort().join(" ");
+  await tab.open("/fr/preferences");
+  check("without a choice, the device's mode", (await state()) === "/fr/preferences auto light dark", await state());
+  await choose("mode", "dark");
+  check("a mode is applied at once, the page staying", (await state()) === "/fr/preferences dark dark", await state());
+  check("and kept", await until(async () => (await cookies()) === "theme=dark", 5000), await cookies());
+  await choose("lang", "en");
+  await until(async () => (await state()) === "/en/preferences dark dark", 5000);
+  check("a language leads to the same page, its mode kept", (await state()) === "/en/preferences dark dark", await state());
+  check("both choices are kept", (await cookies()) === "lang=en theme=dark", await cookies());
+  await choose("lang", "fr");
+  await until(async () => (await state()).startsWith("/fr/"), 5000);
+  await choose("mode", "auto");
+  check("back to the defaults, no cookie stays", await until(async () => (await cookies()) === "", 5000), await cookies());
+  await tab.send("Emulation.setScriptExecutionDisabled", { value: true });
+  await tab.open("/fr/preferences");
+  await tab.eval(`document.querySelector("select[name=mode]").value = "light"`);
+  await tab.click("noscript button");
+  await until(async () => (await state()) === "/fr/preferences light light", 5000);
+  check("without JavaScript, the button applies the choices", (await state()) === "/fr/preferences light light", await state());
+  await tab.send("Emulation.setScriptExecutionDisabled", { value: false });
+  await tab.send("Network.clearBrowserCookies");
+}
+
 async function storage(tab) {
   const visits = () => tab.eval("document.getElementById('visites').textContent");
   await tab.open("/stockage");
@@ -169,7 +198,7 @@ try {
   tab = await openChrome();
   await unitTests(tab);
   tab.violations.length = 0;
-  if (!process.env.ONLY_UNIT) for (const test of [language, storage, proof, errors, statsView]) await test(tab);
+  if (!process.env.ONLY_UNIT) for (const test of [language, preferences, storage, proof, errors, statsView]) await test(tab);
   await tab.open("/");
   await sleep(300);
   const reported = (await counts()).filter(c => c.kind === "security");

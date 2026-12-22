@@ -83,6 +83,10 @@
                   :statut :tenue
                   :le "2026-12-22"
                   :lu "bc96822f00fb"}
+   "REQ-COD-002" {:titre "Bibliothèques de l'organisation d'abord"
+                  :statut :tenue
+                  :le "2026-12-22"
+                  :lu "a5fd653cfd45"}
    "REQ-DPT-001" {:titre "Chaque changement vérifié"
                   :statut :tenue
                   :le "2026-12-22"

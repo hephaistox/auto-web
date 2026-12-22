@@ -210,6 +210,41 @@ requirements "Langue" scoped-to Langue {
     "Si le visiteur choisit une langue que le site n'a pas, alors auto-web ne doit ni la garder dans le cookie lang
      ni changer de page."
     priority should
+
+  REQ-LNG-024 "Listes de la langue et du mode d'affichage" : event-driven
+    source "FEAT-003"
+    source "src/auto_web/http_request/preferences.cljc:controls, visitor-mode, theme-attribute"
+    source "test: test/auto_web/http_request/preferences_test.cljc:controls-test, visitor-mode-test, theme-attribute-test"
+    source "test: scripts/browser-tests.mjs:preferences"
+    :: "socle:REQ-AFF-001, socle:REQ-SOB-001 : le même choix sur chaque site, utilisable sans JavaScript ; deux listes
+        déroulantes tiennent dans un en-tête de téléphone. Le site leur donne son style"
+    "Quand un site demande les choix d'affichage d'une page, auto-web doit rendre un formulaire de deux listes déroulantes, le mode
+     d'affichage (automatique, clair, sombre) et la langue parmi celles du site, qui montrent les choix en vigueur, avec un bouton
+     pour les appliquer sans JavaScript."
+    priority must
+
+  REQ-LNG-025 "Choix d'affichage gardés" : event-driven
+    source "FEAT-003"
+    depends-on REQ-LNG-020, REQ-LNG-024
+    source "src/auto_web/http_request/preferences.cljc:handler, theme-cookie ; resources/auto_web/js/preferences.js"
+    source "test: test/auto_web/http_request/preferences_test.cljc:handler-test"
+    source "test: scripts/browser-tests.mjs:preferences"
+    :: "socle:REQ-TRC-002, socle:REQ-TRC-003 : aucun cookie pour le mode automatique. Choisir un mode sur une page dans une autre
+        langue, atteinte par un lien, n'est pas choisir cette langue"
+    "Quand un visiteur choisit un mode d'affichage ou une langue, auto-web doit garder un an le mode dans le cookie theme, sauf
+     l'automatique qui le retire, garder la langue comme REQ-LNG-020 si elle n'est pas celle de la page, et ramener le visiteur à la
+     même page dans cette langue."
+    priority must
+
+  REQ-LNG-026 "Choix d'affichage mal formé" : unwanted
+    source "FEAT-003"
+    depends-on REQ-LNG-025
+    source "src/auto_web/http_request/preferences.cljc:handler"
+    source "test: test/auto_web/http_request/preferences_test.cljc:handler-test"
+    :: "socle:REQ-SEC-004, socle:REQ-LAN-005 : le formulaire dit où revenir, il ne doit pas mener à un autre site"
+    "Si un choix d'affichage porte un autre champ, un mode ou une langue inconnus, ou un chemin qui n'est pas celui d'une page du site
+     dans une de ses langues, alors auto-web doit le refuser sans déposer de cookie ni rediriger."
+    priority must
 }
 
 // -----------------------------------------------------------------------------
@@ -1012,9 +1047,9 @@ requirements "Outils copiés dans les sites" scoped-to Outils {
 
   REQ-OUT-005 "Une seule source pour les fichiers copiés" : ubiquitous
     source "FEAT-012"
-    source "resources/auto_web/js/proof.js, proof-solver.js, errors.js ; tools/audit.mjs ; tools/js-error-e2e.mjs"
+    source "resources/auto_web/js/proof.js, proof-solver.js, errors.js, preferences.js ; tools/audit.mjs ; tools/js-error-e2e.mjs"
     :: "Les sites copient ces fichiers par bb copy (ext_src.edn) : une correction se fait une fois"
-    "auto-web doit être l'unique source de proof.js, de proof-solver.js, de errors.js, de l'audit et de la preuve de bout en bout, que
+    "auto-web doit être l'unique source de proof.js, de proof-solver.js, de errors.js, de preferences.js, de l'audit et de la preuve de bout en bout, que
      les sites copient sans les modifier."
     priority must
 
@@ -1219,7 +1254,7 @@ requirements "Adoption du socle" scoped-to AutoWeb {
     source "specs/socle.edn ; bb.edn:deploy, socle, deps-check"
     :: "auto-web adopte socle_bibliotheque_web.sysreq et, par lui, les exigences de tout dépôt, de toute bibliothèque, de
         toute interface et de tout code web ; son registre specs/socle.edn classe chacune. Son interface est la vue
-        réservée de la fréquentation, seule page qu'il rend ; son code web, cette page, proof.js, proof-solver.js, errors.js et ses espaces
+        réservée de la fréquentation, seule page qu'il rend ; son code web, cette page, les listes de la langue et du mode d'affichage, proof.js, proof-solver.js, errors.js, preferences.js et ses espaces
         de noms cljs. Une exigence qui vise ce qu'il n'a pas (image, police, vidéo, champ de saisie, animation) est tenue
         tant qu'il ne l'ajoute pas. Son code cljs est livré en sources : la part utile du
         code chargé (socle:REQ-SOB-004) se mesure sur les scripts et la page qu'il livre, celle du cljs dans

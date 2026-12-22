@@ -139,6 +139,14 @@ architecture AutoWebArchitecture :: "Mécanismes web du socle communs aux sites 
       safe cookieDeChoix(1: required Requete requete, 2: required IdDeLangue langue, 3: required set<IdDeLangue> langues, 4: required IdDeLangue parDefaut) returns map<string, string>
     }
 
+    interface ChoixDAffichage satisfies [REQ-LNG-024, REQ-LNG-025, REQ-LNG-026] {
+      safe listes(1: required string chemin, 2: required IdDeLangue langue, 3: required string mode, 4: required set<IdDeLangue> langues) returns string
+        :: "Formulaire HTML des deux listes"
+      safe modeDuVisiteur(1: required Requete requete) returns string
+      choisir(1: required Requete requete) returns Reponse
+        :: "Cookies si besoin, puis la même page dans la langue choisie"
+    }
+
     // -------------------------------------------------------------------------
     // Interfaces du Partage et du Navigateur
     // -------------------------------------------------------------------------
@@ -219,6 +227,12 @@ architecture AutoWebArchitecture :: "Mécanismes web du socle communs aux sites 
         provides LangueDeLaRequete
         requires Langue
       }
+      component PreferencesDAffichage :: "Listes de la langue et du mode d'affichage, et leur choix (auto-web.http-request.preferences, preferences.js)"
+          satisfies [REQ-LNG-024, REQ-LNG-025, REQ-LNG-026] {
+        provides ChoixDAffichage
+        requires Langue
+        requires LangueDeLaRequete
+      }
     }
 
     container Partage :: "Fichiers .cljc : domaine et langue, identiques côté serveur et navigateur"
@@ -288,6 +302,9 @@ architecture AutoWebArchitecture :: "Mécanismes web du socle communs aux sites 
     connect SurveillanceDeLaVigie.LimitationDeDebit -> Limites.LimitationDeDebit over "Appel de fonction" sync :: "Limites propres à la vigie"
     connect ErreursJs.MesureDeFrequentation -> Frequentation.MesureDeFrequentation over "Appel de fonction" sync :: "Jour UTC, robots, plafond des noms"
     connect LangueServeur.Langue -> Langues.Langue over "Appel de fonction" sync
+    connect PreferencesDAffichage.Langue -> Langues.Langue over "Appel de fonction" sync
+    connect PreferencesDAffichage.LangueDeLaRequete -> LangueServeur.LangueDeLaRequete over "Appel de fonction" sync
+    connect SiteHephaistox -> PreferencesDAffichage.ChoixDAffichage over "Appel de fonction" sync
     connect LangueNavigateur.Langue -> Langues.Langue over "Appel de fonction" sync
 
     connect EvenementsDeSecurite.ServicesDuSite -> SiteHephaistox.ServicesDuSite over "Appel de fonction" async :: "Alerte sur un fil séparé"

@@ -8,18 +8,19 @@
   works there. `scripts/browser-tests.mjs` drives them in a real Chrome. It listens on this machine only, and is not
   delivered."
   (:require
-   [auto-web.domain.js-errors       :as js-errors]
-   [auto-web.http-request.lang      :as http-lang]
-   [auto-web.middleware             :as middleware]
-   [auto-web.middleware.rate-limits :as rate-limits]
-   [auto-web.ops.csp-report         :as csp-report]
-   [auto-web.ops.stats              :as stats]
-   [auto-web.ops.stats-view         :as stats-view]
-   [clojure.java.io                 :as io]
-   [clojure.string                  :as str]
-   [jsonista.core                   :as json])
+   [auto-web.domain.js-errors         :as js-errors]
+   [auto-web.http-request.lang        :as http-lang]
+   [auto-web.http-request.preferences :as preferences]
+   [auto-web.middleware               :as middleware]
+   [auto-web.middleware.rate-limits   :as rate-limits]
+   [auto-web.ops.csp-report           :as csp-report]
+   [auto-web.ops.stats                :as stats]
+   [auto-web.ops.stats-view           :as stats-view]
+   [clojure.java.io                   :as io]
+   [clojure.string                    :as str]
+   [jsonista.core                     :as json])
   (:import (com.sun.net.httpserver HttpExchange HttpHandler HttpServer)
-           (java.net InetAddress InetSocketAddress)
+           (java.net InetAddress InetSocketAddress URLDecoder)
            (java.time LocalDate ZoneOffset)
            (java.util.concurrent Executors)))
 
@@ -59,6 +60,7 @@
    ["/stats/refusee" "Vue des comptes, mot de passe demandé (401)"]
    ["/stats/absente" "Vue des comptes, sans mot de passe défini (404)"]
    ["/fr/langue" "Choix de la langue"]
+   ["/fr/preferences" "Choix de la langue et du mode d'affichage, dans deux listes"]
    ["/stockage" "Stockage local"]
    ["/preuve" "Preuve de calcul près d'une limite, et refus au-delà"]
    ["/erreurs" "Remontée des erreurs JavaScript"]
@@ -85,6 +87,47 @@
         "<button type=\"button\" data-lang=\"fr\" lang=\"fr\">Français</button>"
         "<button type=\"button\" data-lang=\"en\" lang=\"en\">English</button>"
         "<p lang=\"fr\"><a href=\"/\">Retour au catalogue</a></p>" ui))
+
+(defn- with-cookies
+  "The cookies of the request, as ring's `wrap-cookies` reads them."
+  [req]
+  (assoc req
+         :cookies
+         (into {}
+               (for [[_ k v] (re-seq #"([^=;\s]+)=([^;]*)" (get-in req [:headers "cookie"] ""))]
+                 [k {:value v}]))))
+
+(defn- preferences-page
+  [{:keys [lang uri]
+    :as req}]
+  (let [mode (preferences/visitor-mode (with-cookies req))]
+    (update (page (name lang)
+                  ({:fr "Langue et mode d'affichage"
+                    :en "Language and display mode"}
+                   lang)
+                  (preferences/controls {:path uri
+                                         :lang lang
+                                         :mode mode
+                                         :langs [:fr :en]})
+                  "<p lang=\"fr\"><a href=\"/\">Retour au catalogue</a></p>"
+                  "<script src=\"/js/preferences.js\" defer></script>")
+            :body str/replace-first
+            "<html" (str "<html" (preferences/theme-attribute mode)))))
+
+(def ^:private choose
+  "The choices of the page above; the cookies are written as ring's `wrap-cookies` does, one header for both."
+  (let [h (preferences/handler {:langs [:fr :en]
+                                :default-lang :fr})]
+    (fn [{:keys [body]
+          :as req}]
+      (let [form (into {}
+                       (for [[_ k v] (re-seq #"([^=&]+)=([^&]*)" (slurp body))]
+                         [k (URLDecoder/decode ^String v "UTF-8")]))
+            response (h (assoc req :form-params form))]
+        (assoc-in response
+         [:headers "Set-Cookie"]
+         (for [[k {:keys [value max-age]}] (:cookies response)]
+           (str k "=" value "; Path=/; Max-Age=" max-age "; Secure; SameSite=Lax")))))))
 
 (defn- storage
   [_req]
@@ -221,6 +264,7 @@
     "/stockage" storage
     "/preuve" proof
     "/erreurs" errors
+    "/preferences" choose
     "/scripts" scripts
     "/js-error" js-error
     "/csp-report" violations
@@ -248,7 +292,7 @@
       "<!DOCTYPE html><html lang=\"fr\"><head><meta charset=\"utf-8\"><title>Tests</title></head><body><script type=\"module\" src=\"/tests/js/test.js\"></script></body></html>"})
     "/tests/js/test.js" (file javascript (io/file "target/catalogue/tests/js/test.js"))}
    (into {}
-         (for [f ["errors.js" "proof.js" "proof-solver.js"]]
+         (for [f ["errors.js" "preferences.js" "proof.js" "proof-solver.js"]]
            [(str "/js/" f) (file javascript (io/resource (str "auto_web/js/" f)))]))))
 
 (def ^:private not-found
@@ -256,10 +300,13 @@
                :headers {}}))
 
 (def ^:private in-a-language
-  (middleware/wrap-lang-in-path
-   (fn [req] (if (re-matches #"/(fr|en)/langue" (:uri req)) (language req) (not-found req)))
-   {:langs #{:fr :en}
-    :not-found not-found}))
+  (middleware/wrap-lang-in-path (fn [req]
+                                  (case (second (re-matches #"/(?:fr|en)/(.*)" (:uri req)))
+                                    "langue" (language req)
+                                    "preferences" (preferences-page req)
+                                    (not-found req)))
+                                {:langs #{:fr :en}
+                                 :not-found not-found}))
 
 (defn app
   "The catalogue: a request to its response, under the content security policy."
@@ -286,7 +333,7 @@
 (defn- respond!
   [^HttpExchange exchange {:keys [status headers body]}]
   (with-open [exchange exchange]
-    (doseq [[k v] headers] (.set (.getResponseHeaders exchange) k v))
+    (doseq [[k v] headers v (if (string? v) [v] v)] (.add (.getResponseHeaders exchange) k v))
     (let [bytes (.getBytes (str body) "UTF-8")]
       (.sendResponseHeaders exchange status (if (zero? (alength bytes)) -1 (alength bytes)))
       (when (pos? (alength bytes)) (.write (.getResponseBody exchange) bytes)))))

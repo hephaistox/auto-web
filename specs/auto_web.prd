@@ -226,6 +226,7 @@ product "auto-web" {
           AC-003-03 "Une langue que le site ne propose pas est ignorée, d'où qu'elle vienne"
           AC-003-04 "Le cookie de langue n'est déposé que pour un choix du visiteur différent de sa langue par défaut, avec Secure et SameSite"
           AC-003-05 "Choisir une langue mène à la même page dans cette langue"
+          AC-003-06 "Je choisis la langue et le mode clair, sombre ou automatique dans deux listes déroulantes, même sans JavaScript"
         }
       }
     }

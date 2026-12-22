@@ -22,6 +22,8 @@ If every tool, when ordered, or even of its own accord, could do the work that b
   else the default), the paths of a page's language versions; the =lang= cookie (=Secure=, =SameSite=Lax=)
   only keeps a choice that is not the visitor's default; in the browser, the page's language and the choice of
   a language; translation dictionaries.
+- Choice of the language and of the display mode, light, dark or automatic (=auto-web.http-request.preferences=): two
+  drop-down lists and what the server does of a choice, without JavaScript; =auto_web/js/preferences.js= spares the button.
 - Server middlewares: exception handling, language of the request, rate limits with slowing
   down and proof of work (=auto-web.middleware.rate-limits=, its browser side in =auto_web/js/proof.js=, which loads
   =proof-solver.js= at the first request sent).
@@ -45,6 +47,7 @@ no font, image nor icon, no journal configuration (the site has its own), no tes
 |---------------------------------------------+-----------------------------------------------+---------|
 | =resources/auto_web/js/proof.js=            | auto-web, copied into each site by =bb copy=  | EPL-2.0 |
 | =resources/auto_web/js/proof-solver.js=     | auto-web, copied into each site by =bb copy=  | EPL-2.0 |
+| =resources/auto_web/js/preferences.js=      | auto-web, copied into each site by =bb copy=  | EPL-2.0 |
 | =resources/auto_web/js/errors.js=           | auto-web, copied into each site by =bb copy=  | EPL-2.0 |
 | =tools/js-error-e2e.mjs=, =tools/audit.mjs= | auto-web, copied into each site, never served | EPL-2.0 |
 
