@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Installs, in a workflow, the tools no setup action provides, each at a fixed version and checked against its
-# SHA-256 (socle:REQ-CHD-012): fd's version is in .github/tool-versions.env, kept up to date by `bb deps`, the
-# others' are here, changed with their SHA-256. A refused or failed download is tried again, 5 times, 5 s more
+# SHA-256 (socle:REQ-CHD-012): fd's version is in .github/tool-versions.env, the others' are here,
+# all kept up to date by `bb deps`, with their SHA-256. A refused or failed download is tried again, 5 times, 5 s more
 # apart each time (socle:REQ-CHD-011).
 #
 #   bash scripts/ci-tools.sh fd chrome imagemagick inter

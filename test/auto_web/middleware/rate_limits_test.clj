@@ -1,5 +1,6 @@
 (ns auto-web.middleware.rate-limits-test
   (:require
+   [auto-web.domain.limits          :as limits]
    [auto-web.middleware.rate-limits :as sut]
    [clojure.string                  :as str]
    [clojure.test                    :refer [deftest is testing]])
@@ -61,7 +62,7 @@
     (dotimes [_ 20] (h (req "203.0.113.3")))
     (is (= 20 (count @slept)))
     (is (apply < @slept) "the delay grows with the requests")
-    (is (<= (last @slept) sut/max-delay-ms))))
+    (is (<= (last @slept) limits/max-delay-ms))))
 
 (deftest several-windows-test
   (let [{:keys [h now]} (harness [{:name :second
@@ -130,26 +131,28 @@
                                          :max 20}])]
         (dotimes [_ 19] (h (req "203.0.113.7")))
         (is (= 200 (:status (h (req "203.0.113.7")))))
-        (is (<= sut/max-delay-ms (last @slept)))))
+        (is (<= limits/max-delay-ms (last @slept)))))
     (is (seq @slept))))
+
+(def ^:private salt (byte-array 32))
 
 (deftest source-from-the-proxy-test
   (testing "the last public address of X-Forwarded-For, never one the client wrote first"
     (is (= "203.0.113.9"
-           (sut/client-ip {:remote-addr "10.0.0.2"
-                           :headers {"x-forwarded-for" "1.2.3.4, 203.0.113.9, 10.1.1.1"}}))))
-  (is (= "10.0.0.2" (sut/client-ip {:remote-addr "10.0.0.2"})))
+           (limits/client-ip {:remote-addr "10.0.0.2"
+                              :headers {"x-forwarded-for" "1.2.3.4, 203.0.113.9, 10.1.1.1"}}))))
+  (is (= "10.0.0.2" (limits/client-ip {:remote-addr "10.0.0.2"})))
   (testing "an IPv6 subscriber is one source for its whole /64"
-    (is (= (sut/source-key "2001:db8:1:2::1") (sut/source-key "2001:db8:1:2:ffff::9")))
-    (is (not= (sut/source-key "2001:db8:1:2::1") (sut/source-key "2001:db8:1:3::1"))))
+    (is (= (sut/source-key salt "2001:db8:1:2::1") (sut/source-key salt "2001:db8:1:2:ffff::9")))
+    (is (not= (sut/source-key salt "2001:db8:1:2::1") (sut/source-key salt "2001:db8:1:3::1"))))
   ;; the salted hash is hexadecimal: "203" turns up in it about once in 300 runs, the address never
-  (is (re-matches #"[0-9a-f]{16}" (sut/source-key "203.0.113.9")) "the address is never kept")
+  (is (re-matches #"[0-9a-f]{16}" (sut/source-key salt "203.0.113.9")) "the address is never kept")
   (testing "the fingerprint level keeps the /64 too, and tells two browsers apart"
-    (is (= (sut/source-key "2001:db8:1:2::1|Firefox|fr")
-           (sut/source-key "2001:db8:1:2:9::7|Firefox|fr")))
-    (is (not= (sut/source-key "2001:db8:1:2::1|Firefox|fr")
-              (sut/source-key "2001:db8:1:2::1|Chrome|fr")))
-    (is (not= (sut/source-key "203.0.113.9") (sut/source-key "203.0.113.9|Firefox|fr"))))
+    (is (= (sut/source-key salt "2001:db8:1:2::1|Firefox|fr")
+           (sut/source-key salt "2001:db8:1:2:9::7|Firefox|fr")))
+    (is (not= (sut/source-key salt "2001:db8:1:2::1|Firefox|fr")
+              (sut/source-key salt "2001:db8:1:2::1|Chrome|fr")))
+    (is (not= (sut/source-key salt "203.0.113.9") (sut/source-key salt "203.0.113.9|Firefox|fr"))))
   (testing "a text that is not an address is never looked up as a host name"
     (let [looked-up (atom [])]
       (with-redefs [sut/address-bytes (let [f @#'sut/address-bytes]
@@ -157,9 +160,9 @@
                                           (let [b (f s)]
                                             (when b (swap! looked-up conj s))
                                             b)))]
-        (sut/source-key "example.org")
-        (sut/source-key "example.org|Mozilla|fr")
-        (sut/source-key "account-42"))
+        (sut/source-key salt "example.org")
+        (sut/source-key salt "example.org|Mozilla|fr")
+        (sut/source-key salt "account-42"))
       (is (empty? @looked-up)))))
 
 (deftest limiters-in-a-row-test
@@ -175,13 +178,13 @@
                                      :difficulty 8
                                      :secret secret
                                      :source-fn source-fn}))
-        h ((limiter sut/client-ip) ((limiter sut/fingerprint) ok))
+        h ((limiter limits/client-ip) ((limiter limits/fingerprint) ok))
         capable {"x-proof-capable" "1"}]
     (testing "a request delayed by both waits the longest delay, not their sum"
       (dotimes [_ 19] (h (req "203.0.113.20")))
       (reset! slept [])
       (h (req "203.0.113.20"))
-      (is (= sut/max-delay-ms (reduce + @slept))))
+      (is (= limits/max-delay-ms (reduce + @slept))))
     (testing "one proof answers both limiters, which sign with the same secret"
       (reset! now 2000000)
       (dotimes [_ 18] (h (req "203.0.113.21" capable)))
@@ -221,14 +224,6 @@
              :valid? false}]
            @proofs))))
 
-(deftest counts-are-forgotten-with-their-window-test
-  (let [rules (sut/normalize [{:name :minute
-                               :window-ms 60000
-                               :max 5}])
-        [st _] (sut/hit {} rules "s" {} 0)]
-    (is (seq (:counters st)))
-    (is (empty? (:counters (sut/sweep st rules 60000))))))
-
 (deftest counts-survive-a-rebuilt-handler-test
   (let [limiter (sut/rate-limiter [{:name :minute
                                     :window-ms 60000
@@ -251,46 +246,9 @@
           "the request sent again with its proof is served: the challenge was not counted"))
     (is (= 429 (:status (h (req "203.0.113.11" capable)))) "then the limit holds")))
 
-(deftest fingerprint-test
-  (let [req {:remote-addr "203.0.113.9"
-             :headers {"user-agent" "Firefox"
-                       "accept-language" "fr"}}]
-    (is (= "203.0.113.9|Firefox|fr" (sut/fingerprint req)))
-    (is (not= (sut/fingerprint req)
-              (sut/fingerprint (assoc-in req [:headers "user-agent"] "Chrome")))
-        "two browsers behind one address are two callers")))
-
-(deftest socle-rules-test
-  (is (= [100 1500 15000 100000] (map :max sut/address-rules)))
-  (is (= [20 300 3000 20000] (map :max sut/fingerprint-rules))))
-
-(deftest tune-rules-test
-  (let [rules [{:name :a
-                :window-ms 1000
-                :max 3}
-               {:name :b
-                :window-ms 6000
-                :max 2}]]
-    (is (= rules (sut/tune-rules rules 1.0 {})) "by default, the values of the code")
-    (testing "a factor multiplies every limit"
-      (is (= [300 200] (map :max (sut/tune-rules rules 100.0 {})))))
-    (testing "an override changes one rule"
-      (is (= [{:name :a
-               :window-ms 1000
-               :max 3}
-              {:name :b
-               :window-ms 60000
-               :max 5}]
-             (sut/tune-rules rules
-                             1.0
-                             {:b {:max 5
-                                  :window-ms 60000
-                                  :match :ignored}}))))
-    (is (= [1 1] (map :max (sut/tune-rules rules 0.0001 {}))) "never below one")))
-
 (deftest the-challenge-lifetime-is-a-setting-test
   (let [secret (.getBytes "s3cret")
         c (sut/challenge secret 1000 50)]
     (is (= "1050" (first (str/split c #"\."))) "alive the lifetime given")
-    (is (= (str (+ 1000 sut/challenge-lifetime-ms))
+    (is (= (str (+ 1000 limits/challenge-lifetime-ms))
            (first (str/split (sut/challenge secret 1000) #"\."))))))

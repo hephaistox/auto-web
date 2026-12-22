@@ -1,0 +1,5 @@
+:root { color-scheme: light dark; }
+body { background: Canvas; color: CanvasText; font-family: system-ui, sans-serif; line-height: 1.5; max-width: 60rem; margin: 1rem auto; padding: 0 1rem; }
+li { padding: .25rem 0; }
+a, button { display: inline-block; min-height: 1.5rem; min-width: 1.5rem; }
+button { font: inherit; padding: .5rem 1rem; margin: .25rem .5rem .25rem 0; }

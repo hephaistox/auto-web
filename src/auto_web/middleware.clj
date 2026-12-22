@@ -2,6 +2,7 @@
   "Webserver middlewares"
   (:require
    [auto-core.log              :as core-log]
+   [auto-core.schema           :as core-schema]
    [auto-web.http-request.lang :as http-lang]
    [auto-web.lang              :as    lang
                                :refer [possible-langs]]
@@ -51,12 +52,22 @@
   holds a character a redirection must not copy (socle:REQ-LAN-005).
 
   No cookie is set: the `lang` cookie keeps only a choice the visitor made, see
-  [[auto-web.http-request.lang/lang-cookie]]."
+  [[auto-web.http-request.lang/lang-cookie]]. The options are checked here, once: an invalid one throws."
   [handler
    {:keys [langs default-lang not-found]
     :or {langs possible-langs
          default-lang lang/default-lang
-         not-found (constantly {:status 404})}}]
+         not-found (constantly {:status 404})}
+    :as opts}]
+  (core-schema/validated [:map
+                          [:langs {:optional true}
+                           [:or [:set :keyword] [:sequential :keyword]]]
+                          [:default-lang {:optional true}
+                           :keyword]
+                          [:not-found {:optional true}
+                           ifn?]]
+                         opts
+                         "Options of wrap-lang-in-path are invalid")
   (fn [http-request]
     (if-let [l (http-lang/request-path-lang http-request langs)]
       (handler (assoc http-request :lang l))

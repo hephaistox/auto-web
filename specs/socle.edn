@@ -2,13 +2,11 @@
  :exigences
  {"socle_bibliotheque.sysreq"
   {"REQ-BIB-001" {:titre "Code indépendant de la technologie"
-                  :statut :ecart
-                  :issue 64
+                  :statut :tenue
                   :le "2026-12-22"
                   :lu "88da171b8213"}
    "REQ-BIB-002" {:titre "Même comportement sur chaque plateforme"
-                  :statut :ecart
-                  :issue 64
+                  :statut :tenue
                   :le "2026-12-22"
                   :lu "8d7e85805ea6"}
    "REQ-BIB-003" {:titre "Appelée, jamais appelante"
@@ -16,13 +14,11 @@
                   :le "2026-12-22"
                   :lu "7e9d75793da5"}
    "REQ-BIB-004" {:titre "Sans état propre"
-                  :statut :ecart
-                  :issue 64
+                  :statut :tenue
                   :le "2026-12-22"
                   :lu "a3fe9197038d"}
    "REQ-BIB-005" {:titre "Validation à la construction"
-                  :statut :ecart
-                  :issue 64
+                  :statut :tenue
                   :le "2026-12-22"
                   :lu "c33b9d568e8e"}
    "REQ-BIB-006" {:titre "Changement éprouvé par les consommateurs internes"
@@ -51,8 +47,7 @@
                   :lu "bfb98216f1b8"}}
   "socle_bibliotheque_web.sysreq" {"REQ-BWB-001" {:titre
                                                   "Chaque fonctionnalité visible dans un catalogue"
-                                                  :statut :ecart
-                                                  :issue 64
+                                                  :statut :tenue
                                                   :le "2026-12-22"
                                                   :lu "825b87d00ae6"}
                                    "REQ-SWB-021" {:titre "Composant livré à d'autres projets"
@@ -122,8 +117,7 @@
                   :le "2026-12-22"
                   :lu "77b793a6800b"}
    "REQ-MAJ-001" {:titre "Mise à jour des dépendances"
-                  :statut :ecart
-                  :issue 64
+                  :statut :tenue
                   :le "2026-12-22"
                   :lu "5a3e419f741d"}
    "REQ-MAJ-002" {:titre "Mises à jour proposées chaque semaine"
@@ -169,8 +163,7 @@
                   :le "2026-12-22"
                   :lu "fd38f6369120"}
    "REQ-STR-001" {:titre "Tests par propriété pour ce qui vaut pour toute entrée"
-                  :statut :ecart
-                  :issue 64
+                  :statut :tenue
                   :le "2026-12-22"
                   :lu "daa74c1d8720"}}
   "socle_interface.sysreq" {"REQ-ACC-001" {:titre "Niveau d'accessibilité"
@@ -270,8 +263,7 @@
                                            :le "2026-12-22"
                                            :lu "db7ad1fb99a5"}
                             "REQ-AFF-011" {:titre "Taille des cibles"
-                                           :statut :ecart
-                                           :issue 64
+                                           :statut :tenue
                                            :le "2026-12-22"
                                            :lu "af39a91c9601"}
                             "REQ-AFF-012" {:titre "Agrandissement du texte"

@@ -3,18 +3,6 @@
    [auto-web.ops.health :as sut]
    [clojure.test        :refer [deftest is]]))
 
-(deftest report-test
-  (is (= 200
-         (:status (sut/report {:database :ok
-                               :smtp :ok}))))
-  (is (= 200
-         (:status (sut/report {:database :ok
-                               :smtp :not-configured})))
-      "a service the environment does not have is not a failure")
-  (is (= 503
-         (:status (sut/report {:database :failed
-                               :smtp :ok})))))
-
 (deftest handler-test
   (let [r ((sut/handler {:database (constantly :ok)
                          :smtp (constantly :not-configured)})

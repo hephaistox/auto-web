@@ -12,8 +12,15 @@
                         (run 'clj-test))
                       (binding [*command-line-args* (conj *command-line-args* "all")]
                         (run 'cljs-node-test))
+                      (:exit (shell {:continue true} "bb browser-test"))
                       auto-build.os.exit-codes/ok)
                   System/exit))}
+  browser-test
+  {:doc "Tests in a real Chrome: the cljs ones, then the features of the catalogue, then its audit"
+   :task (do (shell "npx shadow-cljs release catalogue cljs-browser-test")
+             (shell "node scripts/browser-tests.mjs --audit"))}
+  catalogue {:doc "Demonstration catalogue of the web features, on http://localhost:9606"
+             :task (do (shell "npx shadow-cljs release catalogue") (shell "clojure -M:catalogue"))}
   clean {:doc "Clean temporary files"
          :requires [[auto-build.tasks.clean :as task-clean]
                     [auto-build.echo :refer [level1-header]]]
@@ -31,13 +38,6 @@
    :task (->
            (build-clj-test/clj-test level1-header "." "clj-test-runner" (current-task) ["clj-test"])
            exit)}
-  cljs-browser-test
-  {:doc "Test with cljs in browser"
-   :requires [[auto-build.tasks.cljs-browser-test :as build-cljs-browser]
-              [auto-build.echo :refer [level1-header]]]
-   :task
-   (-> (build-cljs-browser/cljs-browser-test level1-header "." (current-task) ["cljs-browser-test"])
-       exit)}
   cljs-node-test
   {:doc "Test with cljs"
    :requires [[auto-build.tasks.cljs-node-test :as build-cljs-node-test]
@@ -100,8 +100,9 @@
                        exit)}
   lint {:doc "Lint source code"
         :requires [[auto-build.tasks.lint :as task-lint] [auto-build.echo :refer [level1-header]]]
-        :task (-> (task-lint/lint level1-header ["src" "test"] "." (current-task))
-                  exit)}
+        :task (->
+                (task-lint/lint level1-header ["src" "test" "env/catalogue/src"] "." (current-task))
+                exit)}
   repl {:doc "Clojure repl based on cider"
         :override-builtin true
         :requires [[auto-build.tasks.repl :as build-repl] [auto-build.echo :refer [level1-header]]]

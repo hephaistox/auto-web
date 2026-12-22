@@ -1,14 +1,18 @@
 {:aliases {:antq {:deps {com.github.liquidz/antq {:mvn/version "2.11.1276"}
                          org.slf4j/slf4j-nop {:mvn/version "2.0.20"}}
                   :main-opts ["-m" "antq.core"]}
-           :clj-test {:extra-paths ["test"]
+           :catalogue {:extra-paths ["env/catalogue/src" "env/catalogue/resources"]
+                       :main-opts ["-m" "auto-web.catalogue"]}
+           :clj-test {:extra-deps {org.clojure/test.check {:mvn/version "1.1.3"}}
+                      :extra-paths ["test"]
                       :main-opts ["-m" "cognitect.test-runner" "-r" ".*-test.*" "-d" "test"]}
            :clj-test-runner {:exec-fn cognitect.test-runner.api/test
                              :extra-deps {com.cognitect/test-runner
                                           {:git/url "https://github.com/cognitect-labs/test-runner"
                                            :sha "3f288f1f16d167723ad87cc35b1dfee3c1681e10"}}}
-           :cljs-deps {:extra-deps {thheller/shadow-cljs {:mvn/version "3.6.0"}}
-                       :extra-paths ["test"]}
+           :cljs-deps {:extra-deps {org.clojure/test.check {:mvn/version "1.1.3"}
+                                    thheller/shadow-cljs {:mvn/version "3.6.0"}}
+                       :extra-paths ["test" "env/catalogue/src"]}
            :codox {:exec-args
                    {:description "`auto-web` provide web feature to ease Hephaistox web apps"
                     :doc-paths ["docs/codox"]

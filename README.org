@@ -23,7 +23,8 @@ If every tool, when ordered, or even of its own accord, could do the work that b
   only keeps a choice that is not the visitor's default; in the browser, the page's language and the choice of
   a language; translation dictionaries.
 - Server middlewares: exception handling, language of the request, rate limits with slowing
-  down and proof of work (=auto-web.middleware.rate-limits=, its browser side in =auto_web/js/proof.js=).
+  down and proof of work (=auto-web.middleware.rate-limits=, its browser side in =auto_web/js/proof.js=, which loads
+  =proof-solver.js= at the first request sent).
 - Operations (=auto-web.ops.*=), what a site does to be watched (socle:REQ-JRN, socle:REQ-JRW, socle:REQ-EXP,
   socle:REQ-TST): security events alerted past a threshold, anonymous counts and their reserved view, JavaScript errors
   alerted, the vigie's heartbeat, =/health=. Settings from the environment are in auto-core (=auto-core.env-var=). The application keeps its values
@@ -31,6 +32,8 @@ If every tool, when ordered, or even of its own accord, could do the work that b
   =auto_web/js/errors.js= reports the browser's JavaScript errors, =auto-web.ops.csp-report= receives the
   violations of the content security policy, =tools/js-error-e2e.mjs= proves the JavaScript error chain end to
   end; the scripts and the tool are copied by the application's =ext_src.edn=.
+- Domain (=auto-web.domain.*=, cljc): the rules, counts, decisions and texts behind the middlewares and the operations,
+  without any technology.
 - Local storage of the browser (=auto-web.local-storage=).
 
 * Delivered resources
@@ -41,6 +44,7 @@ no font, image nor icon, no journal configuration (the site has its own), no tes
 | File                                        | Provenance                                    | Licence |
 |---------------------------------------------+-----------------------------------------------+---------|
 | =resources/auto_web/js/proof.js=            | auto-web, copied into each site by =bb copy=  | EPL-2.0 |
+| =resources/auto_web/js/proof-solver.js=     | auto-web, copied into each site by =bb copy=  | EPL-2.0 |
 | =resources/auto_web/js/errors.js=           | auto-web, copied into each site by =bb copy=  | EPL-2.0 |
 | =tools/js-error-e2e.mjs=, =tools/audit.mjs= | auto-web, copied into each site, never served | EPL-2.0 |
 
@@ -55,6 +59,11 @@ upgrade. An advisory accepted after review goes in =vulns-ignore.edn= with its r
 One dependency for the server and the browser, =com.github.hephaistox/auto-web=, pinned by =:git/sha= in =deps.edn=:
 Clojure loads its =.clj= and =.cljc= files, ClojureScript compiles its =.cljs= and =.cljc= ones. They are side by side in
 =src/=, by namespace.
+
+* Catalogue and browser tests
+=bb catalogue= opens the demonstration catalogue on http://localhost:9606: each web feature in each of its states, under
+the content security policy of a site, no site needed. =bb browser-test= runs the ClojureScript tests in a real Chrome,
+uses each feature of the catalogue and audits its pages (accessibility, sobriety); the validation runs it on each push.
 
 * Versions
 A version is published by the « Release » workflow only: a candidate =<version>-rc.<n>= first, once auto-sim and landing

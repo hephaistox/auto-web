@@ -86,7 +86,7 @@ jobs:
       - name: Install node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: '26.15.0'
+          node-version: ${{ env.NODE_VERSION }}
       - name: Install the npm packages at the versions of package-lock.json
         # npx would otherwise fetch the latest shadow-cljs, not the one fixed (socle:REQ-CHD-012)
         run: npm ci
@@ -103,5 +103,13 @@ jobs:
             echo "::warning::A dependency source refused a download, run again in $((attempt * 30)) s"
             sleep $((attempt * 30))
           done
+      - name: Install Chrome
+        # Only where there are browser tests: this file is shared with sites that have none
+        if: hashFiles('scripts/browser-tests.mjs') != ''
+        run: bash scripts/ci-tools.sh chrome
+      - name: Browser tests
+        # socle:REQ-BIB-002, socle:REQ-SWB-021, socle:REQ-BWB-001: in a real Chrome, on the catalogue
+        if: hashFiles('scripts/browser-tests.mjs') != ''
+        run: bb browser-test
       - name: print infos just for debugging, and the logs
         run: bb heph-info

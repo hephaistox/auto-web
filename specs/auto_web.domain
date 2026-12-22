@@ -2,6 +2,7 @@
 // auto-web est une bibliothèque, pas un service : ses briques sont des fonctions Clojure appelées dans le serveur du
 // site ou dans le navigateur. Pas de commande, d'événement de domaine ni de dépôt : les comptes vivent en mémoire
 // (atomes) et le stockage durable appartient à l'application, atteinte par des services qu'elle donne.
+// Les règles, comptes et décisions sont dans auto-web.domain.* (cljc), que les espaces de noms du serveur appellent.
 // Le nom du code est rappelé entre crochets : [auto-web.middleware.rate-limits/limiter].
 
 organization Hephaistox :: "Sites et applications web d'Hephaistox" {
@@ -16,7 +17,7 @@ organization Hephaistox :: "Sites et applications web d'Hephaistox" {
     // #########################################################################
     // Limites de débit
     // #########################################################################
-    module Limites :: "Règles, comptes par fenêtre, ralentissement, défis et preuves [auto-web.middleware.rate-limits]" {
+    module Limites :: "Règles, comptes par fenêtre, ralentissement, défis et preuves [auto-web.domain.limits, auto-web.middleware.rate-limits]" {
       exposes { Limiter }
 
       api interface Limiter :: "Ce que le site appelle pour protéger un point d'entrée" {
@@ -45,8 +46,8 @@ organization Hephaistox :: "Sites et applications web d'Hephaistox" {
             max > 0 and fenetreMs > 0
             enforcement rejection
           }
-          seuilsOrdonnes :: "On ralentit avant d'exiger une preuve, et on exige une preuve avant de refuser" {
-            ralentirA <= preuveA and preuveA <= 1
+          seuilsOrdonnes :: "On ralentit avant d'exiger une preuve ; au-delà de 1, aucune preuve n'est jamais exigée" {
+            ralentirA <= preuveA
             enforcement rejection
           }
         }
@@ -106,7 +107,7 @@ organization Hephaistox :: "Sites et applications web d'Hephaistox" {
     // #########################################################################
     // Exploitation
     // #########################################################################
-    module Exploitation :: "Sécurité, fréquentation, erreurs JavaScript, vigie et santé [auto-web.ops.*]" {
+    module Exploitation :: "Sécurité, fréquentation, erreurs JavaScript, vigie et santé [auto-web.domain.*, auto-web.ops.*]" {
       exposes { Surveiller }
       requires { ServicesDuSite }
 

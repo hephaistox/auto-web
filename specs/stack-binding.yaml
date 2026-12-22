@@ -7,9 +7,11 @@ conventions:
   build: deps-edn
   sources:
     bibliotheque: src             # une seule racine : .clj (Serveur), .cljc (Partage) et .cljs (Navigateur) côte à côte, rangés par espace de noms
-    tests: test                   # tests clj, cljc et cljs côte à côte
+    tests: test                   # tests clj, cljc et cljs côte à côte ; auto-web.browser.* : dans Chrome seulement
+    catalogue: env/catalogue      # catalogue de démonstration, non livré (REQ-NFR-019)
     outils: "resources/auto_web/js, tools"   # conteneur OutilsCopies
   namespaces:                        # composant de l'architecture → espaces de noms
+    Domaine: auto-web.domain.*
     Limites: auto-web.middleware.rate-limits
     EvenementsDeSecurite: auto-web.ops.security-events, auto-web.ops.csp-report
     Frequentation: auto-web.ops.stats, auto-web.ops.stats-view
@@ -21,7 +23,7 @@ conventions:
     Langues: auto-web.lang
     LangueNavigateur: auto-web.lang-fe
     Stockage: auto-web.local-storage
-    PreuveNavigateur: resources/auto_web/js/proof.js
+    PreuveNavigateur: resources/auto_web/js/proof.js, resources/auto_web/js/proof-solver.js
     Audit: tools/audit.mjs
     RemonteeDesErreurs: resources/auto_web/js/errors.js
     PreuveDeBoutEnBout: tools/js-error-e2e.mjs
@@ -61,23 +63,24 @@ libraries:
 outillage:
   clojurescript:  { lib: thheller/shadow-cljs, version: "3.6.0", portee: "alias :cljs-deps ; npm shadow-cljs ^3.6.0" }
   lanceurDeTests: { lib: com.cognitect/test-runner, version: "git, commit fixé dans deps.edn", portee: "alias :clj-test-runner" }
+  testsParPropriete: { lib: org.clojure/test.check, version: "1.1.3", portee: "alias :clj-test et :cljs-deps" }
   documentation:  { lib: codox/codox, version: "0.10.8", portee: "alias :codox" }
   miseAJourDesDeps: { lib: com.github.liquidz/antq, version: "2.11.1276", portee: "alias :antq" }
   outilsBb:       { lib: com.github.hephaistox/auto-build, version: "git, épinglé sur main dans bb.edn (auto-build:REQ-MNT-001)" }
-  audit:          { lib: "axe-core, Chrome sans interface", portee: "tools/audit.mjs, Node.js 22" }
+  audit:          { lib: "axe-core ^4.14.1 (npm), Chrome sans interface", portee: "tools/audit.mjs, scripts/browser-tests.mjs, Node.js 22" }
 
 # Outils (versions fixées dans .github/tool-versions.env, lu par les workflows et tenu à jour par bb deps, socle:REQ-CHD-012,
-# socle:REQ-MAJ-008) ; Node.js, qui n'y est pas, dans commit_validation.yml
+# socle:REQ-MAJ-008)
 outils:
-  versions: { fichier: .github/tool-versions.env, outils: "Java, Clojure CLI, babashka, clj-kondo, zprint, fd" }
-  nodejs:   { version: "26.15.0" }
-  copies:   { fichier: scripts/ci-tools.sh, outils: "Chrome, ImageMagick, Inter, contrôlés par leur SHA-256 ; installés par les sites" }
+  versions: { fichier: .github/tool-versions.env, outils: "Java, Node.js, Clojure CLI, babashka, clj-kondo, zprint, fd" }
+  copies:   { fichier: scripts/ci-tools.sh, outils: "Chrome, ImageMagick, Inter, contrôlés par leur SHA-256, tenus à jour par bb deps ; ImageMagick et Inter installés par les sites seulement" }
 
 # Chaîne de validation (« Commit validation », à chaque push)
 chaineCI:
   - { etape: lint,   outil: "bb lint",                         bloque: oui }
   - { etape: format, outil: "bb format puis git status propre", bloque: oui }
   - { etape: tests,  outil: "bb gha (bb clj-test, bb cljs-node-test, bb deps-used), repris après 30 puis 60 s sur un refus de téléchargement", bloque: oui, exigences: "REQ-NFR-007, REQ-NFR-009, REQ-NFR-014" }
+  - { etape: navigateur, outil: "bb browser-test (tests cljs dans Chrome, essai du catalogue sous la politique de contenu, audit)", bloque: oui, exigences: "REQ-NFR-007, REQ-NFR-019, REQ-FRQ-015" }
   - { etape: vulnerabilites, outil: "bb vulns (OSV.dev, npm audit), à chaque push et chaque matin", bloque: oui, exigences: "REQ-NFR-012, REQ-NFR-013" }
 
 workflows:

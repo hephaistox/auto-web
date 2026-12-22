@@ -5,7 +5,8 @@
 // directement.
 // Un seul projet, dont les sources sont côte à côte dans src/. Trois conteneurs de code, distingués par l'extension
 // des fichiers : Serveur (.clj), Partage (.cljc), Navigateur (.cljs), et les outils que les sites copient (proof.js, audit, preuve de bout en bout).
-// Aucun composant du Partage n'appelle le Serveur.
+// Aucun composant du Partage n'appelle le Serveur. Le domaine (auto-web.domain.*) est au Partage : chaque composant du
+// Serveur y prend ses règles, ses comptes et ses textes, et n'ajoute que les technologies de la JVM.
 
 architecture AutoWebArchitecture :: "Mécanismes web du socle communs aux sites Hephaistox" {
   requirements-source "auto_web.sysreq"
@@ -101,7 +102,7 @@ architecture AutoWebArchitecture :: "Mécanismes web du socle communs aux sites 
         :: "POST des violations de la politique de contenu"
     }
 
-    interface MesureDeFrequentation satisfies [REQ-FRQ-001, REQ-FRQ-002, REQ-FRQ-003, REQ-FRQ-004, REQ-FRQ-005, REQ-FRQ-006, REQ-FRQ-007, REQ-FRQ-008, REQ-FRQ-009, REQ-FRQ-010, REQ-FRQ-011, REQ-FRQ-012, REQ-FRQ-013, REQ-FRQ-014] {
+    interface MesureDeFrequentation satisfies [REQ-FRQ-001, REQ-FRQ-002, REQ-FRQ-003, REQ-FRQ-004, REQ-FRQ-005, REQ-FRQ-006, REQ-FRQ-007, REQ-FRQ-008, REQ-FRQ-009, REQ-FRQ-010, REQ-FRQ-011, REQ-FRQ-012, REQ-FRQ-013, REQ-FRQ-014, REQ-FRQ-015] {
       oneway compter(1: required Requete requete, 2: required int statut, 3: required long dureeMs) returns void
       oneway compterUnEvenement(1: required string sorte, 2: required Requete requete) returns void
       oneway remettre() returns void
@@ -165,7 +166,7 @@ architecture AutoWebArchitecture :: "Mécanismes web du socle communs aux sites 
     // -------------------------------------------------------------------------
     container Serveur :: "Fichiers .clj : middlewares et exploitation, dans le serveur du site"
         technology "Clojure (JVM), jsonista"
-        satisfies [REQ-NFR-003, REQ-NFR-004, REQ-NFR-005, REQ-NFR-008] {
+        satisfies [REQ-NFR-003, REQ-NFR-004, REQ-NFR-005, REQ-NFR-008, REQ-NFR-016, REQ-NFR-017] {
 
       component Limites :: "Règles, comptes, ralentissement, défis et preuves (auto-web.middleware.rate-limits)"
           satisfies [REQ-LIM-001, REQ-LIM-002, REQ-LIM-003, REQ-LIM-004, REQ-LIM-005, REQ-LIM-006, REQ-LIM-007,
@@ -185,7 +186,8 @@ architecture AutoWebArchitecture :: "Mécanismes web du socle communs aux sites 
       }
       component Frequentation :: "Comptes anonymes et vue réservée (auto-web.ops.stats, auto-web.ops.stats-view)"
           satisfies [REQ-FRQ-001, REQ-FRQ-002, REQ-FRQ-003, REQ-FRQ-004, REQ-FRQ-005, REQ-FRQ-006, REQ-FRQ-007,
-                     REQ-FRQ-008, REQ-FRQ-009, REQ-FRQ-010, REQ-FRQ-011, REQ-FRQ-012, REQ-FRQ-013, REQ-FRQ-014] {
+                     REQ-FRQ-008, REQ-FRQ-009, REQ-FRQ-010, REQ-FRQ-011, REQ-FRQ-012, REQ-FRQ-013, REQ-FRQ-014,
+                     REQ-FRQ-015] {
         provides MesureDeFrequentation
         requires ServicesDuSite
         requires JournalEtLangues
@@ -219,9 +221,12 @@ architecture AutoWebArchitecture :: "Mécanismes web du socle communs aux sites 
       }
     }
 
-    container Partage :: "Fichiers .cljc : langue, identique côté serveur et navigateur"
+    container Partage :: "Fichiers .cljc : domaine et langue, identiques côté serveur et navigateur"
         technology "Clojure et ClojureScript (cljc)"
-        satisfies [REQ-NFR-007] {
+        satisfies [REQ-NFR-007, REQ-NFR-015, REQ-NFR-018] {
+
+      component Domaine :: "Règles, comptes, décisions et textes de l'exploitation, sans technologie (auto-web.domain.*)"
+          satisfies [REQ-NFR-015]
 
       component Langues :: "Traduction, langues acceptées, langue dans le chemin (auto-web.lang)"
           satisfies [REQ-LNG-001, REQ-LNG-002, REQ-LNG-003, REQ-LNG-004, REQ-LNG-005, REQ-LNG-016, REQ-LNG-019] {
@@ -246,7 +251,7 @@ architecture AutoWebArchitecture :: "Mécanismes web du socle communs aux sites 
     container OutilsCopies :: "Fichiers que les sites copient par bb copy (ext_src.edn)"
         technology "JavaScript (navigateur, Node.js 22), Chrome sans interface, axe-core"
         satisfies [REQ-OUT-005] {
-      component PreuveNavigateur :: "proof.js : calcul de la preuve et second envoi"
+      component PreuveNavigateur :: "proof.js, et proof-solver.js qu'il charge au premier envoi : calcul de la preuve et second envoi"
           satisfies [REQ-LIM-024] {
         requires LimitationDeDebit
       }

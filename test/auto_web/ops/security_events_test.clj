@@ -1,7 +1,8 @@
 (ns auto-web.ops.security-events-test
   (:require
-   [auto-web.ops.security-events :as sut]
-   [clojure.test                 :refer [deftest is testing]]))
+   [auto-web.domain.security-events :as events]
+   [auto-web.ops.security-events    :as sut]
+   [clojure.test                    :refer [deftest is]]))
 
 (defn- eventually
   "`(pred)` once it holds, or after 5 s: an alert goes on its own thread, whose start may be late on a busy
@@ -27,38 +28,6 @@
     (is (not= h (sut/source-hash t "203.0.113.8")))
     (is (not= h (sut/source-hash (sut/tracker {:thresholds thresholds}) "203.0.113.7"))
         "another tracker, another salt")))
-
-(deftest alert-past-the-threshold-once-an-hour-test
-  (let [every sut/default-alert-every-ms
-        st (reduce #(sut/record thresholds %1 :honeypot %2) {} (range 20))]
-    (is (not (sut/alert? thresholds every st :honeypot 20)) "at the threshold, no alert")
-    (let [st (sut/record thresholds st :honeypot 20)]
-      (is (sut/alert? thresholds every st :honeypot 20) "past it, an alert")
-      (is (not (sut/alert? thresholds every (assoc-in st [:alerted :honeypot] 20) :honeypot 1020))
-          "not twice within the hour")
-      (testing "events older than the window no longer count"
-        (is (= 1
-               (count (get-in (sut/record thresholds st :honeypot (+ 600000 30))
-                              [:events :honeypot]))))))))
-
-(deftest the-alert-says-the-rule-and-the-concentration-test
-  (let [events (concat (repeat 180
-                               {:source "aaa"
-                                :detail "minute"})
-                       (repeat 15
-                               {:source "bbb"
-                                :detail "ping"})
-                       (for [i (range 6)]
-                         {:source (str "s" i)
-                          :detail "health-global (global)"}))
-        text (sut/message thresholds :rate-limit events)]
-    (is (re-find #"^201 événements de sécurité « rate-limit » en 10 minutes \(seuil : 200\)" text))
-    (is (re-find #"minute : 180" text))
-    (is (re-find #"health-global \(global\) : 6" text))
-    (is (re-find #"180 des 201 d'une même source ; les 21 autres réparties sur 7 source\(s\)" text))
-    (is (not (re-find #"aaa|bbb|s0" text)) "no source named, not even by its hash"))
-  (is (re-find #"toutes d'une même source"
-               (sut/message thresholds :honeypot [{:source "x"} {:source "x"}]))))
 
 (deftest event-counts-and-alerts-once-test
   (let [alerts (atom [])
@@ -105,17 +74,6 @@
     (is (= ["POST /contact"]
            (distinct (map :entry (get-in @(:state tracker) [:events :honeypot])))))))
 
-(deftest the-alert-names-the-entry-point-without-a-rule-test
-  (let [thresholds {:honeypot {:max 1
-                               :window-ms 60000}}
-        st (reduce (fn [st [t source]]
-                     (sut/record thresholds st :honeypot t source nil "POST /contact"))
-                   {}
-                   [[1 "a"] [2 "b"]])
-        text (sut/message thresholds :honeypot (get-in st [:events :honeypot]))]
-    (is (re-find #"POST /contact : 2" text))
-    (is (not (re-find #"sans précision" text)))))
-
 (deftest the-event-hook-test
   (let [seen (atom [])
         t (sut/tracker {:thresholds thresholds
@@ -147,7 +105,8 @@
         respond (fn [status]
                   ((sut/wrap-security-events (fn [_] {:status status})
                                              t
-                                             (merge sut/default-refusals sut/generic-refusals))
+                                             (merge events/default-refusals
+                                                    events/generic-refusals))
                    {:uri "/"}))]
     (run! respond [400 401 403 404 200])
     (is (= [1 1 1]

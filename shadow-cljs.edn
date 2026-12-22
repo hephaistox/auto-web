@@ -1,12 +1,14 @@
-{:builds {:cljs-browser-test {:ns-regexp "-test$"
-                              :runner-ns shadow.test.browser
+{:builds {:catalogue {:modules {:main {:init-fn auto-web.catalogue-ui/init}}
+                      :output-dir "target/catalogue/ui"
+                      :target :browser}
+          :cljs-browser-test {:ns-regexp "-test$"
+                              :runner-ns auto-web.browser.runner
                               :target :browser-test
-                              :test-dir "target/browser-test"}
+                              :test-dir "target/catalogue/tests"}
           :cljs-node-test {:autorun true
-                           :ns-regexp "-test$"
+                           :ns-regexp "^auto-web\\.(?!browser\\.).*-test$"
                            :output-to "target/cljs-node-test.js"
                            :target :node-test}}
  :deps {:aliases [:cljs-deps]}
- :dev-http {9606 ["target/browser-test"]}
  :http {:port 9506}
  :nrepl {:port 7106}}

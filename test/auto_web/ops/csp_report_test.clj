@@ -1,7 +1,9 @@
 (ns auto-web.ops.csp-report-test
   (:require
-   [auto-web.ops.csp-report :as sut]
-   [clojure.test            :refer [deftest is testing]])
+   [auto-web.domain.csp-report :as csp-report]
+   [auto-web.ops.csp-report    :as sut]
+   [clojure.test               :refer [deftest is testing]]
+   [jsonista.core              :as json])
   (:import (java.io ByteArrayInputStream)))
 
 (defn- post
@@ -15,6 +17,8 @@
                 :uri "/csp-report"
                 :body (ByteArrayInputStream. (.getBytes ^String body "UTF-8"))})]
      [resp @events])))
+
+(defn- reports [body] (csp-report/reports (json/read-value body)))
 
 (deftest violations-are-security-events-test
   (testing "the report-uri format"
@@ -58,46 +62,46 @@
       (is (pos? (.available in)) "what follows the maximum stays in the stream"))))
 
 (deftest a-report-cannot-write-into-the-log-test
-  (let [[r] (sut/reports
-             (str "{\"csp-report\":{\"effective-directive\":\"img-src https://x.example\","
-                  "\"blocked-uri\":\"https://Evil.example/path?token=secret\\nFAKE LOG LINE\","
-                  "\"document-uri\":\"https://hephaistox.fr/fr/index.html?token=secret#x\"}}"))]
+  (let [[r] (reports (str
+                      "{\"csp-report\":{\"effective-directive\":\"img-src https://x.example\","
+                      "\"blocked-uri\":\"https://Evil.example/path?token=secret\\nFAKE LOG LINE\","
+                      "\"document-uri\":\"https://hephaistox.fr/fr/index.html?token=secret#x\"}}"))]
     (is (= {:directive "img-src"
             :blocked "https://evil.example"
             :page "/fr/index.html"}
            r)
         "the directive's name, the site blocked, the page's path: no parameter, no free text"))
-  (is (= "inline" (sut/blocked-site "inline")))
-  (is (= "data" (sut/blocked-site "data:image/png;base64,AAAA")))
-  (is (nil? (sut/page-path (apply str "/" (repeat 500 "a")))))
-  (is (nil? (sut/page-path "/fr/<script>"))))
+  (is (= "inline" (csp-report/blocked-site "inline")))
+  (is (= "data" (csp-report/blocked-site "data:image/png;base64,AAAA")))
+  (is (nil? (csp-report/page-path (apply str "/" (repeat 500 "a")))))
+  (is (nil? (csp-report/page-path "/fr/<script>"))))
 
 (deftest reports-follow-a-closed-schema-test
   (testing "a field the formats do not have refuses the report"
-    (is (nil? (sut/reports "{\"csp-report\":{\"effective-directive\":\"img-src\",\"extra\":1}}")))
-    (is (nil? (sut/reports "{\"csp-report\":{\"effective-directive\":\"img-src\"},\"extra\":1}")))
+    (is (nil? (reports "{\"csp-report\":{\"effective-directive\":\"img-src\",\"extra\":1}}")))
+    (is (nil? (reports "{\"csp-report\":{\"effective-directive\":\"img-src\"},\"extra\":1}")))
     (is
      (nil?
-      (sut/reports
+      (reports
        "[{\"type\":\"csp-violation\",\"extra\":1,\"body\":{\"effectiveDirective\":\"img-src\"}}]"))))
   (testing "a field of another type too"
-    (is (nil? (sut/reports "{\"csp-report\":\"x\"}")))
-    (is (nil? (sut/reports "{\"csp-report\":{\"effective-directive\":1}}")))
-    (is (nil? (sut/reports "{\"csp-report\":{\"line-number\":\"12\"}}")))
-    (is (nil? (sut/reports
-               (str "{\"csp-report\":{\"effective-directive\":\"img-src\",\"script-sample\":\""
-                    (apply str (repeat 5000 "a"))
-                    "\"}}")))
+    (is (nil? (reports "{\"csp-report\":\"x\"}")))
+    (is (nil? (reports "{\"csp-report\":{\"effective-directive\":1}}")))
+    (is (nil? (reports "{\"csp-report\":{\"line-number\":\"12\"}}")))
+    (is (nil? (reports (str
+                        "{\"csp-report\":{\"effective-directive\":\"img-src\",\"script-sample\":\""
+                        (apply str (repeat 5000 "a"))
+                        "\"}}")))
         "a text too long"))
   (testing "a report that names no directive is not one"
-    (is (nil? (sut/reports "{\"csp-report\":{}}"))))
+    (is (nil? (reports "{\"csp-report\":{}}"))))
   (testing "what a browser really sends is read"
     (is
      (=
       [{:directive "script-src-elem"
         :blocked "inline"
         :page "/fr/index.html"}]
-      (sut/reports
+      (reports
        (str
         "{\"csp-report\":{\"document-uri\":\"https://hephaistox.fr/fr/index.html\",\"referrer\":\"\","
         "\"violated-directive\":\"script-src-elem\",\"effective-directive\":\"script-src-elem\","

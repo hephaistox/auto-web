@@ -5,6 +5,7 @@
     "version": "1.0.0",
     "author": "Hephaistox <info@hephaistox.fr>",
     "devDependencies": {
+        "axe-core": "^4.14.1",
         "shadow-cljs": "^3.6.0"
     }
 }

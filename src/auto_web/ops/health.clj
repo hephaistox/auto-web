@@ -6,8 +6,9 @@
   The application gives its services, `{name (fn [])}`, each returning one of the three states; `check` and
   `reachable` help write them."
   (:require
-   [auto-core.log  :as core-log]
-   [clojure.string :as str])
+   [auto-core.log          :as core-log]
+   [auto-core.schema       :as core-schema]
+   [auto-web.domain.health :as health])
   (:import (java.net InetSocketAddress Socket)))
 
 (defn check
@@ -28,23 +29,15 @@
          #(with-open [s (Socket.)]
             (.connect s (InetSocketAddress. ^String host (int port)) (int timeout-ms)))))
 
-(defn report
-  "`{:status 200|503 :services {…}}` for the services' states."
-  [services]
-  {:status (if (some #{:failed} (vals services)) 503 200)
-   :services services})
-
 (defn handler
-  "The `/health` handler of `services` `{name (fn [])}`."
+  "The `/health` handler of `services` `{name (fn [])}`, checked here, once: an invalid one throws."
   [services]
+  (core-schema/validated [:map-of :keyword ifn?]
+                         services
+                         "Services of the health handler are invalid")
   (fn [_req]
-    (let [{:keys [status services]} (report (into {} (for [[k f] services] [k (f)])))]
+    (let [{:keys [status services]} (health/report (into {} (for [[k f] services] [k (f)])))]
       {:status status
        :headers {"Content-Type" "application/json"
                  "Cache-Control" "no-store"}
-       :body (str "{"
-                  (str/join ","
-                            (map (fn [[k v]]
-                                   (format "\"%s\":\"%s\"" (name k) (str/replace (name v) "-" " ")))
-                                 (sort services)))
-                  "}")})))
+       :body (health/body services)})))
