@@ -1,4 +1,4 @@
-{:deps {com.github.hephaistox/auto-build {:git/sha "158f702f7b21e84c35261addcec810a2ba21dd4d"}}
+{:deps {com.github.hephaistox/auto-build {:git/sha "4a290f1454585e838755d76e48697fb06422543e"}}
  :paths []
  :tasks
  {:requires [[auto-build.os.exit-codes] [auto-build.os.exiting :refer [exit]]]
@@ -76,10 +76,6 @@
                     exit)}
   gha {:doc "To be run by github action"
        :task (do (shell "bb clj-test -v") (shell "bb cljs-node-test all -v"))}
-  tidy {:doc "Check the work is over: nothing uncommitted, unpushed, no stray branch, issue or PR, the chain green"
-        :requires [[auto-build.tasks.tidy :as build-tidy] [auto-build.echo :refer [level1-header]]]
-        :task (-> (build-tidy/tidy level1-header "." "main" ["gh-pages"])
-                  exit)}
   heph-info {:doc "Hephaistox project info"
              :extra-paths []
              :requires [[auto-build.tasks.heph-info :as heph-info]
@@ -102,5 +98,11 @@
         :requires [[auto-build.tasks.repl :as build-repl] [auto-build.echo :refer [level1-header]]]
         :task (-> (build-repl/repl level1-header "." (current-task) [:clj-test] 7006)
                   exit)}
+  tidy
+  {:doc
+   "Check the work is over: nothing uncommitted, unpushed, no stray branch, issue or PR, the chain green"
+   :requires [[auto-build.tasks.tidy :as build-tidy] [auto-build.echo :refer [level1-header]]]
+   :task (-> (build-tidy/tidy level1-header "." "main" ["gh-pages"])
+             exit)}
   vulns {:doc "Fail when a Clojure or npm dependency has a known vulnerability (scripts/vulns.bb)"
          :task (load-file "scripts/vulns.bb")}}}
