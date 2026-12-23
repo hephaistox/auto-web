@@ -68,10 +68,20 @@ Clojure loads its =.clj= and =.cljc= files, ClojureScript compiles its =.cljs= a
 the content security policy of a site, no site needed. =bb browser-test= runs the ClojureScript tests in a real Chrome,
 uses each feature of the catalogue and audits its pages (accessibility, sobriety); the validation runs it on each push.
 
+* Development
+Every workflow goes through [[https://babashka.org][Babashka]] tasks (=bb tasks= lists them), named as in the other projects:
+=bb try= opens the catalogue, =bb bp= runs the fast tests before pushing (=bb format=, =bb lint=, =bb test=),
+=bb gha= every test, =bb claude-ship -m "..."= delivers the work up to =main= and =bb claude-release -t <version>=
+publishes a version.
+
+« Commit validation » runs =bb gha= on each push, and nothing else: a new test is added to that task. Its two parts run
+side by side: =tests= (format, lint, Clojure and ClojureScript tests, no unused dependency) and =browser=. A change of texts only
+starts no validation, a new push stops the former one.
+
 * Versions
 A version is published by the « Release » workflow only: a candidate =<version>-rc.<n>= first, once
 nothing blocks it on GitHub (no stray branch, open issue labelled « bloquant » nor pull request, the workflows green),
-then the version on that same commit, once auto-sim and landing pin it on their validated branch.
+then the version on that same commit, once auto-sim, landing and agora pin it on their validated branch.
 
 * Specifications
 The product sheet, requirements, domain, architecture and stack are in =specs/= (Specy files): =auto_web.prd=,

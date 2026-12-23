@@ -3,6 +3,7 @@
 ;; LICENSE.md is not shared either: each project has its own licence (wiki, « Licences de l'écosystème Automaton »).
 {com.github.hephaistox/auto-build {:files [".zprintrc"
                                            "docs/img/automaton_duck.png"
+                                           ".github/scripts/integrate.sh"
                                            ".github/workflows/dependencies.yml"
                                            ".github/workflows/dependabot_merge.yml"
                                            ".github/workflows/deps_check.yml"

@@ -79,10 +79,10 @@ outils:
 
 # Chaîne de validation (« Commit validation », à chaque push)
 chaineCI:
-  - { etape: lint,   outil: "bb lint",                         bloque: oui }
-  - { etape: format, outil: "bb format puis git status propre", bloque: oui }
-  - { etape: tests,  outil: "bb gha (bb clj-test, bb cljs-node-test, bb deps-used), repris après 30 puis 60 s sur un refus de téléchargement", bloque: oui, exigences: "REQ-NFR-007, REQ-NFR-009, REQ-NFR-014" }
-  - { etape: navigateur, outil: "bb browser-test (tests cljs dans Chrome, essai du catalogue sous la politique de contenu, audit)", bloque: oui, exigences: "REQ-NFR-007, REQ-NFR-019, REQ-FRQ-015" }
+  - { etape: lint,   outil: "bb lint, dans bb gha tests",      bloque: oui }
+  - { etape: format, outil: "bb format sans changement, dans bb gha", bloque: oui }
+  - { etape: tests,  outil: "bb gha tests (bb clj-test, bb cljs-node-test, bb deps-used), repris après 30 puis 60 s sur un refus de téléchargement", bloque: oui, exigences: "REQ-NFR-007, REQ-NFR-009, REQ-NFR-014" }
+  - { etape: navigateur, outil: "bb gha browser, en parallèle : bb browser-test (tests cljs dans Chrome, essai du catalogue sous la politique de contenu, audit)", bloque: oui, exigences: "REQ-NFR-007, REQ-NFR-019, REQ-FRQ-015" }
   - { etape: vulnerabilites, outil: "bb vulns (OSV.dev, npm audit), à chaque push et chaque matin", bloque: oui, exigences: "REQ-NFR-012, REQ-NFR-013" }
 
 workflows:

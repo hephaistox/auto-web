@@ -1234,10 +1234,11 @@ requirements "Exigences non fonctionnelles" scoped-to AutoWeb {
     source "Constraint: Socle"
     depends-on REQ-NFR-007
     source ".github/workflows/commit_validation.yml ; .github/tool-versions.env ; tools/ci-tools.sh"
-    :: "Application à auto-web de socle:REQ-DPT-001, socle:REQ-CHD-011 et socle:REQ-CHD-012. Les sites copient ce workflow
-        (bb copy) : ils sont vérifiés de la même façon"
-    "Quand un commit est poussé sur une branche du dépôt d'auto-web, la CI doit lancer le lint, vérifier le format,
-     lancer les tests Clojure et ClojureScript et le contrôle des dépendances inutiles, chaque outil à une version fixée
+    :: "Application à auto-web de socle:REQ-DPT-001, socle:REQ-CHD-011 et socle:REQ-CHD-012. bb gha donne le
+        même résultat sur le poste (auto-build:REQ-QUA-013) ; un nouveau push arrête la validation du précédent"
+    "Quand un commit qui ne change pas que des textes est poussé sur une branche du dépôt d'auto-web, la CI doit lancer
+     bb gha, et rien d'autre (format, lint, tests Clojure et ClojureScript, dépendances inutiles et, en parallèle, tests
+     dans un navigateur), chaque outil à une version fixée
      dans le dépôt, en reprenant deux fois, après 30 puis 60 secondes, un téléchargement refusé."
     priority must
 }

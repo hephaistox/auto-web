@@ -12,6 +12,7 @@ on:
   schedule:
     - cron: '0 4 * * *'
   workflow_dispatch:
+  # Called by « Release »
   workflow_call:
 jobs:
   vulnerabilities:
@@ -34,8 +35,8 @@ jobs:
             ~/.m2/repository
             ~/.gitlibs
             ~/.deps.clj
-          key: cljdeps-${{ hashFiles('deps.edn', 'bb.edn') }}
-          restore-keys: cljdeps-
+          key: cljdeps-${{ github.workflow }}-${{ hashFiles('deps.edn', 'bb.edn') }}
+          restore-keys: cljdeps-${{ github.workflow }}-
       - name: Install java
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
@@ -53,7 +54,7 @@ jobs:
           set -o pipefail
           for attempt in 1 2 3; do
             if bb vulns 2>&1 | tee "$RUNNER_TEMP/vulns.log"; then exit 0; fi
-            grep -qE 'Could not transfer artifact|Failed to read artifact descriptor|(HTTP|status code:) (429|5[0-9][0-9])|Too Many Requests' \
+            grep -qE 'Could not transfer artifact|Failed to read artifact descriptor|(HTTP|status code:) (429|5[0-9][0-9])|Too Many Requests|unable to access|Connection (reset|timed out)' \
               "$RUNNER_TEMP/vulns.log" || exit 1
             [ "$attempt" = 3 ] && exit 1
             echo "::warning::A dependency source refused a download, run again in $((attempt * 30)) s"
@@ -62,6 +63,7 @@ jobs:
       - name: Propose a fixed version
         # The GitHub actions get theirs from Dependabot; the Clojure dependencies from « Dependencies », which
         # upgrades them all, a security fix not waiting 7 days, and proposes the result to the integration branch
+        # Not on the branch « Dependencies » proposes: it would start itself again
         if: failure() && (github.event_name == 'schedule' || github.ref_name == github.event.repository.default_branch)
         env:
           GH_TOKEN: ${{ github.token }}
