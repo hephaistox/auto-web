@@ -1,5 +1,5 @@
 // auto-web — Fiche produit
-// La landing utilise les modules d'exploitation et les limites de débit, auto-sim utilise le stockage local.
+// La landing utilise les modules d'exploitation et les limites de débit ; auto-sim ne l'utilise plus.
 
 product "auto-web" {
 
@@ -396,7 +396,7 @@ product "auto-web" {
 
   open-question "Composants que personne n'utilise" {
     question "Faut-il garder les composants d'interface et la construction de page, qu'aucun site n'utilise ?"
-    context "La landing utilise l'exploitation et les limites de débit d'auto-web, et a ses propres pages et composants, conformes au socle ; auto-sim utilise le stockage local."
+    context "La landing utilise l'exploitation et les limites de débit d'auto-web, et a ses propres pages et composants, conformes au socle ; auto-sim n'utilise plus auto-web."
     owner "Anthony Caumond"
     deadline 2026-12-31
     status resolved

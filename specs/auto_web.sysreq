@@ -1322,7 +1322,7 @@ requirements "Adoption du socle" scoped-to AutoWeb {
         tant qu'il ne l'ajoute pas. Son code cljs est livré en sources : la part utile du
         code chargé (socle:REQ-SOB-004) se mesure sur les scripts et la page qu'il livre, celle du cljs dans
         l'application qui le compile. Ses consommateurs internes, qui éprouvent une version candidate avant sa
-        version finale (socle:REQ-BIB-009), sont déclarés dans bb.edn : auto-sim, landing et agora, chacun attendu sur
+        version finale (socle:REQ-BIB-009), sont déclarés dans bb.edn : landing et agora, chacun attendu sur
         son main, qui est la production pour ces deux applications. Le reste est réalisé par les
         workflows et tâches d'auto-build. Vérifiée hors test : contrôle du registre par bb deps-check"
     "auto-web doit appliquer le socle avec pour plateformes la JVM, pour son code serveur, et le navigateur, pour son code

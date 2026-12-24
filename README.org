@@ -99,7 +99,7 @@ shell scripts with =tools/scripts.mjs=: Biome and shfmt, npm packages (=npm ci=)
 A version is published by the « Release » workflow only: a candidate =<version>-rc.<n>= first, once
 nothing blocks it on GitHub (no stray branch, open issue labelled « bloquant » nor pull request, the workflows green),
 then the version on that same commit, once every internal consumer pins it on its validated
-=main=, production for an application: auto-sim, landing and agora, declared in =bb.edn= (=release-consumers=). Its tag never moves.
+=main=, production for an application: landing and agora, declared in =bb.edn= (=release-consumers=). Its tag never moves.
 
 * Specifications
 The product sheet, requirements, domain, architecture and stack are in =specs/= (Specy files): =auto_web.prd=,
