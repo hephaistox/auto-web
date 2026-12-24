@@ -24,6 +24,14 @@
   (is (= 12 (sut/get-ls "n")))
   (is (nil? (sut/get-ls "absent")) "nothing for a key never set"))
 
+(deftest any-short-key-test
+  (let [letters (map char (concat (range 65 91) (range 97 123)))
+        value (into {}
+                    (map (fn [k] [(keyword k) -1]))
+                    (concat (map str letters) (for [a letters b letters] (str a b))))]
+    (sut/set-ls! "value" value)
+    (is (= value (sut/get-ls "value")) "a key may be a name the compiler gives")))
+
 (deftest remove-item-test
   (sut/set-ls! "prefs" {:theme "dark"})
   (sut/remove-item! "prefs")

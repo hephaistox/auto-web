@@ -9,12 +9,23 @@
             key
             (js/JSON.stringify (clj->js val :keyword-fn (fn [k] (subs (str k) 1))))))
 
+(defn- read-json
+  "The data of `x`, parsed from JSON, the keys of its maps as keywords. Not `js->clj`: compiled, it takes for one of its
+  own types an object whose key is the short name the compiler gave to a mark of these types, `{\"v\": -1}` for instance,
+  and fails."
+  [x]
+  (cond
+    (array? x) (mapv read-json x)
+    (and (some? x) (identical? "object" (js* "typeof ~{}" x)))
+    (into {} (map (fn [k] [(keyword k) (read-json (unchecked-get x k))])) (js-keys x))
+    :else x))
+
 (defn get-ls
   "Returns value of `key` from browser's localStorage."
   [key]
   (some-> (.getItem js/localStorage key)
           (js/JSON.parse)
-          (js->clj :keywordize-keys true)))
+          read-json))
 
 (defn remove-item!
   "Remove the browser's localStorage value for the given `key`"
