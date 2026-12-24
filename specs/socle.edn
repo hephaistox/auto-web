@@ -169,11 +169,10 @@
     :lu "b9fe6d0c5f66"}
    "REQ-CHD-016"
    {:titre "Droits minimaux de la chaîne"
-    :statut :ecart
-    :issue 70
-    :raison
-    "Le jeton de la chaîne a le droit d'écrire par défaut (default_workflow_permissions: write) et peut approuver une pull request ; chaque job déclare bien ses droits"
-    :le "2026-12-23"
+    :statut :tenue
+    :preuve
+    "Jeton du dépôt en lecture seule par défaut, lu par l'API de GitHub le 2026-12-24 ; chaque job des workflows déclare ses droits (test ci-test/permissions-test d'auto-build pour les workflows communs)"
+    :le "2026-12-24"
     :lu "07a60e6388bc"}
    "REQ-CHD-018"
    {:titre "Outil téléchargé contrôlé par son empreinte"
@@ -471,11 +470,10 @@
     :lu "f0e1bebbb795"}
    "REQ-SEC-012"
    {:titre "Aucun secret exposé"
-    :statut :ecart
-    :issue 70
-    :raison
-    "La protection des envois de GitHub est désactivée (secret_scanning_push_protection: disabled) ; la recherche de secrets est active, sans alerte au 2026-12-23"
-    :le "2026-12-23"
+    :statut :tenue
+    :preuve
+    "Recherche de secrets et protection des envois de GitHub, actives sur le dépôt, sans alerte (lu par l'API le 2026-12-24)"
+    :le "2026-12-24"
     :lu "8fb0e5bc3d27"}
    "REQ-SEC-014"
    {:titre "Pas de dépendance vulnérable livrée"
