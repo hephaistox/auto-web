@@ -8,7 +8,8 @@ conventions:
   sources:
     bibliotheque: src             # une seule racine : .clj (Serveur), .cljc (Partage) et .cljs (Navigateur) côte à côte, rangés par espace de noms
     tests: test/unit              # tests clj, cljc et cljs côte à côte
-    navigateur: test/browser      # tests cljs et essai du catalogue, dans Chrome seulement (bb browser-test)
+    navigateur: test/browser      # tests cljs, dans Chrome seulement (bb browser-test)
+    essaiDuCatalogue: test/javascript   # essai du catalogue dans Chrome, en JavaScript (bb browser-test)
     catalogue: env/catalogue      # catalogue de démonstration, non livré (REQ-NFR-019)
     outils: "resources/auto_web/js, tools"   # conteneur OutilsCopies
   namespaces:                        # composant de l'architecture → espaces de noms
@@ -19,6 +20,7 @@ conventions:
     ErreursJs: auto-web.ops.js-errors
     SurveillanceDeLaVigie: auto-web.ops.vigie
     Sante: auto-web.ops.health
+    Secrets: auto-web.secret
     Erreurs: auto-web.middleware
     LangueServeur: auto-web.http-request.lang, auto-web.middleware
     PreferencesDAffichage: auto-web.http-request.preferences, resources/auto_web/js/preferences.js
@@ -27,6 +29,7 @@ conventions:
     Stockage: auto-web.local-storage
     PreuveNavigateur: resources/auto_web/js/proof.js, resources/auto_web/js/proof-solver.js
     Audit: tools/audit.mjs
+    OutilsDeLaChaine: tools/ci-tools.sh, tools/scripts.mjs, tools/biome-base.json
     RemonteeDesErreurs: resources/auto_web/js/errors.js
     PreuveDeBoutEnBout: tools/js-error-e2e.mjs
   distribution:
@@ -59,29 +62,30 @@ protocols:
 libraries:
   langage:        { lib: org.clojure/clojure, version: "fournie par la CLI" }
   autoCore:       { lib: com.github.hephaistox/auto-core, version: "git, épinglé sur main (auto-build:REQ-MNT-001)" }   # journal, langues, identifiants
-  json:           { lib: metosin/jsonista, version: "1.0.2" }                 # Frequentation, ErreursJs
+  json:           { lib: metosin/jsonista, version: "1.1.1" }                 # Frequentation, ErreursJs
 
 # Bibliothèques des alias (développement, tests, CI)
 outillage:
-  clojurescript:  { lib: thheller/shadow-cljs, version: "3.6.0", portee: "alias :cljs-deps ; npm shadow-cljs ^3.6.0" }
+  clojurescript:  { lib: thheller/shadow-cljs, version: "3.7.1", portee: "alias :cljs-deps ; npm shadow-cljs ^3.7.1" }
   lanceurDeTests: { lib: com.cognitect/test-runner, version: "git, commit fixé dans deps.edn", portee: "alias :clj-test-runner" }
   testsParPropriete: { lib: org.clojure/test.check, version: "1.1.3", portee: "alias :clj-test et :cljs-deps" }
   documentation:  { lib: codox/codox, version: "0.10.8", portee: "alias :codox, :codox-cljs pour l'API ClojureScript" }
   miseAJourDesDeps: { lib: com.github.liquidz/antq, version: "2.11.1276", portee: "alias :antq" }
   outilsBb:       { lib: com.github.hephaistox/auto-build, version: "git, épinglé sur main dans bb.edn (auto-build:REQ-MNT-001)" }
-  audit:          { lib: "axe-core ^4.14.1 (npm), Chrome sans interface", portee: "tools/audit.mjs, test/browser/browser-tests.mjs, Node.js 22" }
+  audit:          { lib: "axe-core ^4.14.1 (npm), Chrome sans interface", portee: "tools/audit.mjs, test/javascript/browser-tests.mjs, Node.js 22" }
+  scripts:        { lib: "@biomejs/biome 2.6.11, @wasm-fmt/shfmt 0.3.0 (npm), shellcheck", portee: "tools/scripts.mjs : bb format, bb lint" }
 
 # Outils (versions fixées dans .github/tool-versions.env, lu par les workflows et tenu à jour par bb deps, socle:REQ-CHD-012,
 # socle:REQ-MAJ-008)
 outils:
-  versions: { fichier: .github/tool-versions.env, outils: "Java, Node.js, Clojure CLI, babashka, clj-kondo, zprint, fd" }
-  copies:   { fichier: tools/ci-tools.sh, outils: "Chrome, ImageMagick, Inter, contrôlés par leur SHA-256, tenus à jour par bb deps ; ImageMagick et Inter installés par les sites seulement" }
+  versions: { fichier: .github/tool-versions.env, outils: "Java, Node.js, Clojure CLI, babashka, clj-kondo, zprint, fd, et ceux de tools/ci-tools.sh" }
+  copies:   { fichier: tools/ci-tools.sh, outils: "Chrome, ImageMagick, Inter, shellcheck, contrôlés par leur SHA-256, tenus à jour par bb deps ; ImageMagick et Inter installés par les sites seulement" }
 
 # Chaîne de validation (« Commit validation », à chaque push)
 chaineCI:
-  - { etape: lint,   outil: "bb lint, dans bb gha tests",      bloque: oui }
+  - { etape: lint,   outil: "bb lint (clj-kondo, Biome, shellcheck), dans bb gha tests", bloque: oui }
   - { etape: format, outil: "bb format sans changement, dans bb gha", bloque: oui }
-  - { etape: tests,  outil: "bb gha tests (bb clj-test, bb cljs-node-test, bb deps-used), repris après 30 puis 60 s sur un refus de téléchargement", bloque: oui, exigences: "REQ-NFR-007, REQ-NFR-009, REQ-NFR-014" }
+  - { etape: tests,  outil: "bb gha tests (bb clj-test, bb cljs-node-test, bb deps-used, bb resources), repris après 30 puis 60 s sur un refus de téléchargement", bloque: oui, exigences: "REQ-NFR-007, REQ-NFR-009, REQ-NFR-014" }
   - { etape: navigateur, outil: "bb gha browser, en parallèle : bb browser-test (tests cljs dans Chrome, essai du catalogue sous la politique de contenu, audit)", bloque: oui, exigences: "REQ-NFR-007, REQ-NFR-019, REQ-FRQ-015" }
   - { etape: vulnerabilites, outil: "bb vulns (OSV.dev, npm audit), à chaque push et chaque matin", bloque: oui, exigences: "REQ-NFR-012, REQ-NFR-013" }
 

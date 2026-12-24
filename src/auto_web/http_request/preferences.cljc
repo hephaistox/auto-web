@@ -8,6 +8,7 @@
   `html` element, and [[handler]] behind ring's `wrap-params` and `wrap-cookies`."
   (:require
    [auto-core.i18n.language    :as core-lang]
+   [auto-core.schema           :as core-schema]
    [auto-web.http-request.lang :as http-lang]
    [auto-web.lang              :as lang]
    [clojure.string             :as str]))
@@ -80,8 +81,10 @@
 
 (defn controls
   "The HTML of the two lists, for the page at `path` shown in `lang` and `mode`: a form of class `preferences`,
-  the site gives its style. `langs` are the site's languages, in the order shown; with one only, there is no list
-  of languages. Options:
+  the site gives its style. Each list is in its `label`, whose text, in a `span`, stays visible (socle:REQ-ACC-009);
+  the one of the languages says the page changes at once, which must be known before choosing (WCAG 3.2.2,
+  socle:REQ-ACC-001). `langs` are the site's languages, in the order shown; with one only, there is no list of
+  languages. Options:
 
   - `:action`     the address of [[handler]], `/preferences` by default;
   - `:lang-names` `{lang name}`, each in its own language, auto-core's by default;
@@ -96,20 +99,20 @@
          (escape (or action "/preferences"))
          "\"><input type=\"hidden\" name=\"path\" value=\""
          (escape path)
-         "\"><select name=\"mode\" autocomplete=\"off\" aria-label=\""
+         "\"><label><span>"
          (escape (:mode t))
-         "\">"
+         "</span> <select name=\"mode\" autocomplete=\"off\">"
          (str/join (for [m modes] (option (name m) (= m mode) nil (get t m))))
-         "</select>"
+         "</select></label>"
          (when (next langs)
            (str
-            "<select name=\"lang\" autocomplete=\"off\" aria-label=\""
+            "<label><span>"
             (escape (:lang t))
-            "\">"
+            "</span> <select name=\"lang\" autocomplete=\"off\">"
             (str/join
              (for [l langs]
                (option (name l) (= l lang) (str " lang=\"" (escape (name l)) "\"") (lang-name l))))
-            "</select>"))
+            "</select></label>"))
          "<noscript><button>"
          (escape (:apply t))
          "</button></noscript></form>")))
@@ -118,13 +121,34 @@
   "A path of the site, that a redirection may lead to: never another site's, `//evil.example`, nor a line break."
   #"/(?:[A-Za-z0-9\-._~%][A-Za-z0-9\-._~%/]*)?(?:\?[A-Za-z0-9\-._~%&=+]*)?")
 
+(def ^:private handler-schema
+  [:and
+   [:map
+    [:langs
+     [:or
+      [:set {:min 1}
+       :keyword]
+      [:sequential {:min 1}
+       :keyword]]]
+    [:default-lang :keyword]
+    [:invalid {:optional true}
+     [:maybe ifn?]]]
+   [:fn {:error/message ":default-lang should be one of :langs"
+         :error/path [:default-lang]}
+    (fn [{:keys [langs default-lang]}] (some #{default-lang} langs))]])
+
 (defn handler
   "The handler of the form of [[controls]], for the site's `langs` and `default-lang`: keeps the choices, and leads
   back to the page, in the language chosen. The language is a choice only when it is not the one of the page: choosing a
   mode on a page reached by a link never keeps the language of that page.
 
-  A form that is not that of [[controls]] is given to `invalid`, a handler: a 400 by default."
-  [{:keys [langs default-lang invalid]}]
+  A form that is not that of [[controls]] is given to `invalid`, a handler: a 400 by default. The options are checked
+  here, once: an invalid one throws."
+  [{:keys [langs default-lang invalid]
+    :as options}]
+  (core-schema/validated handler-schema
+                         options
+                         "Options of the handler of the preferences are invalid")
   (let [invalid (or invalid
                     (constantly {:status 400
                                  :headers {"Content-Type" "text/plain; charset=utf-8"}

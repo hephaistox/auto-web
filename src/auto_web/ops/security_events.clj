@@ -16,6 +16,7 @@
    [auto-core.schema                :as core-schema]
    [auto-web.domain.limits          :as limits]
    [auto-web.domain.security-events :as events]
+   [auto-web.middleware             :as middleware]
    [clojure.string                  :as str])
   (:import (java.security MessageDigest SecureRandom)))
 
@@ -105,7 +106,8 @@
                          (when detail (str " detail=" (events/one-line detail)))))
      (try (on-event! kind req)
           (catch Exception e
-            (core-log/warn (str "security-event: on-event! failed: " (.getName (class e))))))
+            (core-log/warn (str "security-event: on-event! failed: "
+                                (middleware/exception-trace e)))))
      (when (events/alert? thresholds alert-every-ms after kind now)
        (swap! state assoc-in [:alerted kind] now)
        (let [events (get-in after [:events kind])]

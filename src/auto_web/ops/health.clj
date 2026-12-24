@@ -8,7 +8,8 @@
   (:require
    [auto-core.log          :as core-log]
    [auto-core.schema       :as core-schema]
-   [auto-web.domain.health :as health])
+   [auto-web.domain.health :as health]
+   [auto-web.middleware    :as middleware])
   (:import (java.net InetSocketAddress Socket)))
 
 (defn check
@@ -17,8 +18,8 @@
   (try (f)
        :ok
        (catch Exception e
-         ;; the kind of failure only: its message may name a host or quote a value
-         (core-log/warn (str "health: " service " failed: " (.getName (class e))))
+         ;; never its message, which may name a host or quote a value
+         (core-log/warn (str "health: " service " failed: " (middleware/exception-trace e)))
          :failed)))
 
 (defn reachable

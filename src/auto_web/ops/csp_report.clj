@@ -11,21 +11,12 @@
   (:require
    [auto-core.schema           :as core-schema]
    [auto-web.domain.csp-report :as csp-report]
-   [clojure.java.io            :as io]
+   [auto-web.ops.body          :as body]
    [jsonista.core              :as json]))
 
 (def default-max-chars
   "A report is a few hundred characters: anything beyond this is not read, by default."
   (* 8 1024))
-
-(defn- read-at-most
-  "The first `n` characters of `body`, or `n + 1` when it is longer: what follows is never read."
-  [body n]
-  (with-open [r (io/reader body :encoding "UTF-8")]
-    (let [buf (char-array (inc n))]
-      (loop [off 0]
-        (let [k (if (< off (alength buf)) (.read r buf off (- (alength buf) off)) -1)]
-          (if (neg? k) (String. buf 0 off) (recur (+ off k))))))))
 
 (defn handler
   "The handler of the reports: each violation is a security event `:csp-violation`, with the directive, what
@@ -43,10 +34,8 @@
                          opts
                          "Options of the handler of violation reports are invalid")
   (fn [req]
-    (let [body (some-> (:body req)
-                       (read-at-most max-chars))
-          readable (and body (<= (count body) max-chars))
-          data (when readable (try (json/read-value body) (catch Exception _ nil)))
+    (let [text (body/read-at-most (:body req) max-chars)
+          data (when text (try (json/read-value text) (catch Exception _ nil)))
           found (csp-report/reports data)
           ignored (and (not found) (csp-report/other-reports-only? data))]
       (cond

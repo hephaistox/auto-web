@@ -1,9 +1,11 @@
-{:deps {com.github.hephaistox/auto-build {:git/sha "d69580fa3a9e33819c3fb27d0f86c60d9866fff1"}}
+{:deps {com.github.hephaistox/auto-build {:git/sha "4a610d7653a1bb68c42d381ff65b267750427a8d"}}
+ :mvn/repos {"central" {:url "https://maven-central.storage-download.googleapis.com/maven2/"}
+             "maven-central" {:url "https://repo1.maven.org/maven2/"}}
  :paths []
  :tasks
  {:init (do
-          ;; The internal consumers proving a version candidate on their main before the final version, read by
-          ;; deploy, claude-ship and tidy
+          ;; Every internal consumer: each proves a version candidate on its main, production for an application,
+          ;; before the final version; read by deploy, claude-ship and tidy
           (def release-consumers
             {:coordinate "com.github.hephaistox/auto-web"
              :consumers ["hephaistox/auto-sim" "hephaistox/landing" "hephaistox/agora"]})
@@ -11,7 +13,7 @@
           (def path
             {:kind :library
              :checks ["Commit validation" "Vulnerabilities" "Dependencies up to date"]
-             :texts "\\.(md|org)$|^docs/"
+             :texts "\\.md$"
              :release release-consumers}))
   :requires [[auto-build.os.exit-codes] [auto-build.os.exiting :refer [exit]]]
   bp {:doc "Fast tests before pushing, run by claude-ship: the rest is tested on GitHub"
@@ -19,7 +21,7 @@
   browser-test
   {:doc "Tests in a real Chrome: the cljs ones, then the features of the catalogue, then its audit"
    :task (do (shell "npx shadow-cljs release catalogue cljs-browser-test")
-             (shell "node test/browser/browser-tests.mjs --audit"))}
+             (shell "node test/javascript/browser-tests.mjs --audit"))}
   catalogue {:doc "Demonstration catalogue of the web features, on http://localhost:9606"
              :task (do (shell "npx shadow-cljs release catalogue") (shell "clojure -M:catalogue"))}
   claude-release
@@ -89,36 +91,47 @@
         :requires [[auto-build.tasks.docs :as build-docs] [auto-build.echo :refer [level1-header]]]
         :task (-> (build-docs/docs level1-header "." (current-task) "gh-pages" :codox)
                   exit)}
-  format {:doc "Format source code"
+  format {:doc "Format source code: Clojure, JavaScript, style sheets and shell scripts"
           :requires [[auto-build.tasks.formatting :as task-format]
                      [auto-build.echo :refer [level1-header]]]
-          :task (-> (task-format/format level1-header "." (current-task))
-                    exit)}
+          :task (let [code (task-format/format level1-header "." (current-task))]
+                  (when-not (zero? code) (exit code))
+                  (shell "node tools/scripts.mjs format"))}
   gha
   {:doc
    "Every test, exactly what the workflow « Commit validation » runs, part by part: a new one is added here"
    :requires [[auto-build.tasks.gha :as gha] [auto-build.echo :refer [level1-header]]]
-   :task (exit (gha/gha level1-header
-                        "."
-                        [["tests"
-                          ["bb lint" "bb clj-test -v" "bb cljs-node-test all -v" "bb deps-used"]]
-                         ["browser" ["bb browser-test"]]]))}
+   :task (exit
+          (gha/gha
+           level1-header
+           "."
+           [["tests"
+             ["bb lint" "bb clj-test -v" "bb cljs-node-test all -v" "bb deps-used" "bb resources"]]
+            ["browser" ["bb browser-test"]]]))}
   heph-info {:doc "Hephaistox project info"
              :extra-paths []
              :requires [[auto-build.tasks.heph-info :as heph-info]
                         [auto-build.echo :refer [level1-header]]]
              :task (-> (heph-info/heph-info level1-header (current-task) ".")
                        exit)}
-  lint {:doc "Lint source code"
+  lint {:doc "Lint source code: Clojure, JavaScript, style sheets and shell scripts"
         :requires [[auto-build.tasks.lint :as task-lint] [auto-build.echo :refer [level1-header]]]
-        :task (->
-                (task-lint/lint level1-header ["src" "test" "env/catalogue/src"] "." (current-task))
-                exit)}
+        :task
+        (let [code
+              (task-lint/lint level1-header ["src" "test" "env/catalogue/src"] "." (current-task))]
+          (when-not (zero? code) (exit code))
+          (shell "node tools/scripts.mjs lint"))}
   repl {:doc "Clojure repl based on cider"
         :override-builtin true
         :requires [[auto-build.tasks.repl :as build-repl] [auto-build.echo :refer [level1-header]]]
         :task (-> (build-repl/repl level1-header "." (current-task) [:clj-test] 7006)
                   exit)}
+  resources {:doc
+             "Fail when an image, a font or a sound is not listed with its licence in README.org"
+             :requires [[auto-build.tasks.resources :as build-resources]
+                        [auto-build.echo :refer [level1-header]]]
+             :task (-> (build-resources/resources level1-header ".")
+                       exit)}
   socle
   {:doc
    "Requirements of the socle to classify in specs/socle.edn, with their text and the entry to write"

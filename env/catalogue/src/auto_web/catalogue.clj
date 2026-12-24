@@ -5,7 +5,7 @@
       clojure -M:catalogue [port]
 
   Its pages are served under the content security policy the socle asks of a site (socle:REQ-SWB-005): what shows here
-  works there. `test/browser/browser-tests.mjs` drives them in a real Chrome. It listens on this machine only, and is not
+  works there. `test/javascript/browser-tests.mjs` drives them in a real Chrome. It listens on this machine only, and is not
   delivered."
   (:require
    [auto-web.domain.js-errors         :as js-errors]

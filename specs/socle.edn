@@ -1,349 +1,741 @@
 {:adopte ["socle_bibliotheque_web.sysreq"]
  :exigences
  {"socle_bibliotheque.sysreq"
-  {"REQ-BIB-001" {:titre "Code indépendant de la technologie"
-                  :statut :tenue
-                  :le "2026-12-22"
-                  :lu "88da171b8213"}
-   "REQ-BIB-002" {:titre "Même comportement sur chaque plateforme"
-                  :statut :tenue
-                  :le "2026-12-22"
-                  :lu "8d7e85805ea6"}
-   "REQ-BIB-003" {:titre "Appelée, jamais appelante"
-                  :statut :tenue
-                  :le "2026-12-22"
-                  :lu "7e9d75793da5"}
-   "REQ-BIB-004" {:titre "Sans état propre"
-                  :statut :tenue
-                  :le "2026-12-22"
-                  :lu "a3fe9197038d"}
-   "REQ-BIB-005" {:titre "Validation à la construction"
-                  :statut :tenue
-                  :le "2026-12-22"
-                  :lu "c33b9d568e8e"}
-   "REQ-BIB-006"
-   {:titre "Nouveau commit épinglé par un consommateur interne une fois ses contrôles réussis"
+  {"REQ-BIB-001"
+   {:titre "Code indépendant de la technologie"
     :statut :tenue
-    :le "2026-12-22"
-    :lu "fb969520d9f2"}
-   "REQ-BIB-008" {:titre "Version candidate publiée seulement quand rien ne la bloque dans le dépôt"
-                  :statut :tenue
-                  :le "2026-12-22"
-                  :lu "7fb282fab7c3"}
+    :preuve
+    "src/auto_web/domain/*.cljc, lang.cljc et http_request/*.cljc sans technologie ; ring, cryptographie, JSON et horloge dans ops/*.clj et middleware/ ; navigateur dans lang_fe.cljs et local_storage.cljs"
+    :le "2026-12-23"
+    :lu "88da171b8213"}
+   "REQ-BIB-002"
+   {:titre "Même comportement sur chaque plateforme"
+    :statut :tenue
+    :preuve
+    "bb gha : les tests cljc passent dans la JVM (bb clj-test), sous Node.js (bb cljs-node-test) et dans Chrome (bb browser-test), à chaque push"
+    :le "2026-12-24"
+    :lu "8d7e85805ea6"}
+   "REQ-BIB-003"
+   {:titre "Appelée, jamais appelante"
+    :statut :tenue
+    :preuve
+    "Relecture du 2026-12-23 de src/auto_web/ : fonctions, traitements et middlewares ring que le site compose ; aucun serveur, routeur ni ordre imposé"
+    :le "2026-12-23"
+    :lu "7e9d75793da5"}
+   "REQ-BIB-004"
+   {:titre "Sans état propre"
+    :statut :tenue
+    :preuve
+    "Relecture du 2026-12-23 : aucun def ni defonce d'état dans src/ ; les atomes naissent dans rate-limiter, tracker et watcher, que l'application crée ; test rate_limits_test.clj/counts-survive-a-rebuilt-handler-test"
+    :le "2026-12-23"
+    :lu "a3fe9197038d"}
+   "REQ-BIB-005"
+   {:titre "Validation à la construction"
+    :statut :tenue
+    :preuve
+    "Test construction_test.clj/an-invalid-parameter-is-refused-at-construction-test, pour chaque limiteur, suivi et traitement, preferences/handler compris ; le paramètre refusé est nommé (a-refusal-names-the-parameter-test), jamais la valeur d'un secret (a-refusal-never-carries-a-secret-test)"
+    :le "2026-12-24"
+    :lu "1ca78f1644c8"}
+   "REQ-BIB-006"
+   {:titre "Nouveau commit livré par un consommateur interne une fois ses contrôles réussis"
+    :statut :tenue
+    :preuve
+    "Lu le 2026-12-23 : auto-sim (main) et landing (la) épinglent eadfc66, agora (la) 5a55ad3, chacun avec « Commit validation » réussie sur le commit qui l'épingle"
+    :le "2026-12-23"
+    :lu "563840e4dd12"}
+   "REQ-BIB-008"
+   {:titre "Version candidate publiée seulement quand rien ne la bloque dans le dépôt"
+    :statut :tenue
+    :preuve
+    "bb deploy, dans release.yml (auto-build, test repo-state-test/candidate-findings-test) ; le label « bloquant » existe dans le dépôt"
+    :le "2026-12-23"
+    :lu "3983a8b6527e"}
    "REQ-BIB-009"
    {:titre
     "Version finale publiée seulement quand tous les consommateurs internes ont validé sa version candidate"
     :statut :tenue
-    :le "2026-12-22"
-    :lu "a85deb208885"}
-   "REQ-BIB-010" {:titre "Version égale à un commit validé"
-                  :statut :tenue
-                  :le "2026-12-22"
-                  :lu "e23da9fb82b6"}
-   "REQ-BIB-011" {:titre "Version publiée immuable"
-                  :statut :tenue
-                  :le "2026-12-22"
-                  :lu "c335f43cf504"}
-   "REQ-BIB-012" {:titre "Documentation de l'API de chaque version"
-                  :statut :tenue
-                  :le "2026-12-22"
-                  :lu "bfb98216f1b8"}}
-  "socle_bibliotheque_web.sysreq" {"REQ-BWB-001" {:titre
-                                                  "Chaque fonctionnalité visible dans un catalogue"
-                                                  :statut :tenue
-                                                  :le "2026-12-22"
-                                                  :lu "825b87d00ae6"}
-                                   "REQ-SWB-021" {:titre "Composant livré à d'autres projets"
-                                                  :statut :tenue
-                                                  :le "2026-12-22"
-                                                  :lu "6e6c462dedd6"}}
+    :preuve
+    "bb.edn, release-consumers, lu par bb deploy dans release.yml : version finale sur le commit d'une candidate, épinglé et validé par auto-sim, landing et agora sur leur main, tous attendus (tests deploy-test/version-refusals-test et deploy-test/declaration-gaps-test d'auto-build)"
+    :le "2026-12-24"
+    :lu "77e617ad9a26"}
+   "REQ-BIB-010"
+   {:titre "Version égale à un commit validé"
+    :statut :tenue
+    :preuve
+    "release.yml part de main ; bb deploy exige un dépôt propre, poussé et validé sur ce commit (auto-build, tests deploy-test/deploy-test et deploy-test/last-run-status-test)"
+    :le "2026-12-23"
+    :lu "e23da9fb82b6"}
+   "REQ-BIB-011"
+   {:titre "Version publiée immuable"
+    :statut :tenue
+    :preuve
+    "Règle « Versions immuables » du dépôt GitHub, active, sans exception, sur toutes les étiquettes : ni déplacement ni suppression"
+    :le "2026-12-24"
+    :lu "1fc5cc4e45cd"}
+   "REQ-BIB-012"
+   {:titre "Documentation de l'API de chaque version"
+    :statut :tenue
+    :preuve
+    "docs.yml, appelé par release.yml, écrit un dossier par version sur gh-pages : 0.1.0-rc.1/ et 0.1.0/ vus, avec une page par espace de noms"
+    :le "2026-12-23"
+    :lu "bfb98216f1b8"}
+   "REQ-BIB-013"
+   {:titre "Moteur de journalisation au choix du projet"
+    :statut :tenue
+    :preuve
+    "Tout journal passe par auto-core.log, qui écrit par clojure.tools.logging, dont le site choisit le moteur ; deps.edn n'en livre aucun ; delivery-test/delivered-resources-test : aucune configuration de journal livrée"
+    :le "2026-12-24"
+    :lu "b045da974d39"}
+   "REQ-BIB-014"
+   {:titre "Artefact publié livré comme une version"
+    :statut :sans-objet
+    :raison
+    "auto-web ne publie aucun artefact construit : seulement ses versions, des étiquettes, et leur documentation (socle:REQ-BIB-012) ; ses scripts sont des sources, copiées telles quelles"
+    :le "2026-12-24"
+    :lu "3ebad8a507ff"}
+   "REQ-BIB-015"
+   {:titre "Hasard rejouable"
+    :statut :derogation
+    :par "REQ-SOC-003"
+    :raison
+    "Les seuls tirages d'auto-web sont des sels, un secret et l'aléa des défis : rejoués à partir d'une graine, ils laisseraient retrouver une adresse ou forger une preuve"
+    :le "2026-12-24"
+    :lu "a8c08baae95e"}
+   "REQ-BIB-016"
+   {:titre "Consommateurs internes déclarés"
+    :statut :tenue
+    :preuve
+    "bb.edn, release-consumers : auto-sim, landing et agora, tous attendus sur leur main ; bb tidy cherche un consommateur non déclaré (test deploy-test/declaration-gaps-test d'auto-build)"
+    :le "2026-12-24"
+    :lu "b6f1afd48da4"}}
+  "socle_bibliotheque_web.sysreq"
+  {"REQ-BWB-001"
+   {:titre "Chaque fonctionnalité visible dans un catalogue"
+    :statut :tenue
+    :preuve
+    "env/catalogue/src/auto_web/catalogue.clj, entries : dix pages, avec les états vide, rempli, refusé et absent ; construit et essayé par bb browser-test à chaque push ; bb catalogue l'ouvre sans site"
+    :le "2026-12-23"
+    :lu "825b87d00ae6"}
+   "REQ-SWB-021"
+   {:titre "Composant livré à d'autres projets"
+    :statut :ecart
+    :issue 72
+    :raison
+    "resources/auto_web/js/preferences.js, déjà copié par agora, n'est dans aucune version publiée : 0.1.0 n'a que errors.js, proof.js et proof-solver.js ; il le sera par la prochaine version"
+    :le "2026-12-24"
+    :lu "6e6c462dedd6"}}
   "socle_depot.sysreq"
-  {"REQ-CHD-001" {:titre "Livraison par la chaîne seulement"
-                  :statut :tenue
-                  :le "2026-12-22"
-                  :lu "f7e5948b63a2"}
-   "REQ-CHD-002" {:titre "Tests réussis avant de livrer"
-                  :statut :tenue
-                  :le "2026-12-22"
-                  :lu "1bbdf77db2cd"}
-   "REQ-CHD-003" {:titre "Contenu livré contrôlé"
-                  :statut :tenue
-                  :le "2026-12-22"
-                  :lu "ddb1bac47a56"}
-   "REQ-CHD-011" {:titre "Téléchargements qui résistent aux refus passagers"
-                  :statut :tenue
-                  :le "2026-12-22"
-                  :lu "36779601f262"}
-   "REQ-CHD-012" {:titre "Outils de la chaîne à version fixée"
-                  :statut :tenue
-                  :le "2026-12-22"
-                  :lu "4bcefec472f7"}
-   "REQ-CHD-015" {:titre "Essai avant la livraison"
-                  :statut :tenue
-                  :le "2026-12-22"
-                  :lu "b9fe6d0c5f66"}
-   "REQ-CHD-016" {:titre "Droits minimaux de la chaîne"
-                  :statut :ecart
-                  :issue 70
-                  :le "2026-12-23"
-                  :lu "07a60e6388bc"}
-   "REQ-COD-001" {:titre "Code sans historique des modifications"
-                  :statut :tenue
-                  :le "2026-12-22"
-                  :lu "bc96822f00fb"}
-   "REQ-COD-002" {:titre "Bibliothèques de l'organisation d'abord"
-                  :statut :tenue
-                  :le "2026-12-22"
-                  :lu "a5fd653cfd45"}
-   "REQ-DPT-001" {:titre "Chaque changement vérifié"
-                  :statut :tenue
-                  :le "2026-12-22"
-                  :lu "c420d42bb2b5"}
-   "REQ-DPT-002" {:titre "Licence déclarée"
-                  :statut :tenue
-                  :le "2026-12-22"
-                  :lu "167d8b21514b"}
-   "REQ-DPT-003" {:titre "Dépendances utilisées seulement"
-                  :statut :tenue
-                  :le "2026-12-22"
-                  :lu "6e1ec0036c51"}
-   "REQ-DPT-004" {:titre "Conformité au socle tenue à jour"
-                  :statut :tenue
-                  :le "2026-12-22"
-                  :lu "71f14a067a74"}
-   "REQ-DPT-005" {:titre "Dépôt propre en fin de travail"
-                  :statut :tenue
-                  :le "2026-12-22"
-                  :lu "8a79c29ac284"}
-   "REQ-DPT-006" {:titre "Images livrées sans donnée personnelle cachée"
-                  :statut :tenue
-                  :le "2026-12-22"
-                  :lu "0d22ea01b9d5"}
-   "REQ-DPT-007" {:titre "Même structure de dossiers dans chaque projet"
-                  :statut :tenue
-                  :le "2026-12-22"
-                  :lu "e6192b83454c"}
-   "REQ-DPT-008" {:titre "Badges en tête du README"
-                  :statut :tenue
-                  :le "2026-12-22"
-                  :lu "e9140f6a603f"}
+  {"REQ-CHD-001"
+   {:titre "Livraison par la chaîne seulement"
+    :statut :tenue
+    :preuve
+    ".github/workflows/release.yml, seule voie : bb deploy refuse hors de GitHub Actions (auto-build, test deploy-test/version-refusals-test) ; 0.1.0-rc.1 et 0.1.0 publiées par ses exécutions du 2026-12-22"
+    :le "2026-12-23"
+    :lu "f7e5948b63a2"}
+   "REQ-CHD-002"
+   {:titre "Tests réussis avant de livrer"
+    :statut :tenue
+    :preuve
+    "bb deploy, dans release.yml, refuse un commit dont « Commit validation » est absente, en cours ou en échec (auto-build, test deploy-test/last-run-status-test)"
+    :le "2026-12-23"
+    :lu "1bbdf77db2cd"}
+   "REQ-CHD-003"
+   {:titre "Contenu livré contrôlé"
+    :statut :tenue
+    :preuve
+    "release.yml : le job vulnerabilities et l'étape « No unused dependency delivered » précèdent la publication ; test auto-web.delivery-test/delivered-resources-test pour les fichiers livrés"
+    :le "2026-12-23"
+    :lu "ddb1bac47a56"}
+   "REQ-CHD-011"
+   {:titre "Téléchargements qui résistent aux refus passagers"
+    :statut :tenue
+    :preuve
+    "tools/ci-tools.sh, fetch : quatre reprises, après 10, 20, 40 puis 80 s ; commit_validation.yml : trois essais, après 30 puis 60 s, de bb prepare, fd, npm ci et bb gha, et cache des dépendances ; deps.edn et bb.edn, :mvn/repos : miroir de Maven Central, Maven Central en secours"
+    :le "2026-12-24"
+    :lu "36779601f262"}
+   "REQ-CHD-012"
+   {:titre "Outils de la chaîne à version fixée"
+    :statut :tenue
+    :preuve
+    ".github/tool-versions.env, lu par les workflows et tools/ci-tools.sh (Chrome, shellcheck) ; package-lock.json par npm ci (Biome, shfmt, axe-core, shadow-cljs), deps.edn et bb.edn ; étapes tierces fixées par leur commit"
+    :le "2026-12-24"
+    :lu "ecb4dae8731a"}
+   "REQ-CHD-015"
+   {:titre "Essai avant la livraison"
+    :statut :tenue
+    :preuve
+    "bb deploy n'accepte une version finale que sur le commit d'une de ses candidates (auto-build, test deploy-test/version-refusals-test) ; 0.1.0 et 0.1.0-rc.1 désignent le même commit 9b2a2a1"
+    :le "2026-12-23"
+    :lu "b9fe6d0c5f66"}
+   "REQ-CHD-016"
+   {:titre "Droits minimaux de la chaîne"
+    :statut :ecart
+    :issue 70
+    :raison
+    "Le jeton de la chaîne a le droit d'écrire par défaut (default_workflow_permissions: write) et peut approuver une pull request ; chaque job déclare bien ses droits"
+    :le "2026-12-23"
+    :lu "07a60e6388bc"}
+   "REQ-CHD-018"
+   {:titre "Outil téléchargé contrôlé par son empreinte"
+    :statut :tenue
+    :preuve
+    "tools/ci-tools.sh, fetch (sha256sum -c), pour Chrome et shellcheck, et l'étape « Install fd » de commit_validation.yml et dependencies.yml : empreintes de .github/tool-versions.env ; npm ci contrôle celles de package-lock.json"
+    :le "2026-12-24"
+    :lu "6b8f306d7edd"}
+   "REQ-CHD-019"
+   {:titre "Programmes d'exécution fixés et suivis"
+    :statut :sans-objet
+    :raison
+    "auto-web n'appelle aucun programme installé à part : son code tourne dans la JVM et le navigateur du site qui l'utilise (aucun appel de processus dans src/, relu le 2026-12-24)"
+    :le "2026-12-24"
+    :lu "b7c45b640560"}
+   "REQ-COD-001"
+   {:titre "Code sans historique des modifications"
+    :statut :tenue
+    :preuve
+    "Relecture du 2026-12-23 de src/, resources/, env/, tools/ et test/, et recherche des tournures d'historique dans specs/ : aucune trouvée"
+    :le "2026-12-23"
+    :lu "bc96822f00fb"}
+   "REQ-COD-002"
+   {:titre "Bibliothèques de l'organisation d'abord"
+    :statut :tenue
+    :preuve
+    "Relecture du 2026-12-24 de src/ face à auto-core : langues, journal et validation de schéma viennent d'auto-core ; l'empreinte d'une source, l'échappement HTML, la comparaison d'un secret et la lecture bornée d'un corps n'y existent pas et relèvent du web"
+    :le "2026-12-24"
+    :lu "efa04c48422f"}
+   "REQ-COD-003"
+   {:titre "Version locale suivie jusqu'à sa reprise"
+    :statut :sans-objet
+    :raison
+    "Relecture du 2026-12-24 de src/ face à auto-core, seule bibliothèque de l'organisation qu'auto-web utilise : aucune fonction écrite ici n'est à y reprendre"
+    :le "2026-12-24"
+    :lu "ff8c512ca632"}
+   "REQ-DPT-001"
+   {:titre "Chaque changement vérifié"
+    :statut :tenue
+    :preuve
+    "commit_validation.yml, à chaque push : bb gha, dont bb format et bb lint, pour le Clojure (zprint, clj-kondo) et par tools/scripts.mjs pour le JavaScript, les feuilles de style et les scripts shell (Biome, shfmt, shellcheck), et tous les tests ; seuls les changements de fichiers Markdown en sont exclus"
+    :le "2026-12-24"
+    :lu "c420d42bb2b5"}
+   "REQ-DPT-002"
+   {:titre "Licence déclarée"
+    :statut :tenue
+    :preuve
+    "LICENSE.md à la racine (EPL-2.0), reprise dans package.json et dans la notice du README"
+    :le "2026-12-23"
+    :lu "167d8b21514b"}
+   "REQ-DPT-003"
+   {:titre "Dépendances utilisées seulement"
+    :statut :tenue
+    :preuve
+    "bb deps-used, dans bb gha tests, pour auto-core et jsonista ; relecture du 2026-12-23 des alias de deps.edn et de package.json : chacun sert à une tâche de bb.edn ou à tools/audit.mjs"
+    :le "2026-12-23"
+    :lu "6e1ec0036c51"}
+   "REQ-DPT-004"
+   {:titre "Conformité au socle tenue à jour"
+    :statut :tenue
+    :preuve
+    "specs/socle.edn, relu le 2026-12-24 sur le socle 2b7e745 ; contrôlé à chaque push par bb deps-check (.github/workflows/deps_check.yml)"
+    :le "2026-12-24"
+    :lu "bc22d03ddbeb"}
+   "REQ-DPT-005"
+   {:titre "Dépôt propre en fin de travail"
+    :statut :tenue
+    :preuve
+    "bb tidy contrôle chaque clause (test repo-state-test/findings-test d'auto-build) ; à lancer quand un travail est déclaré terminé"
+    :le "2026-12-24"
+    :lu "ea545825bf1d"}
+   "REQ-DPT-006"
+   {:titre "Images livrées sans donnée personnelle cachée"
+    :statut :tenue
+    :preuve
+    "Métadonnées de docs/img/automaton_duck.png, seule image du dépôt, lues avec exiftool le 2026-12-23 : ni position, ni appareil, ni nom ; resources/ n'a aucune image (test delivery-test)"
+    :le "2026-12-23"
+    :lu "0d22ea01b9d5"}
+   "REQ-DPT-007"
+   {:titre "Même structure de dossiers dans chaque projet"
+    :statut :tenue
+    :preuve
+    "Relecture du 2026-12-24 des fichiers suivis par git : src/, resources/, test/unit/ et test/browser/ rangés comme src/, test/javascript/, env/catalogue/, specs/, docs/img/, tools/ ; à la racine, seulement ce que les outils y lisent"
+    :le "2026-12-24"
+    :lu "c2384b964e61"}
+   "REQ-DPT-008"
+   {:titre "Badges en tête du README"
+    :statut :tenue
+    :preuve
+    "README.org, en tête : badges d'état de commit_validation, deps_check, vulnerabilities, dependencies, release et de la publication des pages, puis wiki, discussions et documentation ; dependabot_merge en est dispensé"
+    :le "2026-12-23"
+    :lu "e9140f6a603f"}
    "REQ-DPT-009"
    {:titre "Branche d'intégration protégée"
     :statut :tenue
     :preuve
-    "Règle « Main » du dépôt : ni suppression ni réécriture, sans exception ; une fusion n'y livre pas la bibliothèque, publiée en versions"
+    "Règle « Main » du dépôt, active sans exception (bypass_actors vide) : deletion, non_fast_forward ; une fusion n'y livre pas la bibliothèque, publiée en versions"
     :le "2026-12-23"
     :lu "450e635280e5"}
-   "REQ-EXP-002" {:titre "Licence des ressources livrées"
-                  :statut :tenue
-                  :le "2026-12-22"
-                  :lu "e42007c3754d"}
-   "REQ-LIV-003" {:titre "Pas de dépendance inutile livrée"
-                  :statut :tenue
-                  :le "2026-12-22"
-                  :lu "f33eb56854c2"}
-   "REQ-LIV-005" {:titre "Spécifications publiées à chaque livraison"
-                  :statut :tenue
-                  :le "2026-12-22"
-                  :lu "fd4fe7c597be"}
+   "REQ-DPT-010"
+   {:titre "Termes du socle lus selon la nature du projet"
+    :statut :tenue
+    :preuve
+    "specs/socle.edn adopte socle_bibliotheque_web.sysreq : livrer est publier une version finale (release.yml), la branche d'intégration est main, l'étape d'essai la version candidate (REQ-SOC-001)"
+    :le "2026-12-24"
+    :lu "c4c194ff12f4"}
+   "REQ-DPT-011"
+   {:titre "Ni test ni autre environnement livré"
+    :statut :tenue
+    :preuve
+    "deps.edn : :paths [\"src\" \"resources\"], seuls dossiers qu'un site qui épingle auto-web charge ; test/ et env/catalogue/ ne sont que dans des alias ; test delivery-test/delivered-resources-test"
+    :le "2026-12-24"
+    :lu "a541eb864c0d"}
+   "REQ-DPT-012"
+   {:titre "Preuve de chaque exigence tenue"
+    :statut :tenue
+    :preuve
+    "Relecture du 2026-12-24 du registre : chaque test et chaque fichier que nomme une preuve existe, ici ou dans auto-build, et chaque preuve par relecture a sa date et ce qu'elle couvre"
+    :le "2026-12-24"
+    :lu "c908baca838f"}
+   "REQ-DPT-013"
+   {:titre "Rien en attente de décision en fin de travail"
+    :statut :tenue
+    :preuve
+    "bb tidy échoue tant qu'une issue, une pull request, une exigence à classer ou un écart reste (tests repo-state-test/findings-test et socle-registry-test/findings-test d'auto-build) ; à lancer en fin de travail"
+    :le "2026-12-24"
+    :lu "ac49ba409f85"}
+   "REQ-DPT-014"
+   {:titre "Chaîne verte en fin de travail"
+    :statut :tenue
+    :preuve
+    "bb tidy échoue quand la dernière exécution d'un workflow sur main n'a pas réussi (test repo-state-test/findings-test d'auto-build) ; à lancer en fin de travail"
+    :le "2026-12-24"
+    :lu "d5939549943c"}
+   "REQ-DPT-015"
+   {:titre "Une seule tâche pour les contrôles"
+    :statut :tenue
+    :preuve
+    ".github/workflows/commit_validation.yml ne lance que bb gha, la même tâche que sur le poste (test gha-test/gha-test d'auto-build)"
+    :le "2026-12-24"
+    :lu "ff3966f5d923"}
+   "REQ-DPT-016"
+   {:titre "Socle cité, jamais copié"
+    :statut :tenue
+    :preuve
+    "bb deps-check refuse une exigence citée absente du main du socle (test socle-test/check-references-test d'auto-build) ; relecture du 2026-12-24 des fichiers suivis par git : aucune copie du socle"
+    :le "2026-12-24"
+    :lu "c3a78940c012"}
+   "REQ-DPT-017"
+   {:titre "Exigence non classée bloquante"
+    :statut :tenue
+    :preuve
+    ".github/workflows/deps_check.yml, à chaque push : bb deps-check (tests socle-registry-test/check-test et socle-registry-test/gap-test d'auto-build)"
+    :le "2026-12-24"
+    :lu "3199e28de748"}
+   "REQ-DPT-018"
+   {:titre "Commit non accepté signalé"
+    :statut :tenue
+    :preuve
+    "commit_validation.yml, deps_check.yml et vulnerabilities.yml sont lancés par chaque push sur main ; seul un commit de fichiers Markdown n'est pas validé par le premier"
+    :le "2026-12-24"
+    :lu "5781fa42600b"}
+   "REQ-EXP-002"
+   {:titre "Licence des ressources livrées"
+    :statut :tenue
+    :preuve
+    "README.org, « Delivered resources » : ni police, ni image, ni icône livrée aux sites, scripts listés avec provenance et licence (test delivery-test/delivered-resources-test) ; docs/img/automaton_duck.png, seule image du dépôt, dans le domaine public"
+    :le "2026-12-24"
+    :lu "0f47f21d5184"}
+   "REQ-EXP-015"
+   {:titre "Liste des ressources contrôlée par la chaîne"
+    :statut :tenue
+    :preuve
+    "bb resources, dans bb gha tests (test resources-test/resources-test d'auto-build) ; README.org et docs/ ne sont pas exclus de commit_validation.yml"
+    :le "2026-12-24"
+    :lu "45ff8d52dc11"}
+   "REQ-LIV-003"
+   {:titre "Pas de dépendance inutile livrée"
+    :statut :tenue
+    :preuve
+    "deps.edn, :deps : auto-core et jsonista seuls ; outils et tests dans les alias ; bb deps-used dans bb gha et release.yml"
+    :le "2026-12-23"
+    :lu "f33eb56854c2"}
+   "REQ-LIV-005"
+   {:titre "Spécifications publiées à chaque livraison"
+    :statut :tenue
+    :preuve
+    "docs.yml, appelé par release.yml ; vu pour 0.1.0 sur gh-pages : 0.1.0/auto_web-prd.html, -sysreq.html, -domain.html et -arch.html"
+    :le "2026-12-23"
+    :lu "11d8efd1b9c4"}
    "REQ-LIV-006"
    {:titre "Code documenté à chaque livraison"
     :statut :tenue
     :preuve
-    "docs.yml, à chaque version : bb docs lit src/ avec codox, au même endroit que les spécifications"
+    "docs.yml : bb docs avec codox, alias :codox (clj, cljc) et :codox-cljs (cljs) de deps.edn ; vu pour 0.1.0, au même endroit que les spécifications, avec un lien vers chaque source"
     :le "2026-12-23"
     :lu "1f3c559f8625"}
-   "REQ-MAJ-001" {:titre "Mise à jour des dépendances"
-                  :statut :tenue
-                  :le "2026-12-22"
-                  :lu "5a3e419f741d"}
-   "REQ-MAJ-002" {:titre "Mises à jour proposées chaque semaine"
-                  :statut :tenue
-                  :le "2026-12-22"
-                  :lu "746f01d1a768"}
-   "REQ-MAJ-003" {:titre "Correctifs de sécurité proposés automatiquement"
-                  :statut :tenue
-                  :le "2026-12-22"
-                  :lu "5451af40da0b"}
-   "REQ-MAJ-004" {:titre "Failles cherchées à chaque changement"
-                  :statut :tenue
-                  :le "2026-12-22"
-                  :lu "6ee54855932b"}
-   "REQ-MAJ-005" {:titre "Mise à jour vérifiée avant d'être fusionnée"
-                  :statut :tenue
-                  :le "2026-12-22"
-                  :lu "15cd4f1c5c85"}
-   "REQ-MAJ-006" {:titre "Mise à jour validée fusionnée sur la branche d'intégration"
-                  :statut :tenue
-                  :le "2026-12-22"
-                  :lu "6eabe56602bf"}
-   "REQ-MAJ-007" {:titre "Délai avant d'adopter une version externe"
-                  :statut :tenue
-                  :le "2026-12-22"
-                  :lu "727f6356942e"}
-   "REQ-MAJ-008" {:titre "Chaîne d'intégration hors de portée des mises à jour automatiques"
-                  :statut :tenue
-                  :le "2026-12-22"
-                  :lu "85793f7bbfaa"}
-   "REQ-MAJ-009" {:titre "Dépendances internes à jour exigées sur la branche d'intégration"
-                  :statut :tenue
-                  :le "2026-12-22"
-                  :lu "61054d0cd02c"}
-   "REQ-SEC-012" {:titre "Aucun secret exposé"
-                  :statut :ecart
-                  :issue 70
+   "REQ-LIV-007"
+   {:titre "Fichier construit fidèle à ses sources"
+    :statut :sans-objet
+    :raison
+    "Aucun fichier construit n'est gardé au dépôt ; les scripts de resources/ sont des sources, la documentation publiée est dans gh-pages, écrite par docs.yml"
+    :le "2026-12-24"
+    :lu "6744ac2713db"}
+   "REQ-LIV-008"
+   {:titre "Documentation incomplète jamais publiée"
+    :statut :tenue
+    :preuve
+    ".github/workflows/docs.yml : bb docs échoue avant de publier quand un modèle ne se convertit pas (test docs-test/specy-pages-test d'auto-build)"
+    :le "2026-12-24"
+    :lu "98cbae1914b6"}
+   "REQ-LIV-009"
+   {:titre "Exemples de la documentation exécutés"
+    :statut :tenue
+    :preuve
+    "Tests doc_examples_test.clj/into-languages-example-test et rule-example-test, dans bb gha : les deux exemples de la documentation des espaces de noms, lus dans leurs docstrings, comparés à ce que rend le code ; le README n'a que des commandes"
+    :le "2026-12-24"
+    :lu "4e6dacaf7698"}
+   "REQ-LIV-010"
+   {:titre "Parcours de livraison commun"
+    :statut :tenue
+    :preuve
+    "Comparaison du 2026-12-24 avec la section « Bibliothèques » de la page : bb try, bb bp (format, lint, test), bb claude-ship qui pousse un commit sur main, « Commit validation » qui ne lance que bb gha, « Vulnerabilities », « Dependencies up to date », bb claude-release par release.yml, main non réécrit et étiquettes immuables par les règles GitHub ; consommateurs attendus sur leur main ; mises à jour par les quatre workflows de la page"
+    :le "2026-12-24"
+    :lu "2f87c9377b7a"}
+   "REQ-MAJ-001"
+   {:titre "Mise à jour des dépendances"
+    :statut :tenue
+    :preuve
+    "dependencies.yml lance bb deps (épinglages internes, antq, shadow-cljs, outils) ; .github/dependabot.yml pour npm et les étapes tierces"
+    :le "2026-12-23"
+    :lu "5a3e419f741d"}
+   "REQ-MAJ-002"
+   {:titre "Mises à jour proposées chaque semaine"
+    :statut :tenue
+    :preuve
+    "dependencies.yml (cron du lundi) et .github/dependabot.yml (hebdomadaire) ; pull request 65 ouverte par la chaîne le 2026-12-22"
+    :le "2026-12-23"
+    :lu "746f01d1a768"}
+   "REQ-MAJ-003"
+   {:titre "Correctifs de sécurité proposés automatiquement"
+    :statut :tenue
+    :preuve
+    "vulnerabilities.yml lance chaque matin « Dependencies » pour la faille d'un outil dont un correctif est publié, et au premier échec pour une dépendance livrée ; pour une étape tierce, deps_check.yml donne dans une issue la ligne à écrire ; npm : correctifs de Dependabot (tests ci-test/vulnerabilities-test, vulns-test/chain-outputs-test et steps-test/fixes-test d'auto-build)"
+    :le "2026-12-24"
+    :lu "5451af40da0b"}
+   "REQ-MAJ-004"
+   {:titre "Failles cherchées à chaque changement"
+    :statut :tenue
+    :preuve
+    "vulnerabilities.yml, à chaque push : bb vulns, pour les dépendances livrées, les outils et les étapes tierces, en nommant ceux qu'aucune base ne suit (tests vulns-test/osv-query-test et steps-test/affected-test d'auto-build)"
+    :le "2026-12-24"
+    :lu "0d4698e53563"}
+   "REQ-MAJ-005"
+   {:titre "Mise à jour vérifiée avant d'être fusionnée"
+    :statut :tenue
+    :preuve
+    ".github/scripts/integrate.sh attend la réussite de commit_validation, deps_check et vulnerabilities sur le commit proposé, lance celui qui ne s'est pas exécuté et s'arrête à l'échec ; dependabot_merge.yml ne part qu'après « Commit validation » réussie (test ci-test/dependencies-test d'auto-build)"
+    :le "2026-12-24"
+    :lu "849d16467596"}
+   "REQ-MAJ-006"
+   {:titre "Mise à jour validée fusionnée sur la branche d'intégration"
+    :statut :tenue
+    :preuve
+    ".github/scripts/integrate.sh, appelé par dependencies.yml et dependabot_merge.yml : main avance sur le commit vérifié ; hephaistox/auto-web#65 fusionnée par le robot"
+    :le "2026-12-24"
+    :lu "c365eb507e1f"}
+   "REQ-MAJ-007"
+   {:titre "Délai avant d'adopter une version externe"
+    :statut :tenue
+    :preuve
+    "bb deps --security ne lève le délai de 7 jours que pour la version qui corrige (tests maintenance-test/security-excluded-test et tool-versions-test/cooldown-test d'auto-build) ; .github/dependabot.yml, cooldown"
+    :le "2026-12-24"
+    :lu "727f6356942e"}
+   "REQ-MAJ-008"
+   {:titre "Chaîne d'intégration hors de portée des mises à jour automatiques"
+    :statut :tenue
+    :preuve
+    "Versions et empreintes dans .github/tool-versions.env, que lisent les workflows et tools/ci-tools.sh : bb deps ne change que ce fichier (test ci-test/dependencies-test d'auto-build) ; étapes tierces par Dependabot"
+    :le "2026-12-24"
+    :lu "85793f7bbfaa"}
+   "REQ-MAJ-009"
+   {:titre "Dépendances internes à jour exigées sur la branche d'intégration"
+    :statut :tenue
+    :preuve
+    ".github/workflows/deps_check.yml, à chaque push sur toute branche : bb deps-check échoue vers main, signale ailleurs (test ci-test/deps-check-every-branch-test d'auto-build)"
+    :le "2026-12-24"
+    :lu "61054d0cd02c"}
+   "REQ-MAJ-010"
+   {:titre "Mise à jour en retard reprise"
+    :statut :tenue
+    :preuve
+    ".github/scripts/integrate.sh : la pull request en retard est rebasée, vérifiée de nouveau, puis main avance (test ci-test/dependencies-test d'auto-build)"
+    :le "2026-12-24"
+    :lu "f0e1bebbb795"}
+   "REQ-SEC-012"
+   {:titre "Aucun secret exposé"
+    :statut :ecart
+    :issue 70
+    :raison
+    "La protection des envois de GitHub est désactivée (secret_scanning_push_protection: disabled) ; la recherche de secrets est active, sans alerte au 2026-12-23"
+    :le "2026-12-23"
+    :lu "8fb0e5bc3d27"}
+   "REQ-SEC-014"
+   {:titre "Pas de dépendance vulnérable livrée"
+    :statut :tenue
+    :preuve
+    "release.yml exige le job vulnerabilities : bb vulns échoue sur une dépendance livrée de gravité critique ou haute ; aucune le 2026-12-24, vulns-ignore.edn vide. auto-web ne livre aucun fichier compilé"
+    :le "2026-12-24"
+    :lu "cdd3b3af54fa"}
+   "REQ-STR-001"
+   {:titre "Tests par propriété pour ce qui vaut pour toute entrée"
+    :statut :tenue
+    :preuve
+    "Tests domain/properties_test.cljc, middleware/rate_limits_properties_test.clj, secret_test.clj/only-the-secret-opens-test, http_request/preferences_properties_test.cljc (retour toujours dans le site, échappement, allers-retours des cookies theme et lang) et browser/auto_web/local_storage_test.cljs/a-value-is-read-as-it-was-written-test"
+    :le "2026-12-24"
+    :lu "daa74c1d8720"}}
+  "socle_interface.sysreq"
+  {"REQ-ACC-001"
+   {:titre "Niveau d'accessibilité"
+    :statut :tenue
+    :preuve
+    "axe-core dans bb browser-test : 11 pages du catalogue, en clair et en sombre, à 1366 et 320 pixels, aucun défaut A ou AA le 2026-12-24 ; étiquettes visibles, celle de la langue prévenant du changement de page (test preferences_test.cljc/controls-test) ; relecture du 2026-12-24 des critères qu'axe-core ne voit pas sur la vue des comptes et les deux listes"
+    :le "2026-12-24"
+    :lu "ea65bd8161ac"}
+   "REQ-ACC-002"
+   {:titre "Contraste des éléments non textuels"
+    :statut :tenue
+    :preuve
+    "Relecture du 2026-12-23 de stats_page.cljc/stylesheet et de preferences.cljc/controls : aucune icône ; champs et indicateur de l'élément actif laissés au navigateur, aucun style ne les atténue"
+    :le "2026-12-23"
+    :lu "d7dd0f48c2f9"}
+   "REQ-ACC-003"
+   {:titre "Pas d'information par la couleur seule"
+    :statut :tenue
+    :preuve
+    "Relecture du 2026-12-23 de stats_page.cljc et de preferences.cljc : aucune couleur ne porte d'information, tout est écrit"
+    :le "2026-12-23"
+    :lu "77197544616e"}
+   "REQ-ACC-004"
+   {:titre "Alternative textuelle"
+    :statut :sans-objet
+    :raison
+    "Le code livré n'affiche aucune image ni icône (test delivery-test/delivered-resources-test ; aucune balise img dans src/)"
+    :le "2026-12-23"
+    :lu "e85176f829d1"}
+   "REQ-ACC-005"
+   {:titre "Nom, rôle et état des éléments"
+    :statut :tenue
+    :preuve
+    "Liens, listes et bouton natifs ; test preferences_test.cljc/controls-test : chaque liste est dans son étiquette et montre le choix en vigueur ; audit axe-core de bb browser-test sur 11 pages"
+    :le "2026-12-24"
+    :lu "b4a694b965fd"}
+   "REQ-ACC-006"
+   {:titre "Annonce des changements"
+    :statut :sans-objet
+    :raison
+    "Aucun message d'état n'apparaît sans changement d'écran : la vue des comptes est une page servie, et preferences.js, proof.js et errors.js n'écrivent aucun texte dans la page"
+    :le "2026-12-23"
+    :lu "2c90336feb73"}
+   "REQ-ACC-007"
+   {:titre "Ordre de lecture et de parcours"
+    :statut :tenue
+    :preuve
+    "Relecture du 2026-12-23 : l'ordre du HTML de stats_page.cljc/page et de preferences.cljc/controls est celui de l'affichage ; ni tabindex ni placement par le style"
+    :le "2026-12-23"
+    :lu "99ba7e0e0494"}
+   "REQ-ACC-008"
+   {:titre "Structure exposée"
+    :statut :tenue
+    :preuve
+    "Test stats_page_test.cljc/the-page-is-in-its-main-zone-test : titres, navigation « Période » et tableaux dans la zone main ; tableaux avec leurs en-têtes de colonne (stats_page.cljc/table) ; audit axe-core de bb browser-test"
+    :le "2026-12-24"
+    :lu "19d16dba0216"}
+   "REQ-ACC-009"
+   {:titre "Étiquette des champs"
+    :statut :tenue
+    :preuve
+    "preferences.cljc/controls : chaque liste est dans un label au texte visible (REQ-LNG-027) ; test preferences_test.cljc/controls-test"
+    :le "2026-12-24"
+    :lu "a870753aef40"}
+   "REQ-ACC-010"
+   {:titre "Erreurs de saisie"
+    :statut :sans-objet
+    :raison
+    "Aucune saisie ne peut être refusée dans l'interface : les deux listes n'offrent que des valeurs permises, et le mot de passe de la vue se tape dans la fenêtre du navigateur"
+    :le "2026-12-23"
+    :lu "105d525dd891"}
+   "REQ-ACC-011"
+   {:titre "Langue déclarée"
+    :statut :tenue
+    :preuve
+    "stats_page.cljc/page : html lang=\"fr\" ; test preferences_test.cljc/controls-test : chaque nom de langue porte son attribut lang"
+    :le "2026-12-23"
+    :lu "ae4f3a3e16ff"}
+   "REQ-ACC-012"
+   {:titre "Pas de clignotement dangereux"
+    :statut :tenue
+    :preuve
+    "Recherche du 2026-12-23 dans src/ et resources/ : ni animation, ni transition, ni minuterie qui change l'affichage"
+    :le "2026-12-23"
+    :lu "5559655ebc20"}
+   "REQ-ACC-013"
+   {:titre "Espacement du texte"
+    :statut :tenue
+    :preuve
+    "Relecture du 2026-12-23 de stats_page.cljc/stylesheet : aucune hauteur fixe ni contenu coupé, retour à la ligne partout (overflow-wrap:anywhere) ; controls n'a pas de style"
+    :le "2026-12-23"
+    :lu "7dd1490ea5a4"}
+   "REQ-ACC-014" {:titre "Gestes simples"
+                  :statut :sans-objet
+                  :raison "Aucune fonction n'utilise de glisser ni de geste à plusieurs doigts"
                   :le "2026-12-23"
-                  :lu "8fb0e5bc3d27"}
-   "REQ-SEC-014" {:titre "Pas de dépendance vulnérable livrée"
-                  :statut :tenue
-                  :le "2026-12-22"
-                  :lu "fd38f6369120"}
-   "REQ-STR-001" {:titre "Tests par propriété pour ce qui vaut pour toute entrée"
-                  :statut :tenue
-                  :le "2026-12-22"
-                  :lu "daa74c1d8720"}}
-  "socle_interface.sysreq" {"REQ-ACC-001" {:titre "Niveau d'accessibilité"
-                                           :statut :tenue
-                                           :le "2026-12-22"
-                                           :lu "ea65bd8161ac"}
-                            "REQ-ACC-002" {:titre "Contraste des éléments non textuels"
-                                           :statut :tenue
-                                           :le "2026-12-22"
-                                           :lu "d7dd0f48c2f9"}
-                            "REQ-ACC-003" {:titre "Pas d'information par la couleur seule"
-                                           :statut :tenue
-                                           :le "2026-12-22"
-                                           :lu "77197544616e"}
-                            "REQ-ACC-004" {:titre "Alternative textuelle"
-                                           :statut :tenue
-                                           :le "2026-12-22"
-                                           :lu "e85176f829d1"}
-                            "REQ-ACC-005" {:titre "Nom, rôle et état des éléments"
-                                           :statut :tenue
-                                           :le "2026-12-22"
-                                           :lu "b4a694b965fd"}
-                            "REQ-ACC-006" {:titre "Annonce des changements"
-                                           :statut :tenue
-                                           :le "2026-12-22"
-                                           :lu "2c90336feb73"}
-                            "REQ-ACC-007" {:titre "Ordre de lecture et de parcours"
-                                           :statut :tenue
-                                           :le "2026-12-22"
-                                           :lu "99ba7e0e0494"}
-                            "REQ-ACC-008" {:titre "Structure exposée"
-                                           :statut :tenue
-                                           :le "2026-12-22"
-                                           :lu "19d16dba0216"}
-                            "REQ-ACC-009" {:titre "Étiquette des champs"
-                                           :statut :tenue
-                                           :le "2026-12-22"
-                                           :lu "a870753aef40"}
-                            "REQ-ACC-010" {:titre "Erreurs de saisie"
-                                           :statut :tenue
-                                           :le "2026-12-22"
-                                           :lu "105d525dd891"}
-                            "REQ-ACC-011" {:titre "Langue déclarée"
-                                           :statut :tenue
-                                           :le "2026-12-22"
-                                           :lu "ae4f3a3e16ff"}
-                            "REQ-ACC-012" {:titre "Pas de clignotement dangereux"
-                                           :statut :tenue
-                                           :le "2026-12-22"
-                                           :lu "5559655ebc20"}
-                            "REQ-ACC-013" {:titre "Espacement du texte"
-                                           :statut :tenue
-                                           :le "2026-12-22"
-                                           :lu "7dd1490ea5a4"}
-                            "REQ-ACC-014" {:titre "Gestes simples"
-                                           :statut :tenue
-                                           :le "2026-12-22"
-                                           :lu "e273a832a7d0"}
-                            "REQ-ACC-015" {:titre "Authentification accessible"
-                                           :statut :tenue
-                                           :le "2026-12-22"
-                                           :lu "080a0a3d572f"}
-                            "REQ-ACC-016" {:titre "Temps limité"
-                                           :statut :tenue
-                                           :le "2026-12-22"
-                                           :lu "c49a76b5d2d6"}
-                            "REQ-ACC-017" {:titre "Médias"
-                                           :statut :tenue
-                                           :le "2026-12-22"
-                                           :lu "824e32b9a197"}
-                            "REQ-ACC-018" {:titre "Animations réduites"
-                                           :statut :tenue
-                                           :le "2026-12-22"
-                                           :lu "48269238f22a"}
-                            "REQ-ACC-019" {:titre "Mise en forme lisible"
-                                           :statut :tenue
-                                           :le "2026-12-22"
-                                           :lu "30b4c60f035d"}
-                            "REQ-AFF-003" {:titre "Lisibilité des modes clair et sombre"
-                                           :statut :tenue
-                                           :le "2026-12-22"
-                                           :lu "0d7c8dbe050f"}
-                            "REQ-AFF-007" {:titre "Toutes largeurs d'écran"
-                                           :statut :tenue
-                                           :le "2026-12-22"
-                                           :lu "ea2ffefe3a78"}
-                            "REQ-AFF-008" {:titre "Portrait et paysage"
-                                           :statut :tenue
-                                           :le "2026-12-22"
-                                           :lu "c4cb1792687f"}
-                            "REQ-AFF-009" {:titre "Utilisation sans pointeur"
-                                           :statut :tenue
-                                           :le "2026-12-22"
-                                           :lu "b16e3a4c2f0e"}
-                            "REQ-AFF-010" {:titre "Pas de fonction réservée au survol"
-                                           :statut :tenue
-                                           :le "2026-12-22"
-                                           :lu "db7ad1fb99a5"}
-                            "REQ-AFF-011" {:titre "Taille des cibles"
-                                           :statut :tenue
-                                           :le "2026-12-22"
-                                           :lu "af39a91c9601"}
-                            "REQ-AFF-012" {:titre "Agrandissement du texte"
-                                           :statut :tenue
-                                           :le "2026-12-22"
-                                           :lu "55d6ccdd02c9"}
-                            "REQ-AFF-013" {:titre "Mise en page stable au chargement"
-                                           :statut :tenue
-                                           :le "2026-12-22"
-                                           :lu "8d4a2bc39c21"}
-                            "REQ-AFF-014" {:titre "Police stable à l'affichage"
-                                           :statut :tenue
-                                           :le "2026-12-22"
-                                           :lu "0acd815ca047"}}
+                  :lu "e273a832a7d0"}
+   "REQ-ACC-015"
+   {:titre "Authentification accessible"
+    :statut :tenue
+    :preuve
+    "ops/stats_view.clj/handler : authentification HTTP Basic, dans la fenêtre du navigateur, que remplit un gestionnaire de mots de passe ; aucune énigme"
+    :le "2026-12-23"
+    :lu "080a0a3d572f"}
+   "REQ-ACC-016"
+   {:titre "Temps limité"
+    :statut :sans-objet
+    :raison
+    "Aucune action de l'utilisateur n'est limitée dans le temps : le défi de 5 minutes de proof-solver.js est répondu par le navigateur, sans l'utilisateur"
+    :le "2026-12-23"
+    :lu "c49a76b5d2d6"}
+   "REQ-ACC-017" {:titre "Médias"
+                  :statut :sans-objet
+                  :raison "auto-web ne diffuse aucune vidéo"
+                  :le "2026-12-23"
+                  :lu "8a1ce5b32c9c"}
+   "REQ-ACC-018"
+   {:titre "Animations réduites"
+    :statut :tenue
+    :preuve
+    "Recherche du 2026-12-23 dans src/ et resources/ : aucune animation ni transition, quel que soit le réglage de l'appareil"
+    :le "2026-12-23"
+    :lu "48269238f22a"}
+   "REQ-ACC-019"
+   {:titre "Mise en forme lisible"
+    :statut :sans-objet
+    :raison
+    "Aucun texte long : la vue des comptes n'a qu'une phrase d'une ligne, des liens et des tableaux"
+    :le "2026-12-23"
+    :lu "30b4c60f035d"}
+   "REQ-AFF-003"
+   {:titre "Lisibilité des modes clair et sombre"
+    :statut :tenue
+    :preuve
+    "Couleurs du système (color-scheme, Canvas, CanvasText) dans stats_page.cljc/stylesheet ; contraste contrôlé par axe-core en clair et en sombre dans bb browser-test, aucun défaut sur eadfc66"
+    :le "2026-12-23"
+    :lu "0d7c8dbe050f"}
+   "REQ-AFF-007"
+   {:titre "Toutes largeurs d'écran"
+    :statut :tenue
+    :preuve
+    "test/javascript/browser-tests.mjs, statsView : aucun défilement horizontal à 320 pixels sur /stats/exemple et /stats/vide ; relecture de controls : deux listes sans largeur fixe"
+    :le "2026-12-23"
+    :lu "ea2ffefe3a78"}
+   "REQ-AFF-008"
+   {:titre "Portrait et paysage"
+    :statut :tenue
+    :preuve
+    "Relecture du 2026-12-23 : aucune règle ni script ne dépend de l'orientation ; essai à 320 × 640 et à 1366 × 768 dans bb browser-test"
+    :le "2026-12-23"
+    :lu "c4cb1792687f"}
+   "REQ-AFF-009"
+   {:titre "Utilisation sans pointeur"
+    :statut :tenue
+    :preuve
+    "Liens, listes et bouton natifs, contour de l'élément actif laissé au navigateur (stats_page.cljc/stylesheet, preferences.cljc/controls) ; relecture du 2026-12-23, pas d'essai au clavier"
+    :le "2026-12-23"
+    :lu "b16e3a4c2f0e"}
+   "REQ-AFF-010"
+   {:titre "Pas de fonction réservée au survol"
+    :statut :tenue
+    :preuve
+    "Recherche du 2026-12-23 dans src/, resources/ et env/ : ni :hover, ni attribut title, ni écoute du pointeur"
+    :le "2026-12-23"
+    :lu "db7ad1fb99a5"}
+   "REQ-AFF-011"
+   {:titre "Taille des cibles"
+    :statut :tenue
+    :preuve
+    "test/javascript/browser-tests.mjs, statsView : chaque cible de la vue fait au moins 24 × 24 pixels ; listes des préférences laissées au style du site, mises à 24 pixels par la feuille du catalogue"
+    :le "2026-12-23"
+    :lu "af39a91c9601"}
+   "REQ-AFF-012"
+   {:titre "Agrandissement du texte"
+    :statut :tenue
+    :preuve
+    "Relecture du 2026-12-23 de stats_page.cljc/stylesheet : tailles en rem, aucune en pixels ; tient à 320 pixels de large, soit bien au-delà d'un texte à 200 % (browser-tests.mjs, statsView)"
+    :le "2026-12-23"
+    :lu "55d6ccdd02c9"}
+   "REQ-AFF-013" {:titre "Mise en page stable au chargement"
+                  :statut :sans-objet
+                  :raison "Le code livré n'affiche ni image, ni vidéo, ni cadre intégré"
+                  :le "2026-12-23"
+                  :lu "8d4a2bc39c21"}
+   "REQ-AFF-014"
+   {:titre "Police stable à l'affichage"
+    :statut :sans-objet
+    :raison
+    "Aucune police n'est chargée : la vue des comptes utilise celles du système (font-family: system-ui)"
+    :le "2026-12-23"
+    :lu "0acd815ca047"}
+   "REQ-AFF-015"
+   {:titre "Texte sélectionnable"
+    :statut :tenue
+    :preuve
+    "Recherche du 2026-12-24 dans src/, resources/ et env/ : ni user-select, ni écoute de la sélection, de la copie ou du menu ; la vue des comptes et les listes sont du texte ordinaire"
+    :le "2026-12-24"
+    :lu "c2c9826304af"}}
   "socle_web.sysreq"
-  {"REQ-SOB-004" {:titre "Code chargé utile"
-                  :statut :tenue
-                  :le "2026-12-22"
-                  :lu "a9409072ff01"}
-   "REQ-SWB-006" {:titre "Données affichées comme du texte"
-                  :statut :tenue
-                  :le "2026-12-22"
-                  :lu "54bb455fe97e"}
-   "REQ-SWB-008" {:titre "Scripts et styles servis par l'application"
-                  :statut :tenue
-                  :le "2026-12-22"
-                  :lu "139fe1792425"}
-   "REQ-SWB-009" {:titre "Pas de jeton dans les adresses ni dans le stockage du navigateur"
-                  :statut :tenue
-                  :le "2026-12-22"
-                  :lu "3e36f61fbfaa"}
-   "REQ-WAC-003" {:titre "Finalité des champs personnels"
-                  :statut :tenue
-                  :le "2026-12-22"
-                  :lu "95d8816cb2bb"}
-   "REQ-WAC-004" {:titre "Couleurs imposées par l'utilisateur"
-                  :statut :tenue
-                  :le "2026-12-22"
-                  :lu "ca9851e20a95"}
+  {"REQ-SOB-004"
+   {:titre "Code chargé utile"
+    :statut :tenue
+    :preuve
+    "bb browser-test, audit de env/catalogue/audit.json, qui échoue sous 70 % : /scripts 73 %, /fr/preferences 70 %, /stats/exemple 100 %, /stats/vide 80 % le 2026-12-24 ; le code cljs se mesure dans l'application qui le compile (REQ-SOC-001)"
+    :le "2026-12-24"
+    :lu "a9409072ff01"}
+   "REQ-SWB-006"
+   {:titre "Données affichées comme du texte"
+    :statut :tenue
+    :preuve
+    "Tests properties_test.cljc/a-text-of-the-page-is-escaped-test (vue des comptes) et preferences_properties_test.cljc/every-text-of-the-lists-is-escaped-test (listes) ; relecture : aucun innerHTML ni eval dans src/ et resources/"
+    :le "2026-12-24"
+    :lu "54bb455fe97e"}
+   "REQ-SWB-008"
+   {:titre "Scripts et styles servis par l'application"
+    :statut :tenue
+    :preuve
+    "Scripts de resources/auto_web/js/ copiés dans chaque site, proof.js chargeant ./proof-solver.js à côté de lui ; style servi par la vue (?format=css) ; browser-tests.mjs vérifie script-src et style-src 'self'"
+    :le "2026-12-23"
+    :lu "139fe1792425"}
+   "REQ-SWB-009"
+   {:titre "Pas de jeton dans les adresses ni dans le stockage du navigateur"
+    :statut :tenue
+    :preuve
+    "Relecture du 2026-12-23 : preuve et jeton de la vigie en en-tête (X-Proof, X-Vigie-Token), mot de passe de la vue en HTTP Basic ; local_storage.cljs n'écrit que ce que l'application lui donne"
+    :le "2026-12-23"
+    :lu "3e36f61fbfaa"}
+   "REQ-WAC-003"
+   {:titre "Finalité des champs personnels"
+    :statut :sans-objet
+    :raison
+    "Aucun champ ne recueille de donnée personnelle : les deux seuls sont le mode d'affichage et la langue de la page"
+    :le "2026-12-23"
+    :lu "95d8816cb2bb"}
+   "REQ-WAC-004"
+   {:titre "Couleurs imposées par l'utilisateur"
+    :statut :tenue
+    :preuve
+    "Relecture du 2026-12-23 de stats_page.cljc/stylesheet : couleurs du système seulement, aucune image de fond ni forced-color-adjust ; controls sans style"
+    :le "2026-12-23"
+    :lu "ca9851e20a95"}
    "REQ-WAC-005"
    {:titre "Liseurs d'écran sur le web"
-    :statut :derogation
-    :par "REQ-SOC-002"
-    :raison
-    "L'essai manuel avec les liseurs d'écran est fait dans les applications, sur leurs pages complètes. auto-web ne rend que la vue réservée des comptes, dont l'accessibilité est contrôlée par axe-core à chaque changement"
-    :le "2026-12-22"
+    :statut :tenue
+    :preuve
+    "README.org, « Accessibility » : aucun liseur d'écran n'a été essayé, et c'est dit ; axe-core dans bb browser-test échoue au premier défaut A ou AA"
+    :le "2026-12-24"
     :lu "c82252b5e1a1"}}}}

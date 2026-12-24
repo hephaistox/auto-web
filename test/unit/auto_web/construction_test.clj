@@ -1,16 +1,17 @@
 (ns auto-web.construction-test
   "An invalid parameter is refused when the object is made, not at its first use (socle:REQ-BIB-005)."
   (:require
-   [auto-web.middleware             :as middleware]
-   [auto-web.middleware.rate-limits :as rate-limits]
-   [auto-web.ops.csp-report         :as csp-report]
-   [auto-web.ops.health             :as health]
-   [auto-web.ops.js-errors          :as js-errors]
-   [auto-web.ops.security-events    :as security-events]
-   [auto-web.ops.stats              :as stats]
-   [auto-web.ops.stats-view         :as stats-view]
-   [auto-web.ops.vigie              :as vigie]
-   [clojure.test                    :refer [are deftest is]]))
+   [auto-web.http-request.preferences :as preferences]
+   [auto-web.middleware               :as middleware]
+   [auto-web.middleware.rate-limits   :as rate-limits]
+   [auto-web.ops.csp-report           :as csp-report]
+   [auto-web.ops.health               :as health]
+   [auto-web.ops.js-errors            :as js-errors]
+   [auto-web.ops.security-events      :as security-events]
+   [auto-web.ops.stats                :as stats]
+   [auto-web.ops.stats-view           :as stats-view]
+   [auto-web.ops.vigie                :as vigie]
+   [clojure.test                      :refer [are deftest is]]))
 
 (def ^:private rule
   {:name :minute
@@ -45,7 +46,23 @@
                         :realm "a\"\r\nX: 1"})
    (csp-report/handler {})
    (health/handler {:database "ok"})
-   (middleware/wrap-lang-in-path identity {:default-lang "fr"})))
+   (middleware/wrap-lang-in-path identity {:default-lang "fr"})
+   (preferences/handler {})
+   (preferences/handler {:langs []
+                         :default-lang :fr})
+   (preferences/handler {:langs ["fr"]
+                         :default-lang :fr})
+   (preferences/handler {:langs [:fr :en]
+                         :default-lang :de})
+   (preferences/handler {:langs [:fr]
+                         :default-lang :fr
+                         :invalid "refused"})))
+
+(deftest a-refusal-names-the-parameter-test
+  (is (= {:default-lang [":default-lang should be one of :langs"]}
+         (try (preferences/handler {:langs [:fr :en]
+                                    :default-lang :de})
+              (catch clojure.lang.ExceptionInfo e (:error (ex-data e)))))))
 
 (deftest a-refusal-never-carries-a-secret-test
   (let [data (fn [make] (try (make) nil (catch clojure.lang.ExceptionInfo e (pr-str (ex-data e)))))]

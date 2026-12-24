@@ -28,7 +28,9 @@
     (is (= {:at 1000000
             :body "ok 1000 30/30 sondes ok"}
            @last-beat)
-        "kept on one line")))
+        "kept on one line")
+    (is (= 400 (:status (beat "t0ken" (apply str (repeat 201 "a"))))) "longer than a heartbeat")
+    (is (= "ok 1000 30/30 sondes ok" (:body @last-beat)) "and not kept")))
 
 (deftest silence-past-the-delay-alerts-once-test
   (let [sent (atom [])

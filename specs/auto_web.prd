@@ -335,7 +335,7 @@ product "auto-web" {
   }
 
   feature FEAT-012 "Outils copiés dans les sites" {
-    summary "Calcul de la preuve dans le navigateur (proof.js), remontée des erreurs JavaScript (errors.js), audit d'accessibilité et de sobriété, preuve de bout en bout des erreurs JavaScript"
+    summary "Calcul de la preuve dans le navigateur (proof.js), remontée des erreurs JavaScript (errors.js), audit d'accessibilité et de sobriété, preuve de bout en bout des erreurs JavaScript, outils de la chaîne installés, scripts formatés et contrôlés"
     persona "Développeur d'un site Hephaistox"
     value-proposition "Les mesures du socle prises de la même façon partout, corrigées une fois"
     priority must

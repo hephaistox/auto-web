@@ -31,8 +31,8 @@
       (is (str/includes? html "<option value=\"dark\" selected>Sombre</option>"))
       (is (str/includes? html "<option value=\"fr\" lang=\"fr\" selected>Français</option>"))
       (is (str/includes? html "<option value=\"en\" lang=\"en\">English</option>")))
-    (testing "each list has a name, and a button without JavaScript"
-      (is (= 2 (count (re-seq #"<select [^>]*aria-label=\"[^\"]+\"" html))))
+    (testing "each list is in its visible label (REQ-LNG-027), and a button without JavaScript"
+      (is (= 2 (count (re-seq #"<label><span>[^<]+</span> <select " html))))
       (is (str/includes? html "<noscript><button>Appliquer</button></noscript>")))
     (is (not (str/includes? html "<script")) "the path is escaped")
     (is (not (re-find #"style=|\son[a-z]+=" html)) "nothing the content security policy refuses"))

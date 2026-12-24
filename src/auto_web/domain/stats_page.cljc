@@ -58,7 +58,7 @@
      "<!DOCTYPE html><html lang=\"fr\"><head><meta charset=\"utf-8\">"
      "<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">"
      "<meta name=\"robots\" content=\"noindex\"><title>Fréquentation</title>"
-     "<link rel=\"stylesheet\" href=\"?format=css\"></head><body>"
+     "<link rel=\"stylesheet\" href=\"?format=css\"></head><body><main>"
      "<h1>Fréquentation des "
      days
      " derniers jours</h1>"
@@ -86,7 +86,7 @@
      (table "Événements de sécurité par page ou point d'entrée"
             ["Page ou point d'entrée — sorte" "Événements"]
             (take 80 (totals counts "security-entry")))
-     "</body></html>")))
+     "</main></body></html>")))
 
 (def default-days
   "The period of the view: `:default` when `?days=` is not given, at most `:max` days."
@@ -105,3 +105,17 @@
              default)
          (clojure.core/max 1)
          (min max)))))
+
+(defn valid-query?
+  "Whether the query string of the view holds nothing but what it reads, once each: `days`, 1 to `:max`, and `format`,
+  `json` or `css` (socle:REQ-SEC-004). `days` as in [[days-asked]]."
+  [query-string days]
+  (let [{:keys [max]} (merge default-days days)
+        parameters (when-not (str/blank? query-string) (str/split query-string #"&" -1))
+        names (map #(first (str/split % #"=" 2)) parameters)]
+    (and (or (empty? names) (apply distinct? names))
+         (every? (fn [parameter]
+                   (or (contains? #{"format=json" "format=css"} parameter)
+                       (when-let [[_ n] (re-matches #"days=(\d{1,4})" parameter)]
+                         (<= 1 (parse-long n) max))))
+                 parameters))))

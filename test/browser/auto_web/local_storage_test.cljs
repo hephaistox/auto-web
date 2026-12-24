@@ -1,4 +1,4 @@
-(ns auto-web.browser.local-storage-test
+(ns auto-web.local-storage-test
   "In a real browser, with its own `localStorage`."
   (:require
    [auto-web.local-storage          :as sut]

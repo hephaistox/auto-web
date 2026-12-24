@@ -16,6 +16,7 @@
   (:require
    [auto-core.schema       :as core-schema]
    [auto-web.domain.limits :as limits]
+   [auto-web.secret        :as secret]
    [clojure.string         :as str])
   (:import (java.net InetAddress)
            (java.security MessageDigest SecureRandom)
@@ -94,9 +95,7 @@
                   sig
                   (re-matches #"\d{1,15}" expiry)
                   (< now (parse-long expiry))
-                  (MessageDigest/isEqual (.getBytes ^String sig "UTF-8")
-                                         (.getBytes ^String (hmac secret (str expiry "." random))
-                                                    "UTF-8"))
+                  (secret/same? sig (hmac secret (str expiry "." random)))
                   (<= difficulty (leading-zero-bits (sha256 (str c ":" nonce))))))))
 
 (defn too-many-requests

@@ -139,7 +139,7 @@ architecture AutoWebArchitecture :: "Mécanismes web du socle communs aux sites 
       safe cookieDeChoix(1: required Requete requete, 2: required IdDeLangue langue, 3: required set<IdDeLangue> langues, 4: required IdDeLangue parDefaut) returns map<string, string>
     }
 
-    interface ChoixDAffichage satisfies [REQ-LNG-024, REQ-LNG-025, REQ-LNG-026] {
+    interface ChoixDAffichage satisfies [REQ-LNG-024, REQ-LNG-025, REQ-LNG-026, REQ-LNG-027] {
       safe listes(1: required string chemin, 2: required IdDeLangue langue, 3: required string mode, 4: required set<IdDeLangue> langues) returns string
         :: "Formulaire HTML des deux listes"
       safe modeDuVisiteur(1: required Requete requete) returns string
@@ -195,7 +195,7 @@ architecture AutoWebArchitecture :: "Mécanismes web du socle communs aux sites 
       component Frequentation :: "Comptes anonymes et vue réservée (auto-web.ops.stats, auto-web.ops.stats-view)"
           satisfies [REQ-FRQ-001, REQ-FRQ-002, REQ-FRQ-003, REQ-FRQ-004, REQ-FRQ-005, REQ-FRQ-006, REQ-FRQ-007,
                      REQ-FRQ-008, REQ-FRQ-009, REQ-FRQ-010, REQ-FRQ-011, REQ-FRQ-012, REQ-FRQ-013, REQ-FRQ-014,
-                     REQ-FRQ-015] {
+                     REQ-FRQ-015, REQ-FRQ-016] {
         provides MesureDeFrequentation
         requires ServicesDuSite
         requires JournalEtLangues
@@ -207,7 +207,7 @@ architecture AutoWebArchitecture :: "Mécanismes web du socle communs aux sites 
         requires ServicesDuSite
       }
       component SurveillanceDeLaVigie :: "Pouls, silence et limites de la vigie (auto-web.ops.vigie)"
-          satisfies [REQ-VIG-001, REQ-VIG-002, REQ-VIG-003, REQ-VIG-004, REQ-VIG-005, REQ-VIG-006] {
+          satisfies [REQ-VIG-001, REQ-VIG-002, REQ-VIG-003, REQ-VIG-004, REQ-VIG-005, REQ-VIG-006, REQ-VIG-007] {
         provides SuiviDeLaVigie
         requires LimitationDeDebit
         requires ServicesDuSite
@@ -217,6 +217,8 @@ architecture AutoWebArchitecture :: "Mécanismes web du socle communs aux sites 
         provides EtatDeSante
         requires ServicesDuSite
       }
+      component Secrets :: "Secret reçu comparé au secret attendu, en temps constant (auto-web.secret)"
+          satisfies [REQ-NFR-005]
       component Erreurs :: "Filet des exceptions (auto-web.middleware)"
           satisfies [REQ-ERR-001, REQ-ERR-002, REQ-ERR-003, REQ-ERR-004] {
         provides GestionDesErreurs
@@ -228,7 +230,7 @@ architecture AutoWebArchitecture :: "Mécanismes web du socle communs aux sites 
         requires Langue
       }
       component PreferencesDAffichage :: "Listes de la langue et du mode d'affichage, et leur choix (auto-web.http-request.preferences, preferences.js)"
-          satisfies [REQ-LNG-024, REQ-LNG-025, REQ-LNG-026] {
+          satisfies [REQ-LNG-024, REQ-LNG-025, REQ-LNG-026, REQ-LNG-027] {
         provides ChoixDAffichage
         requires Langue
         requires LangueDeLaRequete
@@ -273,6 +275,8 @@ architecture AutoWebArchitecture :: "Mécanismes web du socle communs aux sites 
           satisfies [REQ-OUT-001, REQ-OUT-002, REQ-OUT-003] {
         requires MesureDeFrequentation
       }
+      component OutilsDeLaChaine :: "tools/ci-tools.sh, tools/scripts.mjs et tools/biome-base.json : outils installés, scripts formatés et contrôlés"
+          satisfies [REQ-OUT-008, REQ-OUT-009]
       component RemonteeDesErreurs :: "errors.js : erreurs des scripts de la page envoyées au site"
           satisfies [REQ-OUT-006] {
         requires SuiviDesErreursJs

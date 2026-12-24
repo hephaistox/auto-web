@@ -1,5 +1,5 @@
 {
-  "pages": ["/scripts", "/stats/exemple", "/stats/vide"],
+  "pages": ["/scripts", "/fr/preferences", "/stats/exemple", "/stats/vide"],
   "a11yPages": ["/", "/stats/exemple", "/stats/vide", "/preuve", "/erreurs", "/stockage", "/scripts", "/fr/langue", "/en/langue", "/fr/preferences", "/en/preferences"],
   "a11yWidths": [1366, 320],
   "thresholds": {"pageKb": 500, "jsKb": 50, "ecoindex": "B", "usedCodePct": 70}

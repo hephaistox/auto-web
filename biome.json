@@ -1,0 +1,4 @@
+{
+  "extends": ["./tools/biome-base.json"],
+  "files": { "includes": ["resources/**/*.js", "tools/**/*.mjs", "test/**/*.mjs", "env/**/*.css"] }
+}

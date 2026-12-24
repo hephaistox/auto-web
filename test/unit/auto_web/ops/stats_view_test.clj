@@ -33,7 +33,15 @@
       (is (str/includes? (:body r) "Pages consultées")))
     (let [r (view "s3cret" (basic "vigie" "s3cret") "format=json&days=2")]
       (is (str/starts-with? (get-in r [:headers "Content-Type"]) "application/json"))
-      (is (str/includes? (:body r) "\"days\":2")))))
+      (is (str/includes? (:body r) "\"days\":2")))
+    (is (= 400 (:status (view "s3cret" (basic "a" "s3cret") "days=abc")))
+        "a value the view does not know is refused (REQ-FRQ-016)")
+    (is (= 401 (:status (view "s3cret" nil "days=abc"))) "the password first")))
+
+(deftest a-blank-password-opens-nothing-test
+  (let [req {:headers {"authorization" (basic "a" "")}}]
+    (is (not (sut/authorized? req "")))
+    (is (not (sut/authorized? req nil)))))
 
 (deftest without-a-password-the-site-answers-not-found-test
   (is (= {:status 404

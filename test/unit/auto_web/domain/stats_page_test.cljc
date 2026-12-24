@@ -9,6 +9,25 @@
   (is (= 1 (sut/days-asked "days=0")))
   (is (= 366 (sut/days-asked "days=999"))))
 
+(deftest valid-query?-test
+  (doseq [query [nil "" "days=7" "format=json&days=366" "format=css"]]
+    (is (sut/valid-query? query nil) (pr-str query)))
+  (doseq [query ["days=0"
+                 "days=367"
+                 "days=7x"
+                 "days="
+                 "days"
+                 "days=1&days=2"
+                 "format=xml"
+                 "a=1"
+                 "days=7&"
+                 "days=7&a=1"]]
+    (is (not (sut/valid-query? query nil)) (pr-str query)))
+  (is (not (sut/valid-query? "days=91" {:max 90})) "the site's own maximum"))
+
+(deftest the-page-is-in-its-main-zone-test
+  (is (re-find #"<body><main><h1>.*</main></body>" (sut/page {} 30))))
+
 (deftest no-inline-script-nor-style-test
   (let [html (sut/page {["2026-12-08" "view" "/a"] 3
                         ["2026-12-08" "js-error" "/a — <script>alert(1)</script>"] 1}

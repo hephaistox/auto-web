@@ -24,7 +24,9 @@ If every tool, when ordered, or even of its own accord, could do the work that b
   a language; translation dictionaries.
 - Choice of the language and of the display mode, light, dark or automatic (=auto-web.http-request.preferences=): two
   drop-down lists and what the server does of a choice, without JavaScript; =auto_web/js/preferences.js= spares the button.
-- Server middlewares: exception handling, language of the request, rate limits with slowing
+- Reserved accesses (=auto-web.secret/same?=): a password or a token compared in constant time, refused when no secret is set.
+- Server middlewares: exception handling, by its class and its stack, never its message (=auto-web.middleware/exception-trace=),
+  language of the request, rate limits with slowing
   down and proof of work (=auto-web.middleware.rate-limits=, its browser side in =auto_web/js/proof.js=, which loads
   =proof-solver.js= at the first request sent).
 - Operations (=auto-web.ops.*=), what a site does to be watched (socle:REQ-JRN, socle:REQ-JRW, socle:REQ-EXP,
@@ -51,6 +53,16 @@ no font, image nor icon, no journal configuration (the site has its own), no tes
 | =resources/auto_web/js/errors.js=           | auto-web, copied into each site by =bb copy=  | EPL-2.0 |
 | =tools/js-error-e2e.mjs=, =tools/audit.mjs= | auto-web, copied into each site, never served | EPL-2.0 |
 
+The only image of the repository is in its documentation, no site receives it. =bb resources= fails on one missing here:
+| File                         | Subject                                          | Provenance | Licence |
+|------------------------------+--------------------------------------------------+------------+---------|
+| =docs/img/automaton_duck.png= | Imaginary interior of Vaucanson's digesting duck | /Scientific American/, 21 January 1899, engraving signed "A. Konby" (uncertain reading), see [[https://commons.wikimedia.org/wiki/File:Digesting_Duck.jpg][Wikimedia Commons]]; caption removed, resized | Public domain in the United States (copyright expired) |
+
+* Accessibility
+=bb browser-test= checks every page of the catalogue with axe-core, WCAG 2.2 A and AA, light and dark, at 1366 and 320 pixels:
+a defect fails the validation. *No screen reader has been tried* on what auto-web renders, neither NVDA, VoiceOver nor TalkBack: an
+automatic check sees only a part of the defects. A site tries its own pages, and says so in its accessibility statement.
+
 * Vulnerabilities
 =bb vulns= looks the Clojure dependencies up in OSV.dev, transitive ones included, and runs =npm audit=
 on the packages delivered (none today): it fails
@@ -75,13 +87,19 @@ Every workflow goes through [[https://babashka.org][Babashka]] tasks (=bb tasks=
 publishes a version.
 
 « Commit validation » runs =bb gha= on each push, and nothing else: a new test is added to that task. Its two parts run
-side by side: =tests= (format, lint, Clojure and ClojureScript tests, no unused dependency) and =browser=. A change of texts only
-starts no validation, a new push stops the former one.
+side by side: =tests= (format, lint, Clojure and ClojureScript tests, no unused dependency, no image missing from the list above)
+and =browser=. A change of Markdown texts only starts no validation, a new push stops the former one.
+
+=bb format= and =bb lint= read the Clojure code, with zprint and clj-kondo, then the JavaScript, the style sheets and the
+shell scripts with =tools/scripts.mjs=: Biome and shfmt, npm packages (=npm ci=), and shellcheck, to install on the computer
+(=brew install shellcheck=). A site gets the same checks by copying =tools/scripts.mjs= and =tools/biome-base.json=, with its own
+=biome.json= naming its files.
 
 * Versions
 A version is published by the « Release » workflow only: a candidate =<version>-rc.<n>= first, once
 nothing blocks it on GitHub (no stray branch, open issue labelled « bloquant » nor pull request, the workflows green),
-then the version on that same commit, once auto-sim, landing and agora pin it on their validated branch.
+then the version on that same commit, once every internal consumer pins it on its validated
+=main=, production for an application: auto-sim, landing and agora, declared in =bb.edn= (=release-consumers=). Its tag never moves.
 
 * Specifications
 The product sheet, requirements, domain, architecture and stack are in =specs/= (Specy files): =auto_web.prd=,

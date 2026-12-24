@@ -24,7 +24,8 @@
   (:require
    [auto-core.log          :as core-log]
    [auto-core.schema       :as core-schema]
-   [auto-web.domain.counts :as counts]))
+   [auto-web.domain.counts :as counts]
+   [auto-web.middleware    :as middleware]))
 
 (defn add!
   "Add `n` to the counter `[kind name]` of the day of `now`, in the atom `counts`, at most `max` counters
@@ -73,7 +74,8 @@
           resp (handler req)]
       (when-not (skip? req)
         (try (record req (or (:status resp) 404) (quot (- (System/nanoTime) start) 1000000))
-             (catch Exception e (core-log/warn (str "stats: not counted: " (.getName (class e)))))))
+             (catch Exception e
+               (core-log/warn (str "stats: not counted: " (middleware/exception-trace e))))))
       resp)))
 
 (defn flush!
@@ -86,4 +88,4 @@
            (catch Exception e
              (swap! counts #(merge-with + % taken))
              (core-log/warn (str "stats: not stored, kept for the next minute: "
-                                 (.getName (class e)))))))))
+                                 (middleware/exception-trace e))))))))

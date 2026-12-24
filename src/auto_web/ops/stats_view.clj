@@ -5,18 +5,20 @@
   there is nothing else to sign in to. The name typed with it does not matter. Without a password set, the
   view does not exist (404). A wrong password goes to `:on-bad-password` (a security event), and the rate
   limits bound the attempts. `?days=n` (1 to 366, 30 by default) picks the period, `format=json` gives the
-  counts to a program, `format=css` the page's style."
+  counts to a program, `format=css` the page's style; any other parameter or value is refused, 400
+  (socle:REQ-SEC-004)."
   (:require
    [auto-core.schema           :as core-schema]
    [auto-web.domain.stats-page :as stats-page]
+   [auto-web.secret            :as secret]
    [clojure.string             :as str]
    [jsonista.core              :as json])
   (:import (java.nio.charset StandardCharsets)
-           (java.security MessageDigest)
            (java.util Base64)))
 
 (defn authorized?
-  "Whether the request's Basic credentials carry `expected`, compared in constant time."
+  "Whether the request's Basic credentials carry `expected`, compared in constant time; never when no
+  password is set (`auto-web.secret/same?`)."
   [req expected]
   (let [given (some->> (get-in req [:headers "authorization"])
                        (re-find #"^Basic\s+(\S+)$")
@@ -26,10 +28,7 @@
                               (catch Exception _ nil))))
         given-password (some-> given
                                (str/replace #"^[^:]*:" ""))]
-    (boolean (and given-password
-                  expected
-                  (MessageDigest/isEqual (.getBytes ^String given-password StandardCharsets/UTF_8)
-                                         (.getBytes ^String expected StandardCharsets/UTF_8))))))
+    (secret/same? given-password expected)))
 
 (defn counts-json
   "The counts as JSON, for a program (the vigie): one entry per day, kind and name."
@@ -90,6 +89,11 @@
                        "Content-Type" "text/plain; charset=utf-8"
                        "Cache-Control" "no-store"}
              :body "Authentication required"})
+        (not (stats-page/valid-query? (:query-string req) days))
+        {:status 400
+         :headers {"Content-Type" "text/plain; charset=utf-8"
+                   "Cache-Control" "no-store"}
+         :body "Unknown parameter or value"}
         :else (let [days (stats-page/days-asked (:query-string req) days)
                     [content-type body] (case (asked-format (:query-string req))
                                           "json" ["application/json"

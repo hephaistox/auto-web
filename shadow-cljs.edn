@@ -2,11 +2,11 @@
                       :output-dir "target/catalogue/ui"
                       :target :browser}
           :cljs-browser-test {:ns-regexp "-test$"
-                              :runner-ns auto-web.browser.runner
+                              :runner-ns auto-web.runner
                               :target :browser-test
                               :test-dir "target/catalogue/tests"}
           :cljs-node-test {:autorun true
-                           :ns-regexp "^auto-web\\.(?!browser\\.).*-test$"
+                           :ns-regexp "^auto-web\\.(?!(lang-fe|local-storage)-test$).*-test$"
                            :output-to "target/cljs-node-test.js"
                            :target :node-test}}
  :deps {:aliases [:cljs-deps]}

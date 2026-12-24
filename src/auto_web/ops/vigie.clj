@@ -13,27 +13,23 @@
   (:require
    [auto-core.schema      :as core-schema]
    [auto-web.domain.vigie :as vigie]
-   [clojure.string        :as str])
-  (:import (java.nio.charset StandardCharsets)
-           (java.security MessageDigest)
-           (java.time Instant ZoneId)
+   [auto-web.ops.body     :as body]
+   [auto-web.secret       :as secret])
+  (:import (java.time Instant ZoneId)
            (java.time.format DateTimeFormatter)))
 
 (defn vigie-request?
   "Whether `req` carries `X-Vigie-Token` equal to `token`, compared in constant time. Without a token, no
   request is the vigie's."
   [req token]
-  (let [given (get-in req [:headers "x-vigie-token"])]
-    (boolean (and (not (str/blank? token))
-                  given
-                  (MessageDigest/isEqual (.getBytes ^String given StandardCharsets/UTF_8)
-                                         (.getBytes ^String token StandardCharsets/UTF_8))))))
+  (secret/same? (get-in req [:headers "x-vigie-token"]) token))
 
 (defn heartbeat-handler
   "The vigie's heartbeat: `{:at :body}` kept in the atom `last-beat`, 204. Without the token, `on-invalid`
   `(fn [req])` (a security event) and the site's answer to an unknown address, `not-found` `(fn [req])`, in
-  the visitor's language (socle:REQ-LAN-006); a bare 404 by default. `token` `(fn [])`, `clock` `(fn [])`. Checked
-  here, once: an invalid one throws."
+  the visitor's language (socle:REQ-LAN-006); a bare 404 by default. A body longer than a heartbeat's
+  ([[auto-web.domain.vigie/max-body-chars]]) is refused, 400, without being read whole
+  (socle:REQ-SEC-004). `token` `(fn [])`, `clock` `(fn [])`. Checked here, once: an invalid one throws."
   [{:keys [token clock last-beat on-invalid not-found]
     :or {not-found (constantly {:status 404
                                 :headers {}})}
@@ -50,11 +46,14 @@
                          "Options of the heartbeat handler are invalid")
   (fn [req]
     (if (vigie-request? req (token))
-      (do (reset! last-beat {:at (clock)
-                             :body (vigie/one-line (some-> (:body req)
-                                                           slurp))})
-          {:status 204
-           :headers {}})
+      (let [text (body/read-at-most (:body req) vigie/max-body-chars)]
+        (if (and (:body req) (nil? text))
+          {:status 400
+           :headers {}}
+          (do (reset! last-beat {:at (clock)
+                                 :body (vigie/one-line text)})
+              {:status 204
+               :headers {}})))
       (do (when on-invalid (on-invalid req)) (not-found req)))))
 
 (defn- time-text
