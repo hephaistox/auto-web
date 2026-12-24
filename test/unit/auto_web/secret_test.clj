@@ -17,14 +17,15 @@
 
 (deftest without-a-secret-nothing-opens-test
   (are [given expected] (false? (sut/same? given expected))
-   nil nil
-   ""  ""
-   " " " "
-   "x" nil
-   ""  nil))
+   nil      nil
+   ""       ""
+   " "      " "
+   "\u001c" "\u001c"
+   "x"      nil
+   ""       nil))
 
 (defspec only-the-secret-opens-test
-         200
+         2000
          (prop/for-all [given gen/string expected gen/string]
                        (and (= (and (= given expected) (not (str/blank? expected)))
                                (sut/same? given expected))

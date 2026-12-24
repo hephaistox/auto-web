@@ -1,5 +1,7 @@
 (ns auto-web.secret
   "Comparing what a request gives with the secret that opens a reserved access: a password, a token, a signature."
+  (:require
+   [clojure.string :as str])
   (:import (java.nio.charset StandardCharsets)
            (java.security MessageDigest)))
 
@@ -11,6 +13,6 @@
   [given expected]
   (boolean (and (string? given)
                 (string? expected)
-                (re-find #"\S" expected)
+                (not (str/blank? expected))
                 (MessageDigest/isEqual (.getBytes ^String given StandardCharsets/UTF_8)
                                        (.getBytes ^String expected StandardCharsets/UTF_8)))))
