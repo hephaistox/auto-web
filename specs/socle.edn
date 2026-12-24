@@ -55,7 +55,7 @@
     "Version finale publiée seulement quand tous les consommateurs internes ont validé sa version candidate"
     :statut :tenue
     :preuve
-    "bb.edn, release-consumers, lu par bb deploy dans release.yml : version finale sur le commit d'une candidate, épinglé et validé par auto-sim, landing et agora sur leur main, tous attendus (tests deploy-test/version-refusals-test et deploy-test/declaration-gaps-test d'auto-build)"
+    "bb.edn, release-consumers, lu par bb deploy dans release.yml : version finale sur le commit d'une candidate, épinglé et validé par landing et agora sur leur main, tous attendus (tests deploy-test/version-refusals-test et deploy-test/declaration-gaps-test d'auto-build)"
     :le "2026-12-24"
     :lu "77e617ad9a26"}
    "REQ-BIB-010"
@@ -105,7 +105,7 @@
    {:titre "Consommateurs internes déclarés"
     :statut :tenue
     :preuve
-    "bb.edn, release-consumers : auto-sim, landing et agora, tous attendus sur leur main ; bb tidy cherche un consommateur non déclaré (test deploy-test/declaration-gaps-test d'auto-build)"
+    "bb.edn, release-consumers : landing et agora, tous attendus sur leur main ; bb tidy cherche un consommateur non déclaré (test deploy-test/declaration-gaps-test d'auto-build)"
     :le "2026-12-24"
     :lu "b6f1afd48da4"}}
   "socle_bibliotheque_web.sysreq"

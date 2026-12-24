@@ -8,7 +8,7 @@
           ;; before the final version; read by deploy, claude-ship and tidy
           (def release-consumers
             {:coordinate "com.github.hephaistox/auto-web"
-             :consumers ["hephaistox/auto-sim" "hephaistox/landing" "hephaistox/agora"]})
+             :consumers ["hephaistox/landing" "hephaistox/agora"]})
           ;; The path of a commit, read by claude-ship
           (def path
             {:kind :library
