@@ -213,7 +213,7 @@
    {:titre "Chaque changement vérifié"
     :statut :tenue
     :preuve
-    "commit_validation.yml, à chaque push : bb gha, dont bb format et bb lint, pour le Clojure (zprint, clj-kondo) et par tools/scripts.mjs pour le JavaScript, les feuilles de style et les scripts shell (Biome, shfmt, shellcheck), et tous les tests ; seuls les changements de fichiers Markdown en sont exclus"
+    "commit_validation.yml, à chaque push : bb gha, dont bb format et bb lint, pour le Clojure (zprint, clj-kondo) et par tools/scripts.mjs pour le JavaScript, les feuilles de style et les scripts shell (Biome, shfmt, shellcheck), et tous les tests, quels que soient les fichiers touchés"
     :le "2026-12-24"
     :lu "c420d42bb2b5"}
    "REQ-DPT-002"

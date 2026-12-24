@@ -88,7 +88,7 @@ publishes a version.
 
 « Commit validation » runs =bb gha= on each push, and nothing else: a new test is added to that task. Its two parts run
 side by side: =tests= (format, lint, Clojure and ClojureScript tests, no unused dependency, no image missing from the list above)
-and =browser=. A change of Markdown texts only starts no validation, a new push stops the former one.
+and =browser=. Whatever the files changed, every commit is validated; a new push stops the former one.
 
 =bb format= and =bb lint= read the Clojure code, with zprint and clj-kondo, then the JavaScript, the style sheets and the
 shell scripts with =tools/scripts.mjs=: Biome and shfmt, npm packages (=npm ci=), and shellcheck, to install on the computer
